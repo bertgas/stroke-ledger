@@ -920,7 +920,7 @@ function viewSetup(){
   const card=state.courses[ckey(s.course||'')],tees=card&&card.tees?Object.keys(card.tees):[];
   if(tees.length&&!tees.includes(s.tee))s.tee=tees[0];
   const tee=tees.length?card.tees[s.tee]:null;
-  let h=`<h1 style="font-size:28px;margin:4px 0 14px">New round</h1>
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px"><h1 style="font-size:28px;margin:0">New round</h1><button class="ghost" data-a="clearsetup" aria-label="Clear all fields on this screen">Clear all</button></div>
   <div class="fl"><label for="f-course">Course</label><input id="f-course" type="text" list="courses" value="${esc(s.course||'')}" placeholder="Course name" autocomplete="off"><datalist id="courses">${names}</datalist></div>`;
   const full=!!(card&&card.pars&&(card.pars.length===9||card.pars.length===18)&&card.pars.every(Boolean));
   const editing=!!(state.scDraft&&state.scDraftSrc==='edit');
@@ -1451,6 +1451,10 @@ function act(a,v){
     case 'nh':capSetup();state.setup.nh=+v;break;
     case 'tee':capSetup();state.setup.tee=v;break;
     case 'start':startRound();break;
+    // Wipe everything typed or loaded on New round (course, tee, date, rating/slope, pasted card, search, drafts).
+    // Saved scorecards, rounds and the bag are untouched.
+    case 'clearsetup':state.setup={nh:18};state.scDraft=null;state.scDraftSrc=null;state.scEdit=false;state.ogResults=null;
+      state.scMsg='';state.scSearchMsg='';state.scNote='';state.scBusy=false;state.scSearchBusy=false;state.bagOpen=false;state.bagMsg='';window.scrollTo(0,0);break;
     case 'scopen':capSetup();state.setup.scOpen=!state.setup.scOpen;if(state.setup.scOpen)state.setup.srchOpen=false;break;
     case 'srchopen':capSetup();state.setup.srchOpen=!state.setup.srchOpen;if(state.setup.srchOpen)state.setup.scOpen=false;break;
     case 'scparse':parseCard().then(()=>{save();render()});break;
