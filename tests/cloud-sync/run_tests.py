@@ -100,6 +100,12 @@ with sync_playwright() as pw:
     pg.evaluate('([p, d]) => window.__fbMock.remoteSet(p, d)', ['users/uid_brettexamplecom/rounds/r3', {'j': json.dumps(r3), 'u': r3['u'], 'course': 'Remote Ridge'}])
     wait_text(pg, 'Remote Ridge'); check('mock: round added on another device appears live', True)
 
+    # Backup before deleting, via the Export button (also checks the in-app help renders).
+    pg.click('button[data-a=export]'); backup = pg.input_value('#io')
+    check('backup: export contains both rounds', '"id":"r1"' in backup and '"id":"r2"' in backup)
+    pg.click('details summary'); body = pg.inner_text('body')
+    check('help: explanation and steps shown in History', all(t in body for t in ['Where your data is kept', 'Back up manually', 'Recover your data', 'Deleting syncs too', 'Import from file']))
+    pathlib.Path('/tmp/sltest/backup.json').write_text(backup)
     # Delete a round here: removed from the cloud and recorded in settings.
     pg.click('button[data-a=del][data-v=r2]'); pg.click('button[data-a=del][data-v=r2]')
     pg.wait_for_function("() => !('users/uid_brettexamplecom/rounds/r2' in window.__fbMock.store)", timeout=8000)
@@ -126,15 +132,37 @@ with sync_playwright() as pw:
     # Second device (fresh browser storage, same "server"): sign in pulls everything down.
     server = pg.evaluate("[localStorage.getItem('__mockStore'), localStorage.getItem('__mockUsers')]")
     ctx2 = br.new_context(); p2 = ctx2.new_page(); errs2 = page_errors(p2)
-    p2.add_init_script(f"if(!localStorage.getItem('__mockStore')){{localStorage.setItem('__mockStore', {json.dumps(server[0])});localStorage.setItem('__mockUsers', {json.dumps(server[1])});}}")
+    p2.add_init_script('window.__SL_TEST=true'); p2.add_init_script(f"if(!localStorage.getItem('__mockStore')){{localStorage.setItem('__mockStore', {json.dumps(server[0])});localStorage.setItem('__mockUsers', {json.dumps(server[1])});}}")
     p2.goto(URL['mock']); hist(p2); wait_text(p2, 'Create account')
     p2.fill('#a-email', 'brett@example.com'); p2.fill('#a-pass', 'wrongpass'); p2.click('button[data-v=signin]')
     wait_text(p2, 'Email or password is wrong'); check('mock: wrong password message', True)
     p2.fill('#a-pass', 'secret123'); p2.click('button[data-v=signin]')
     wait_text(p2, 'Remote Ridge'); body = p2.inner_text('body')
     check('mock: new device pulls rounds from cloud, deleted round stays deleted', 'Test Links' in body and 'Remote Ridge' in body and 'Pine Valley Muni' not in body)
+    p2.set_input_files('#io-file', '/tmp/sltest/backup.json')
+    p2.wait_for_function("() => (document.getElementById('io')||{}).value.startsWith('Imported 1 round')", timeout=8000); wait_text(p2, 'Pine Valley Muni')
+    try:
+        p2.wait_for_function("() => 'users/uid_brettexamplecom/rounds/r2' in window.__fbMock.store", timeout=8000)
+    except Exception:
+        print('DEBUG', p2.evaluate("({log: window.__fbMock.log.slice(-8), sync: document.getElementById('sync').textContent, deleted: window.__SL_TEST && window.__SL_TEST.state.deleted, io: document.getElementById('io') && document.getElementById('io').value.slice(0,80)})")); raise
+    check('restore: Import from file brings back a deleted round and uploads it', True)
+    try:
+        p2.wait_for_function("() => !JSON.parse(window.__fbMock.store['users/uid_brettexamplecom/meta/main'].j).deleted.includes('r2')", timeout=8000); ok = True
+    except Exception:
+        ok = False
+    check('restore: deletion record cleared in the cloud', ok)
+    server = p2.evaluate("[localStorage.getItem('__mockStore'), localStorage.getItem('__mockUsers')]")
     check('mock: no uncaught errors (device 2)', not errs2, '; '.join(errs2))
     ctx2.close()
+
+    # Device 1 still remembers deleting r2. On sign-in, the restored copy must win and stay in the cloud.
+    pg.evaluate("([a, b]) => { localStorage.setItem('__mockStore', a); localStorage.setItem('__mockUsers', b); }", server)
+    pg.reload(); hist(pg); wait_text(pg, 'Create account')
+    pg.fill('#a-email', 'brett@example.com'); pg.fill('#a-pass', 'secret123'); pg.click('button[data-v=signin]')
+    wait_text(pg, 'Synced'); time.sleep(1.5)
+    body = pg.inner_text('body'); st = pg.evaluate('window.__fbMock.store')
+    check('restore: other device keeps the restored round instead of deleting it again', 'Pine Valley Muni' in body and 'users/uid_brettexamplecom/rounds/r2' in st)
+    pg.click('button[data-v=signout]'); wait_text(pg, 'Create account')
 
     # Different account on device 1: asks before replacing local rounds.
     dialogs = []

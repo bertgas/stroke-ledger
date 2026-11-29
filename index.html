@@ -426,7 +426,7 @@ function save(){saveLocal();schedPush()}
 let db=null,ready=false,syncedSig={},pushT=null,pushing=false,again=false,retryT=null,syncGen=0,unsubSnap=null,queuedW=0;
 const rsig=r=>JSON.stringify(r,(k,v)=>k==='u'?undefined:v);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const metaOf=()=>({bag:state.bag||null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],focus:state.focus||[]});
+const metaOf=()=>({bag:state.bag||null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[]});
 function setSync(st,msg){
   const el=document.getElementById('sync');if(!el)return;
   const T={off:'',busy:'Syncing…',ok:'Synced',queued:'Saved on this device; will sync when back online',err:'Not synced yet: saved on this device, retrying'};
@@ -454,7 +454,10 @@ async function pushAll(){
 // Adopt a remote round if this device hasn't changed it since the last sync, or if the remote edit is newer.
 function mergeRound(rr){
   if(!rr||!rr.id||!Array.isArray(rr.holes))return false;
-  if((state.deleted||[]).includes(rr.id))return false;
+  if((state.deleted||[]).includes(rr.id)){
+    if(!((rr.u||0)>((state.delAt||{})[rr.id]||0)))return false;
+    state.deleted=state.deleted.filter(x=>x!==rr.id);delete syncedSig['del:'+rr.id];
+  }
   const s=rsig(rr),i=state.rounds.findIndex(x=>x.id===rr.id);
   if(i<0){migrate([rr],5);state.rounds.push(rr);syncedSig[rr.id]=s;return true}
   const lr=state.rounds[i],ls=rsig(lr);
@@ -470,6 +473,8 @@ function mergeMeta(m){
   if(!(state.focus&&state.focus.length)&&Array.isArray(m.focus))state.focus=m.focus;
   if(!Array.isArray(state.bag)&&Array.isArray(m.bag))state.bag=m.bag;
   state.clubNames=Object.assign({},m.clubNames||{},state.clubNames||{});
+  const da=Object.assign({},m.delAt&&typeof m.delAt==='object'?m.delAt:{});
+  Object.keys(state.delAt||{}).forEach(k=>{da[k]=Math.max(da[k]||0,state.delAt[k]||0)});state.delAt=da;
   const del=new Set([...(state.deleted||[]),...(Array.isArray(m.deleted)?m.deleted:[])]);
   (Array.isArray(m.deleted)?m.deleted:[]).forEach(id=>{syncedSig['del:'+id]=1});
   state.deleted=[...del];
@@ -550,7 +555,7 @@ function onUser(u){
   if(!u){stopSync();softRender();return}
   if(state.owner&&state.owner!==u.uid&&state.rounds.length){
     if(!window.confirm('This device holds rounds from a different account. Replace them with the rounds saved to '+(u.email||'this account')+'?')){fbAuth.signOut();return}
-    state.rounds=[];state.deleted=[];state.activeId=null;state.viewId=null;
+    state.rounds=[];state.deleted=[];state.delAt={};state.activeId=null;state.viewId=null;
   }
   state.owner=u.uid;state.acctMsg='';saveLocal();
   initSync(userDb(u.uid));softRender();
@@ -1495,7 +1500,38 @@ function viewHist(){
   s+=accountPanel();
   s+=`<h3>Back up or move your data</h3><div class="sub" style="margin-bottom:8px">${db?'Rounds sync to your account after every saved hole and also stay cached on this device. Export for an offline backup.':FB_CFG?'Not signed in: rounds are saved in this browser on this device only. Sign in above to keep them in the cloud, or export after each round and keep the backup somewhere safe. To move data in, paste an export and tap Import.':'Rounds are saved in this browser on this device only — there is no account sync in this version. Export after each round and keep the backup somewhere safe (Notes, Files, email to yourself). To move data in, paste an export and tap Import.'}</div>
   <textarea id="io" aria-label="Export or import data">${esc(state.io||'')}</textarea>
-  <div class="acts"><button data-a="export">Export${navigator.clipboard?' and copy':''}</button>${navigator.share?'<button data-a="sharebk">Share backup file</button>':''}<button data-a="import">Import</button></div>`;
+  <div class="acts"><button data-a="export">Export${navigator.clipboard?' and copy':''}</button>${navigator.share?'<button data-a="sharebk">Share backup file</button>':''}<button data-a="import">Import</button><button data-a="importfile">Import from file</button></div>
+  <input type="file" id="io-file" accept=".json,application/json,text/plain" hidden aria-label="Choose a backup file">`;
+  s+=backupHelp();
+  return s;
+}
+
+function backupHelp(){
+  const cloud=!!FB_CFG,share=!!navigator.share;
+  const li=a=>a.filter(Boolean).map(x=>`<li>${x}</li>`).join('');
+  let s='<details class="sub" style="margin:14px 0 4px"><summary><b>How backups work, and how to recover your data</b></summary><div style="margin-top:8px">';
+  s+='<h3 style="font-size:15px;margin:10px 0 4px">Where your data is kept</h3><ol style="padding-left:18px;margin:0">'+li([
+    '<b>On this device.</b> Every hole you save is written at once to this browser\'s storage for this site, so the app works with no signal. This copy is lost if you clear website data in your browser settings, use Private Browsing, or remove the app (deleting the Home Screen icon can erase it).',
+    cloud&&'<b>In your account, when signed in.</b> A moment after each save, the round is copied to your account in Google Firebase (Cloud Firestore). Each round is stored on its own; your settings (courses, bag, benchmark edits and the list of rounds you deleted) are stored together. Only your signed-in account can read or change them.',
+    cloud&&'<b>With no signal.</b> Changes wait in a queue on this device and upload by themselves when you are back online. The bar at the bottom says "Saved on this device; will sync when back online" until they do. Open the app once with signal before you delete it or switch phones.',
+    cloud&&'<b>On more than one device.</b> Signing in on another phone or computer downloads all your rounds, and changes show up on your other devices within seconds. If the same round is edited on two devices while both are offline, the later edit wins.',
+    cloud&&'<b>Deleting syncs too.</b> Deleting a round removes it from your account and from every device. Sync is a mirror of your data, not an archive: there is no undo, and only an export file can bring a deleted round back.',
+    '<b>Export files.</b> An export is a snapshot of all your rounds plus your courses, bag and benchmark edits, saved as a text (JSON) file. It never changes after you make it, so it protects you from mistakes as well as from losing a device.'
+  ])+'</ol>';
+  s+='<h3 style="font-size:15px;margin:12px 0 4px">Back up manually</h3><ol style="padding-left:18px;margin:0">'+li([
+    'Open <b>History</b> and scroll to <b>Back up or move your data</b>.',
+    share?'Tap <b>Share backup file</b>, then choose <b>Save to Files</b> (or Mail or Messages to yourself). The file is named stroke-ledger-backup-<i>date</i>.json.'
+         :'Tap <b>Export and copy</b>. The backup text appears in the box and is copied. Paste it into a note, a document or an email to yourself.',
+    share&&'No sharing on this device? Tap <b>Export and copy</b> instead and paste the text into a note or an email to yourself.',
+    'Keep a few recent copies in a place other than this phone. Back up after rounds you care about, and at least a few times a season.'
+  ])+'</ol>';
+  s+='<h3 style="font-size:15px;margin:12px 0 4px">Recover your data</h3><ol style="padding-left:18px;margin:0">'+li([
+    cloud&&'<b>New phone, or website data cleared, and you were signed in:</b> open the app, go to <b>History</b>, sign in with the same email and password. Your rounds download by themselves; nothing else is needed.',
+    '<b>From a backup file</b> (you never signed in, or you need a deleted round back): go to <b>History</b> → <b>Back up or move your data</b> → <b>Import from file</b>, then pick the backup file. If you saved the backup as text, paste it into the box and tap <b>Import</b>.',
+    '<b>What Import does:</b> it adds every round in the backup that is not already on this device, including rounds deleted since the backup. It never overwrites or removes a round you have, so newer edits are kept. Courses in the backup replace saved courses with the same name; your benchmark edits and club names are kept.'+(cloud?' If you are signed in, imported rounds then upload to your account and appear on your other devices.':''),
+    cloud&&'<b>Forgot your password:</b> go to <b>History</b>, type your email, tap <b>Forgot password</b>, follow the link in the email, then sign in.',
+    cloud&&'<b>Check it worked:</b> after signing in, the bar at the bottom shows "Synced". "Not synced yet" means your rounds are safe on this device and the app will keep retrying.'
+  ])+'</ol></div></details>';
   return s;
 }
 
@@ -1648,7 +1684,7 @@ function act(a,v){
     case 'resetb':delete state.bench[v];break;
     case 'view':state.viewId=v;state.scope='round';state.view='summary';window.scrollTo(0,0);break;
     case 'reopen':{const x=state.rounds.find(q=>q.id===v);if(x){x.finished=false;state.activeId=x.id;const i=x.holes.findIndex(q=>!q.done);x.cur=i<0?x.nHoles-1:i;state.view='play';window.scrollTo(0,0)}break}
-    case 'del':if(state.delArm===v){state.rounds=state.rounds.filter(x=>x.id!==v);(state.deleted=state.deleted||[]).push(v);if(state.activeId===v)state.activeId=null;if(state.viewId===v)state.viewId=null;state.delArm=null}else state.delArm=v;break;
+    case 'del':if(state.delArm===v){state.rounds=state.rounds.filter(x=>x.id!==v);(state.deleted=state.deleted||[]).push(v);(state.delAt=state.delAt||{})[v]=Date.now();if(state.activeId===v)state.activeId=null;if(state.viewId===v)state.viewId=null;state.delArm=null}else state.delArm=v;break;
     case 'export':state.io=exportText();
       if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(state.io).then(()=>{const el=document.getElementById('sync');if(el){el.className='';el.textContent='Backup copied';setTimeout(()=>{if(el.textContent==='Backup copied')el.textContent=''},2500)}}).catch(()=>{});
       break;
@@ -1659,6 +1695,7 @@ function act(a,v){
         else navigator.share({title:'Stroke Ledger backup',text:txt}).catch(()=>{});
       }catch(e){}
       return}
+    case 'importfile':{const el=document.getElementById('io-file');if(el)el.click();return}
     case 'import':{
       const el=document.getElementById('io');
       try{
@@ -1666,6 +1703,7 @@ function act(a,v){
         const add=(d.rounds||[]).filter(x=>x&&x.id&&Array.isArray(x.holes)&&!ids.has(x.id));
         migrate(add,from);add.forEach(x=>{state.rounds.push(x);delete syncedSig['del:'+x.id]});
         state.deleted=(state.deleted||[]).filter(id=>!add.some(x=>x.id===id));
+        if(state.delAt)add.forEach(x=>{delete state.delAt[x.id]});
         Object.assign(state.courses,d.courses||{});
         state.clubNames=Object.assign({},d.clubNames||{},state.clubNames||{});if(!Array.isArray(state.bag)&&Array.isArray(d.bag))state.bag=d.bag;
         if(from>=3&&d.bench&&typeof d.bench==='object')Object.keys(d.bench).forEach(t=>{state.bench[t]=Object.assign({},d.bench[t],state.bench[t]||{})});
@@ -1705,6 +1743,9 @@ document.addEventListener('change',e=>{
       if(p[0]==='r')x.rating=v;else if(p[0]==='s')x.slope=v==null?null:Math.round(v);
       else{if(!x.yds)x.yds=Array(d.pars.length).fill(null);x.yds[+p[2]]=v==null?null:Math.round(v)}}
     d.edited=true;
+  }else if(t.id==='io-file'){
+    const f=t.files&&t.files[0];t.value='';if(!f)return;
+    f.text().then(x=>{const el=document.getElementById('io');if(el)el.value=x;act('import')}).catch(()=>{state.io='Could not read that file.';render()});
   }else if(t.id==='f-course'){state.scNote='';capSetup();render()}
   else if(t.id==='f-whs'){state.whsIndex=t.value;save();render()}
   else if(t.dataset&&t.dataset.hf){const r=activeRound();if(r){const h=r.holes[r.cur],v=num(t.value);if(t.dataset.hf==='dd')h.dd=v>0?Math.round(v):null;else{h.dl=v;if(v!=null&&h.par===4){h.ap=bucketOf(v);h.at=1}}save();render()}}
