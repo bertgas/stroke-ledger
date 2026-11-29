@@ -1,0 +1,33 @@
+# Third-party notices
+
+Stroke Ledger is independent and is not affiliated with, sponsored by, or endorsed by any organization or person named below. Names are used only to identify the source of a fact, method or dataset. The in-app **Sources** tab carries the same list with links.
+
+## Methods and published data
+1. Mark Broadie (2012). "Assessing Golfer Performance on the PGA TOUR." *Interfaces* 42(2): 146–165. https://doi.org/10.1287/inte.1120.0626 (strokes-gained method)
+2. Mark Broadie (2008). "Assessing Golfer Performance Using Golfmetrics." *Science and Golf V*, 253–262.
+3. Mark Broadie (2014). *Every Shot Counts*. Gotham Books. (Tour putting table and Table A-23; values hand-entered and bucket-averaged by this app)
+4. PGA TOUR statistics: Putts Per Round (119), 3-Putt Avoidance (426). https://www.pgatour.com/stats
+5. Golf Monthly, Tour putts per round (secondary).
+6. GOLF.com, scratch golfer stats citing Jon Sherman (secondary).
+7. Arccos Golf, 50% green-hit distances by handicap.
+8. Golf Monthly, GIR by handicap (Arccos data, secondary).
+9. MyGolfSpy, Shot Scope three-putt case study (secondary).
+10. USGA / The R&A, Rules of Handicapping, Rule 5.2 and Definitions.
+11. USGA, Rules of Handicapping Rule 1.2 (trademarks; authorization).
+12. DECADE Golf (Scott Fawcett), "Five Stats Every Golfer Should Be Tracking" (vendor material). Shown in the app as "Big 5 scoring mistakes".
+
+Values marked **E** in Benchmarks, and the methods listed under "This app's own methods" in the Sources tab, are this app's own estimates.
+
+## Data licenses
+- Course data: **OpenGolf (OpenGolfAPI)**, https://courses.opengolfapi.org, built on **© OpenStreetMap contributors** (https://www.openstreetmap.org/copyright). Available under the **Open Database License (ODbL) v1.0**: https://opendatacommons.org/licenses/odbl/1-0/
+  - If this app ever publishes a shared course database derived from this data, ODbL share-alike terms apply to that database.
+
+## Fonts
+- Bricolage Grotesque, © 2022 The Bricolage Grotesque Project Authors, SIL Open Font License 1.1.
+- Instrument Sans, © 2022 The Instrument Sans Project Authors, SIL Open Font License 1.1.
+
+## Trademarks
+World Handicap System™, WHS™, Handicap Index®, Score Differential™, Low Handicap Index™, Course Handicap™, Playing Handicap™, Course Rating™, Course Rating System™, SLOPE®, Bogey Rating™ and Slope Rating™ are trademarks or service marks owned or licensed by the USGA and The R&A. GHIN® is a trademark of the USGA. PGA TOUR and ShotLink are trademarks of PGA TOUR, Inc. All other names are trademarks of their respective owners.
+
+## Handicap notice
+The app's handicap figure is an unofficial estimate, not a Handicap Index®. Only an authorized golf association can issue a Handicap Index®, Course Rating™ or Slope Rating™.

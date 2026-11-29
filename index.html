@@ -157,6 +157,10 @@ textarea.sc{min-height:130px}
 .cardg input.ci,.dense input.ci{width:40px;min-width:36px;min-height:32px;padding:2px 3px;text-align:center;font-size:13px;border:1.5px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .dense input.ci{width:64px}
 .cardg input.ci:focus{border-color:var(--blue)}
+.cite{background:none;border:0;padding:0 1px;font-size:10px;font-weight:600;color:var(--blue);vertical-align:super;line-height:1;cursor:pointer}
+.srcl{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.srcl b{color:var(--muted);margin-right:4px}.srcl a{color:var(--blue);word-break:break-all}
+.srcl:target,.srcl.hl{background:var(--green-soft)}
+.lg{font-size:13px;line-height:1.45}.lg p{margin:6px 0}
 summary{cursor:pointer}
 .empty{padding:36px 8px;text-align:center;color:var(--muted)}
 .svgc{width:100%;height:auto;display:block}
@@ -181,6 +185,7 @@ nav button.on{color:var(--ink);border-top-color:var(--green);font-weight:600}
   <button data-a="nav" data-v="summary">Summary</button>
   <button data-a="nav" data-v="bench">Benchmarks</button>
   <button data-a="nav" data-v="hist">History</button>
+  <button data-a="nav" data-v="about">Sources</button>
 </nav>
 <script>
 (function(){
@@ -273,6 +278,29 @@ const SRC_I=new Set(['gir','ppg','three','apa','apb','apc','apd','ape','pfa','pf
 // Scratch putting at c/d/e is sourced (golf.com/Sherman); flag it explicitly in srcOf below.
 const SRC_SCR_PUTT=new Set(['mkc','mkd','mke']);
 const SRC_L={S:'Sourced (secondary)',D:'Derived from sourced points',I:'Estimate informed by published data',E:'Unverified estimate',U:'Your override'};
+
+/* ---------- Sources & citations ----------
+   Every third-party fact, method, dataset, trademark and asset the app relies on. Inline markers [n] link to the Sources tab. */
+const SOURCES=[
+ {id:'broadie2012',t:'Mark Broadie (2012). “Assessing Golfer Performance on the PGA TOUR.” Interfaces 42(2): 146–165. INFORMS.',u:'https://doi.org/10.1287/inte.1120.0626',u2:'https://business.columbia.edu/sites/default/files-efs/pubfiles/4996/assessing_golfer_performance.full.pdf',use:'The strokes-gained method this app is built on; Tour baseline concept.',kind:'Primary (peer-reviewed)'},
+ {id:'broadie2008',t:'Mark Broadie (2008). “Assessing Golfer Performance Using Golfmetrics.” Science and Golf V: Proceedings of the 2008 World Scientific Congress of Golf, 253–262.',u:'https://business.columbia.edu/sites/default/files-efs/pubfiles/2851/broadie_wscg_v_200802.pdf',use:'Original introduction of strokes gained; amateur vs pro shot-value framework.',kind:'Primary'},
+ {id:'broadie2014',t:'Mark Broadie (2014). Every Shot Counts: Using the Revolutionary Strokes Gained Approach to Improve Your Golf Performance and Strategy. Gotham Books.',u:'https://business.columbia.edu/insights/chazen-global-insights/insights-gained',use:'Tour per-foot putting table and Table A-23 (strokes to hole out and up-and-down by distance and lie). Values were entered by hand and bucket-averaged by this app; they are derived figures, not the published table.',kind:'Primary (book; no full text online)'},
+ {id:'pgatour',t:'PGA TOUR, Inc. Official statistics: Putts Per Round (stat 119) and 3-Putt Avoidance (stat 426).',u:'https://www.pgatour.com/stats/stat.119.html',u2:'https://www.pgatour.com/stats/stat.426.html',use:'Tour putts per round and 3-putt rate (Tour column). Statistics are collected by the PGA TOUR’s ShotLink system.',kind:'Primary'},
+ {id:'gmputts',t:'Golf Monthly. “How Many Putts Does The Average PGA Tour Player Take Per Round?”',u:'https://www.golfmonthly.com/features/how-many-putts-does-the-average-pga-tour-player-take-per-round',use:'Season-average Tour putts per round (secondary check on the PGA TOUR figure).',kind:'Secondary'},
+ {id:'sherman',t:'GOLF.com. “5 key stats about scratch golfers,” citing Jon Sherman (Practical Golf).',u:'https://golf.com/instruction/5-key-stats-scratch-golfers-manage-expectations/',use:'Scratch make rates from 5, 8 and 10 ft (66%, 41%, 33%), used for the Scratch putting tier.',kind:'Secondary'},
+ {id:'arccos50',t:'Arccos Golf. “From this distance you have a 50% chance of hitting the green.”',u:'https://www.arccosgolf.com/blogs/community/from-this-distance-you-have-a-50-chance-of-hitting-the-green',use:'Distances at which each handicap hits 50% of greens (e.g. scratch 165, 15 hcp 110, 20 hcp 92 yds), used to shape approach GIR by tier.',kind:'Primary (vendor data)'},
+ {id:'arccosgir',t:'Golf Monthly. “How Many Greens In Regulation Does An Average Golfer Hit?” (Arccos data).',u:'https://golfmonthly.com/features/how-many-greens-in-regulation-does-an-average-golfer-hit',use:'GIR % by handicap (Tour 67%, scratch 56% …), used to inform GIR tiers.',kind:'Secondary (Arccos data)'},
+ {id:'shotscope',t:'MyGolfSpy. “Shot Scope Case Study – Three-Putting Stats By Handicap.”',u:'https://mygolfspy.com/shot-scope-case-study/',use:'3-putt and make rates by handicap, used to inform the putting tiers.',kind:'Secondary (Shot Scope data)'},
+ {id:'usgaroh',t:'USGA / The R&A. Rules of Handicapping (World Handicap System™): Rule 5.2 and Definitions.',u:'https://www.usga.org/handicapping/roh/Content/rules/Definitions.htm',u2:'https://www.randa.org/roh/the-rules-of-handicapping/rule-1',use:'Score Differential™ formula and the lowest-N-of-20 averaging used for the unofficial handicap estimate.',kind:'Primary'},
+ {id:'usgatm',t:'USGA. Rules of Handicapping, Rule 1.2 — Authorization to Use the World Handicap System (trademark list).',u:'https://www.usga.org/handicapping/roh/Content/rules/1%202%20Authorization%20to%20Use%20the%20World%20Handicap.htm',use:'Trademark notice below; only authorized golf associations may issue a Handicap Index® or a Course Rating™ and Slope Rating™.',kind:'Primary'},
+ {id:'decade',t:'DECADE Golf (Scott Fawcett). Course-management system; “Five Stats Every Golfer Should Be Tracking (But Probably Don’t)” handout, which calls these the “Tiger 5.”',u:'https://mygolfspy.com/news-opinion/cracking-the-course-management-code-with-decade/',use:'Definitions of the five costly mistakes and the six-per-tournament goal. The handout itself has no public link on file; the link is a third-party profile of DECADE.',kind:'Vendor material'},
+ {id:'ogapi',t:'OpenGolfAPI (“OpenGolf”). Community-maintained US golf course database and schema.',u:'https://courses.opengolfapi.org',u2:'https://github.com/opengolfapi/schema',use:'Course search: pars, stroke index, tee ratings, slopes and yardages. Licensed under the ODbL v1.0; the schema requires attribution as “OpenGolf.”',kind:'Data (ODbL 1.0)'},
+ {id:'osm',t:'© OpenStreetMap contributors. Data available under the Open Database License (ODbL) v1.0.',u:'https://www.openstreetmap.org/copyright',u2:'https://opendatacommons.org/licenses/odbl/1-0/',use:'Underlying course geography in the OpenGolfAPI dataset.',kind:'Data (ODbL 1.0)'},
+ {id:'fonts',t:'Bricolage Grotesque (© 2022 The Bricolage Grotesque Project Authors) and Instrument Sans (© 2022 The Instrument Sans Project Authors), served by Google Fonts.',u:'https://github.com/ateliertriay/bricolage',u2:'https://github.com/Instrument/instrument-sans',use:'Typefaces. Both are licensed under the SIL Open Font License 1.1.',kind:'Font license (OFL 1.1)'}
+];
+const SRC_N=Object.fromEntries(SOURCES.map((x,i)=>[x.id,i+1]));
+// Inline citation marker(s): cite('broadie2012') or cite('a','b') -> [1][4], each a link to that entry on the Sources tab.
+const cite=(...ids)=>ids.map(id=>`<button class="cite" data-a="src" data-v="${id}" aria-label="Source ${SRC_N[id]}">[${SRC_N[id]}]</button>`).join('');
 function srcOf(t,k){
   if((state.bench[t]||{})[k]!==undefined)return 'U';
   if(t==='tour')return SRC_T[k]||'E';
@@ -372,7 +400,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -695,7 +723,7 @@ async function searchCourse(){
 // The page requests the API directly. Inside the Claude desktop app, if the direct request is blocked,
 // it falls back to reading the same URL through the app's built-in browser (host:claude_browser).
 const OG_BASE='https://api.opengolfapi.org',OG_SRV='host:claude_browser';
-const OG_ATTR='© OpenStreetMap contributors (ODbL 1.0) via OpenGolfAPI';
+const OG_ATTR='Course data: OpenGolf (OpenGolfAPI) · © OpenStreetMap contributors · ODbL 1.0';
 let mcpNs=null,ogTab=null;
 function textOf(r){
   if(r==null)return '';if(typeof r==='string')return r;
@@ -841,7 +869,7 @@ function cardPreview(d,src){
     h+=cardGrid(d,tn);
   }
   h+=`<div class="acts"><button data-a="scsave">Save scorecard</button><button data-a="scedit">${ed?'Done editing':'Edit numbers'}</button><button data-a="scdiscard">${src==='edit'?'Cancel':'Discard'}</button></div>`;
-  if(src==='og')h+=`<div class="sub" style="margin-top:6px">${esc(OG_ATTR)}</div>`;
+  if(src==='og')h+=`<div class="sub" style="margin-top:6px">${esc(OG_ATTR)} ${cite('ogapi','osm')}</div>`;
   return h;
 }
 function scPanel(){
@@ -864,7 +892,7 @@ function searchPanel(){
   if(state.scSearchMsg)h+=`<div class="flag">${esc(state.scSearchMsg)}</div>`;
   if(R&&R.length&&!(state.scDraft&&state.scDraftSrc==='og')){
     h+='<div class="ogl">'+R.map(c=>`<button class="ogr" data-a="ogpick" data-v="${esc(c.id)}" ${busy?'disabled':''}><b>${esc(c.name)}</b><span>${esc([c.city,c.st].filter(Boolean).join(', ')||'Location unknown')}${c.par?' · par '+c.par:''}</span></button>`).join('')+'</div>';
-    h+=`<div class="sub">${esc(OG_ATTR)}</div>`;
+    h+=`<div class="sub">${esc(OG_ATTR)} ${cite('ogapi','osm')}</div>`;
   }
   if(state.scDraft&&state.scDraftSrc==='og')h+=cardPreview(state.scDraft,'og')+(R&&R.length?`<div class="acts"><button data-a="ogback">Back to results</button></div>`:'');
   if(state.scDraft&&state.scDraftSrc==='ai')h+=cardPreview(state.scDraft,'ai');
@@ -1003,14 +1031,14 @@ function whsCard(single){
   const hist=whsHistory(),idx=hist.findIndex(x=>x.r.id===single.id);
   if(idx<0)return '';
   const imp=whsRoundImpact(hist,idx),seeded=num(state.whsIndex);
-  let s=`<div class="panel"><div class="sub">Local handicap estimate</div>
+  let s=`<div class="panel"><div class="sub">Unofficial handicap estimate ${cite('usgaroh')}</div>
   <div class="head" style="margin:2px 0"><div><div class="sub">Differential this round</div><div class="score" style="font-size:32px">${d.toFixed(1)}</div></div>
-  <div class="gap"><div class="sub">Counted toward index</div><b class="${imp.counted?'good':'neu'}">${imp.counted?'Yes':'No'}</b></div></div>`;
-  if(imp.after!=null)s+=`<div class="brow" style="grid-template-columns:1fr auto"><div>Projected index (rounds logged here)</div><div class="bv neu"><b>${imp.after.toFixed(1)}</b></div></div>`;
+  <div class="gap"><div class="sub">Counted toward estimate</div><b class="${imp.counted?'good':'neu'}">${imp.counted?'Yes':'No'}</b></div></div>`;
+  if(imp.after!=null)s+=`<div class="brow" style="grid-template-columns:1fr auto"><div>Projected estimate (rounds logged here)</div><div class="bv neu"><b>${imp.after.toFixed(1)}</b></div></div>`;
   if(imp.delta!=null)s+=`<div class="brow" style="grid-template-columns:1fr auto"><div>Impact of this round</div><div class="bv ${imp.delta<0?'good':imp.delta>0?'bad':'neu'}">${sg(-imp.delta,1)}</div></div>`;
-  if(seeded!=null&&imp.after!=null)s+=`<div class="brow" style="grid-template-columns:1fr auto"><div>vs your seeded GHIN index (${seeded.toFixed(1)})</div><div class="bv neu">${sg(imp.after-seeded,1)}</div></div>`;
-  if(seeded==null)s+='<div class="sub">Set your current GHIN Index in History to compare. This projection uses only rounds logged in this app, not your full 20-round GHIN history, and assumes PCC = 0. See History for the full differential table.</div>';
-  else s+='<div class="sub">Based only on rounds logged in this app (PCC assumed 0), not your full GHIN history. See History for the full table.</div>';
+  if(seeded!=null&&imp.after!=null)s+=`<div class="brow" style="grid-template-columns:1fr auto"><div>vs your official Handicap Index® (${seeded.toFixed(1)})</div><div class="bv neu">${sg(imp.after-seeded,1)}</div></div>`;
+  if(seeded==null)s+='<div class="sub">Enter your official Handicap Index® in History to compare. This estimate uses only rounds logged in this app, not your full scoring record, and assumes PCC = 0. It is not a Handicap Index®. See History for the full differential table.</div>';
+  else s+='<div class="sub">Based only on rounds logged in this app (PCC assumed 0), not your full scoring record. Unofficial: not a Handicap Index®. See History for the full table.</div>';
   return s+'</div>';
 }
 function autoG(h){if(h.gt)return;if(h.putts<1){if(h.ga){h.gir=null;h.ga=0}return}
@@ -1043,12 +1071,12 @@ const T5L={p5:'Bogey+ on a par 5',dbl:'Double bogey or worse',three:'3-putt or w
 function t5Panel(c){
   const R=Object.keys(T5L).map(k=>{const a=c.t5[k];return[k,a.length,a.reduce((x,y)=>x+y,0)]});
   const tn=R.reduce((a,r)=>a+r[1],0),tc=R.reduce((a,r)=>a+r[2],0),top=R.slice().sort((a,b)=>b[2]-a[2])[0];
-  let s='<h3>Tiger 5 mistakes</h3><table class="dense"><thead><tr><th>Mistake</th><th>Count</th><th>/18</th><th>Strokes</th></tr></thead><tbody>';
+  let s='<h3>Big 5 scoring mistakes'+cite('decade')+'</h3><table class="dense"><thead><tr><th>Mistake</th><th>Count</th><th>/18</th><th>Strokes</th></tr></thead><tbody>';
   R.forEach(([k,n,v])=>{s+=`<tr class="${n?'':'dim'}"><td>${T5L[k]}</td><td>${n}</td><td>${(n*c.k).toFixed(1)}</td><td class="${n?cls(-v):'neu'}">${n?sg(-v,1):'–'}</td></tr>`});
   s+=`<tr><td><b>Total</b></td><td><b>${tn}</b></td><td><b>${(tn*c.k).toFixed(1)}</b></td><td class="${cls(-tc)}"><b>${sg(-tc,1)}</b></td></tr></tbody></table>`;
-  s+=`<div class="sub">Tiger\'s goal per Decade: 6 or fewer per tournament, about 1.5 per round over 4 rounds. You: <b>${(tn*c.k).toFixed(1)}</b> per 18.</div>`;
+  s+=`<div class="sub">DECADE\'s stated goal: 6 or fewer per tournament, about 1.5 per round over 4 rounds${cite('decade')}. You: <b>${(tn*c.k).toFixed(1)}</b> per 18.</div>`;
   if(top&&top[1])s+=`<div class="note">Costliest: ${T5L[top[0]].toLowerCase()}, ${sg(-top[2],1)} vs ${TL[state.tier]} (${sg(-top[2]*c.k,1)} per 18).</div>`;
-  return s+'<div class="sub">Definitions from Decade\'s "Five Stats Every Golfer Should Be Tracking" (vendor material, not an independent source): double bogeys, bogeys on par 5s, 3-putts, blown easy saves (two chips on a hole: 2+ shots before the first putt on a missed green), and bogeys inside 150 yds (men\'s threshold; Decade uses 130 for women) = approach logged under 150 yds. <b>⚠ Our own method:</b> strokes = the hole\'s strokes vs the benchmark\'s expected score; putting strokes for 3-putts; short-game strokes for blown saves when logged. Decade gives definitions and counts only. A hole can carry two tags, so the total double-counts it.</div>';
+  return s+'<div class="sub">Framework and definitions from DECADE Golf\'s "Five Stats Every Golfer Should Be Tracking" handout, where they are called the "Tiger 5" (vendor material, not an independent source)'+cite('decade')+': double bogeys, bogeys on par 5s, 3-putts, blown easy saves (two chips on a hole: 2+ shots before the first putt on a missed green), and bogeys inside 150 yds (men\'s threshold; DECADE uses 130 for women) = approach logged under 150 yds. <b>⚠ Our own method:</b> strokes = the hole\'s strokes vs the benchmark\'s expected score; putting strokes for 3-putts; short-game strokes for blown saves when logged. DECADE gives definitions and counts only. A hole can carry two tags, so the total double-counts it.</div>';
 }
 function clubTable(c){
   const ks=clubOrder(c.cl);if(!ks.length)return '';
@@ -1092,7 +1120,7 @@ function holePanel(c,single,tier){if(!single)return '';
 function missTables(c){
   let s='<h3>Approach misses by distance</h3><table class="dense"><thead><tr><th>Bucket</th><th>n</th><th>Hit</th><th>Left</th><th>Right</th><th>Short</th><th>Long</th></tr></thead><tbody>';
   AK.forEach((x,i)=>{const m=c.am[x],p=v=>m.n?Math.round(v/m.n*100)+'%':'–';s+=`<tr class="${m.n?'':'dim'}"><td>${AL[i]}</td><td>${m.n}</td><td>${p(m.Y)}</td><td>${p(m.L)}</td><td>${p(m.R)}</td><td>${p(m.S)}</td><td>${p(m.O)}</td></tr>`});
-  s+='</tbody></table><div class="sub">Corner misses (e.g. short-left) count in both columns. <b>⚠ No "value of centering" figure:</b> there is no published, verifiable method, and strokesgain.com does not disclose theirs.</div>';
+  s+='</tbody></table><div class="sub">Corner misses (e.g. short-left) count in both columns. <b>⚠ No "value of centering" figure:</b> no published, verifiable method exists for it.</div>';
   const P=PK.filter(x=>{const m=c.pmb[x];return m.S+m.O+m.L+m.R});
   if(P.length){s+='<h3>Missed putts: speed or line</h3><table class="dense"><thead><tr><th>Bucket</th><th>Short</th><th>Long</th><th>Left</th><th>Right</th><th>Speed</th></tr></thead><tbody>';
     P.forEach(x=>{const m=c.pmb[x],t=m.S+m.O+m.L+m.R;s+=`<tr><td>${PL[PK.indexOf(x)]}</td><td>${m.S}</td><td>${m.O}</td><td>${m.L}</td><td>${m.R}</td><td>${Math.round((m.S+m.O)/t*100)}%</td></tr>`});
@@ -1167,7 +1195,7 @@ function qChart(tier){
 function queryPanel(tier,single){
   const q=state.q||(state.q={c:'app',d:'*',l:'*',s:'round'}),all=sortedRounds();
   const rr=q.s==='all'?all:[single||all[all.length-1]].filter(Boolean),c=rr.length?calc(rr,tier):null;
-  let s='<h3>Strokes gained explorer</h3>'+chips([['ott','Driving'],['app','Approach'],['arg','Around green'],['putt','Putting']],q.c,'qc');const DD=q.c==='ott'&&q.b==='drive'?QB:QD[q.c];
+  let s='<h3>Strokes gained explorer'+cite('broadie2012')+'</h3>'+chips([['ott','Driving'],['app','Approach'],['arg','Around green'],['putt','Putting']],q.c,'qc');const DD=q.c==='ott'&&q.b==='drive'?QB:QD[q.c];
   if(q.c==='ott')s+=chips([['hole','By hole length'],['drive','By drive length']],q.b||'hole','qb')+chips([['*','Any club']].concat(bagItems(),(q.k&&q.k!=='*'&&!bag().includes(q.k))?[[q.k,esc(clubName(q.k))]]:[]),q.k||'*','qk');
   if(QP[q.c])s+=chips(QP[q.c],q.p||'*','qp');
   s+='<div class="sub">Distance ('+(q.c==='ott'&&q.b==='drive'?'yds, drive length':QU[q.c])+')</div>'+chips([['*','Any']].concat(DD),q.d,'qd');
@@ -1197,7 +1225,7 @@ function queryPanel(tier,single){
     app:'Approach = the shot at the green, every hole. Par 3/4 use the same split as the Summary; where around-the-green data is missing it also includes the short game. Par 5 is shot-level: expected strokes from the approach point, minus 1, minus expected strokes from where it finished (this app\'s own method). Holes with a penalty are counted but get no strokes gained, since the penalty can\'t be placed.',
     arg:'Around the green = the chip or pitch on every missed green. Strokes gained = expected strokes from that distance and lie, minus shots before the first putt, minus expected putts from the first-putt distance. Up-and-down = holed in 2 or fewer from off the green.',
     putt:'Putting = every putt. A putt without a distance is counted under Any but gets no strokes gained.'};
-  const unv=q.c==='putt'?'Tour putting is derived from Broadie\'s published table; handicap tiers are estimates':q.c==='arg'?'Tour around-the-green is derived from Broadie Table A-23; handicap tiers are scaled estimates':'driving and approach baselines are mostly estimates (Tour 100+ yds partly derived from published data)';
+  const unv=q.c==='putt'?'Tour putting is derived from Broadie\'s published table'+cite('broadie2014')+'; handicap tiers are estimates informed by'+cite('sherman','shotscope'):q.c==='arg'?'Tour around-the-green is derived from Broadie Table A-23'+cite('broadie2014')+'; handicap tiers are scaled estimates':'driving and approach baselines are mostly estimates (Tour 100+ yds partly derived from published data; tiers shaped by'+cite('arccos50','arccosgir')+')';
   s+='</tbody></table><div class="sub">'+N[q.c]+' Rows follow the current par and lie/result filters. <b>⚠ Unverified:</b> '+unv+'. See Benchmarks for source flags.</div>';
   const F=state.qser||[],cur={c:q.c,b:q.c==='ott'?(q.b||'hole'):undefined,d:q.d,l:q.l,p:q.p,k:q.c==='ott'?q.k:undefined},dup=F.some(f=>qKey(f)===qKey(cur));
   s+=`<h3>Strokes gained trend</h3><div class="acts" style="margin:0 0 8px;flex-wrap:wrap"><button data-a="qadd" ${F.length>=5||dup?'disabled':''}>${dup?'Already on chart':F.length>=5?'Chart full (5)':'＋ Add “'+esc(qLabel(cur))+'” to chart'}</button></div>`;
@@ -1216,7 +1244,7 @@ function viewSummary(){
   const single=rs.length===1?rs[0]:null;
   const P=personalStats(rs,tier),hasP=!!P;
   s+=`<div class="head"><div><div class="sub">${single?esc(single.course)+' · '+single.date:rs.length+' rounds'}</div><div class="score">${c.sc}<small>${relStr(c.rel)}${c.n<18&&single?' thru '+c.n:''}</small></div></div>
-  <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18</div><b class="${cls(c.sg.tot)}">${sg(c.sg.tot,1)}</b></div></div>
+  <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18 ${cite('broadie2012')}</div><b class="${cls(c.sg.tot)}">${sg(c.sg.tot,1)}</b></div></div>
   <div class="sub">${c.n} holes${rs.length>1?' across '+rs.length+' rounds':''}${hasP?'. Pers = your rounds before this one.':''}. Green + = gained vs benchmark, red − = strokes lost.</div>`;
   if(state.scope==='round')s+=whsCard(single);
   s+=driveCard(c)+lvPanel(rs);
@@ -1280,17 +1308,12 @@ function compareTable(){
   return s;
 }
 function citations(){
-  return `<h3>Sources</h3><div class="sub">
-  <a href="https://www.usga.org/content/usga/home-page/handicapping/roh/2020-rules-of-handicapping.html" target="_blank" rel="noopener">USGA Rules of Handicapping</a> — score differential formula and Handicap Index calculation, used for the local handicap estimate.<br>
-  <a href="https://golf.com/instruction/5-key-stats-scratch-golfers-manage-expectations/" target="_blank" rel="noopener">Golf.com, scratch golfer stats (C. Sherman)</a> — scratch putting make rates (5/8/10 ft) and GIR misses per round, used for the Scratch tier.<br>
-  Mark Broadie, <i>"Assessing Golfer Performance on the PGA Tour"</i>, Columbia Business School (2011), and <i>Every Shot Counts</i> (2014) — Tour per-foot putting table and Table A-23 (strokes to hole out and up-and-down by distance and lie), entered by hand from the published tables; I could not locate a stable public link within this session.<br>
-  Decade Golf, <i>Five Stats Every Golfer Should Be Tracking (But Probably Don't)</i>, PDF handout — Tiger 5 definitions and the six-per-tournament goal (vendor material, not independent; no public link on file).<br>
-  Everything else in Benchmarks is an unverified estimate, marked E. Handicap levels and Tiger 5 stroke costs are this app's own methods, not sourced.</div>`;
+  return `<h3>Sources</h3><div class="sub">Benchmarks draw on: strokes-gained method ${cite('broadie2012','broadie2008')}; Tour putting and around-the-green tables ${cite('broadie2014')}; Tour putts and 3-putts ${cite('pgatour','gmputts')}; scratch putting ${cite('sherman')}; approach GIR by handicap ${cite('arccos50','arccosgir')}; putting by handicap ${cite('shotscope')}. Values marked E are this app's own unverified estimates. Full list, links and legal notices on the <button class="cite" style="font-size:12px;vertical-align:baseline" data-a="nav" data-v="about">Sources tab</button>.</div>`;
 }
 function viewBench(){
   const t=state.benchTier,B=bench(t),T=bench('tour'),ov=state.bench[t]||{},isT=t==='tour';
   let s='<h1 style="font-size:26px;margin:4px 0 8px">Benchmarks</h1>'+compareTable()+chips(TIERS.map(x=>[x,TS[x]]),t,'btier');
-  s+='<div class="note"><b>Source key.</b> '+['S','D','I','E','U'].map(c=>badge(c)+' '+SRC_L[c].toLowerCase()).join(' · ')+'.<br>Sourced: Tour putts per round (28.95), GIR (about 66%) and 3-putts (0.51 per round). Derived: Tour make % and expected putts by distance, bucket-averaged from the Broadie per-foot table (ShotLink 2003–2012) assuming putts are spread evenly by foot inside each bucket (25+ ft uses a distance-weighted mix); and Tour GIR from 100+ yds. Tour expected strokes from inside 100 yds and the rough and sand adjustments inside 100 yds derive from Broadie Table A-23 (strokes to hole out from the fairway, rough and sand, 10 to 100 yds). Around-the-green expected strokes and up-and-down for Tour derive from the same table. Fairway and rough proximity for Tour are sourced/derived at 100–150, 150–200 and 200+ yds from published field-average approach stats and interpolated elsewhere; handicap tiers scale by the GIR ratio (estimate). Around-the-green proximity is informed by Tour leaderboard stats, not the field average, scaled up (estimate). Informed: handicap-tier GIR, putts per GIR, 3-putt rate, approach GIR and scratch 3–6 ft make %. Everything else is an unverified estimate. All sources are secondary articles, not raw ShotLink. Tap any cell to override.</div>';
+  s+='<div class="note"><b>Source key.</b> '+['S','D','I','E','U'].map(c=>badge(c)+' '+SRC_L[c].toLowerCase()).join(' · ')+'.<br>Sourced: Tour putts per round (28.95), GIR (about 66%) and 3-putts (0.51 per round). Derived: Tour make % and expected putts by distance, bucket-averaged from the Broadie per-foot table (ShotLink 2003–2012)'+cite('broadie2014')+' assuming putts are spread evenly by foot inside each bucket (25+ ft uses a distance-weighted mix); and Tour GIR from 100+ yds. Tour expected strokes from inside 100 yds and the rough and sand adjustments inside 100 yds derive from Broadie Table A-23 (strokes to hole out from the fairway, rough and sand, 10 to 100 yds). Around-the-green expected strokes and up-and-down for Tour derive from the same table. Fairway and rough proximity for Tour are sourced/derived at 100–150, 150–200 and 200+ yds from published field-average approach stats and interpolated elsewhere; handicap tiers scale by the GIR ratio (estimate). Around-the-green proximity is informed by Tour leaderboard stats, not the field average, scaled up (estimate). Informed: handicap-tier GIR, putts per GIR, 3-putt rate, approach GIR and scratch 3–6 ft make %. Everything else is an unverified estimate. All sources are secondary articles, not raw ShotLink. Tap any cell to override.</div>';
   s+='<table class="dense"><thead><tr><th>Metric</th>'+(isT?'':'<th>Tour</th>')+`<th>${TL[t]}</th></tr></thead><tbody>`;
   let grp='';
   const rows=MET.map(m=>({id:m.id,l:m.l,g:m.g,dec:m.dec}))
@@ -1313,18 +1336,18 @@ function viewBench(){
   { const fac=T.scr?B.scr/T.scr:1,f0=x=>x.toFixed(0),f2=x=>x.toFixed(2);
     s+=`<h3>Around-the-green baseline, ${TL[t]} ${badge(isT?'D':'E')}</h3><table class="dense"><thead><tr><th>Yds</th><th colspan="3">Up-and-down %</th><th colspan="3">Strokes to hole out</th></tr><tr><th></th><th>Fwy</th><th>Rgh</th><th>Snd</th><th>Fwy</th><th>Rgh</th><th>Snd</th></tr></thead><tbody>`;
     GK.forEach((k,b)=>{s+=`<tr><td>${GS[b]}</td>${[0,1,2].map(g=>`<td>${f0(argU(B,T,b,g))}</td>`).join('')}${[0,1,2].map(g=>`<td>${f2(argE(B,T,b,g))}</td>`).join('')}</tr>`});
-    s+=`</tbody></table><div class="sub">Tour is derived from Broadie Table A-23. Other tiers scale up-and-down by their scrambling baseline (x${fac.toFixed(2)}) and add about 1.1 strokes per point lost, an estimate. Edit scrambling to change it.</div>`; }
+    s+=`</tbody></table><div class="sub">Tour is derived from Broadie Table A-23${cite('broadie2014')}. Other tiers scale up-and-down by their scrambling baseline (x${fac.toFixed(2)}) and add about 1.1 strokes per point lost, an estimate. Edit scrambling to change it.</div>`; }
   s+=`<div class="acts"><button data-a="resetb" data-v="${t}">Reset ${TL[t]} to defaults</button></div>`;
   s+=citations();
   return s;
 }
 function whsPanel(){
   const hist=whsHistory(),seeded=num(state.whsIndex),cur=hist.length?whsIndexOf(hist.map(x=>x.d)):null;
-  let s='<h3>Local handicap estimate</h3><div class="sub">Score differential = (113 / slope) × (score − rating), PCC assumed 0. Index = lowest N of your most recent 20 differentials, per USGA Rule 5.2. Uses only rounds logged in this app.</div>';
-  s+=`<div class="fl" style="margin-top:8px"><label for="f-whs">Current GHIN Index</label><input id="f-whs" type="number" step="0.1" inputmode="decimal" placeholder="e.g. 14.2" value="${esc(state.whsIndex||'')}"></div>`;
+  let s='<h3>Unofficial handicap estimate</h3><div class="sub">Score differential = (113 / slope) × (score − rating), PCC assumed 0. Estimate = lowest N of your most recent 20 differentials, following the method in USGA Rules of Handicapping Rule 5.2'+cite('usgaroh')+'. Uses only rounds logged in this app. This is not a Handicap Index®, which only an authorized golf association can issue'+cite('usgatm')+'.</div>';
+  s+=`<div class="fl" style="margin-top:8px"><label for="f-whs">Your official Handicap Index® (optional, for comparison)</label><input id="f-whs" type="number" step="0.1" inputmode="decimal" placeholder="e.g. 14.2" value="${esc(state.whsIndex||'')}"></div>`;
   if(cur!=null){
-    s+=`<div class="brow" style="grid-template-columns:1fr auto"><div>Projected index (this app's rounds)</div><div class="bv neu"><b>${cur.toFixed(1)}</b></div></div>`;
-    if(seeded!=null)s+=`<div class="brow" style="grid-template-columns:1fr auto"><div>vs seeded index</div><div class="bv neu">${sg(cur-seeded,1)}</div></div>`;
+    s+=`<div class="brow" style="grid-template-columns:1fr auto"><div>Projected estimate (this app's rounds)</div><div class="bv neu"><b>${cur.toFixed(1)}</b></div></div>`;
+    if(seeded!=null)s+=`<div class="brow" style="grid-template-columns:1fr auto"><div>vs your official Handicap Index®</div><div class="bv neu">${sg(cur-seeded,1)}</div></div>`;
   }else s+='<div class="sub">Needs at least 3 completed 18-hole rounds with rating and slope logged.</div>';
   if(hist.length){
     s+='<table class="dense"><thead><tr><th>Date</th><th>Course</th><th>Diff.</th><th>Counted</th></tr></thead><tbody>';
@@ -1353,6 +1376,23 @@ function viewHist(){
   return s;
 }
 
+function viewAbout(){
+  const L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t||u.replace(/^https?:\/\//,'')}</a>`;
+  let s='<h1 style="font-size:26px;margin:4px 0 4px">Sources &amp; legal</h1><div class="sub">Every outside source, dataset, method and trademark this app relies on. Numbers match the [n] markers throughout the app.</div>';
+  s+='<h3>Sources</h3>';
+  SOURCES.forEach((x,i)=>{s+=`<div class="srcl${state.srcHl===x.id?' hl':''}" id="src-${x.id}"><b>[${i+1}]</b>${esc(x.t)}<div class="sub" style="margin-top:3px">${esc(x.kind)} · Used for: ${esc(x.use)}</div><div class="sub">${L(x.u)}${x.u2?' · '+L(x.u2):''}</div></div>`});
+  s+=`<h3>This app's own methods</h3><div class="lg sub">
+  <p>Handicap-tier baselines marked <b>E</b> in Benchmarks, the bucket averaging of published tables, the lie adjustments, the par-5 shot-level approach value, the “plays like” handicap level, the Big 5 stroke costs and the shots-before-first-putt inference are this app's own estimates and methods. They are not taken from, endorsed by, or attributable to any source above.</p></div>`;
+  s+=`<h3>Trademarks</h3><div class="lg sub">
+  <p>World Handicap System™, WHS™, Handicap Index®, Score Differential™, Low Handicap Index™, Course Handicap™, Playing Handicap™, Course Rating™, Course Rating System™, SLOPE®, Bogey Rating™ and Slope Rating™ are trademarks or service marks owned or licensed by the USGA and The R&A${cite('usgatm')}. GHIN® is a trademark of the USGA.</p>
+  <p>PGA TOUR and ShotLink are trademarks of PGA TOUR, Inc. Arccos, Shot Scope, DECADE, GOLF.com, Golf Monthly, MyGolfSpy, INFORMS, OpenStreetMap and OpenGolfAPI are trademarks or names of their respective owners.</p>
+  <p>These names are used only to identify the source of a fact, method or dataset. Stroke Ledger is independent and is not affiliated with, sponsored by, or endorsed by any of these organizations or by any player named in a cited source.</p></div>`;
+  s+=`<h3>Handicap notice</h3><div class="lg sub"><p>The handicap figure in this app is an unofficial estimate calculated from rounds you log here, following the published Rules of Handicapping method${cite('usgaroh')}. It is not a Handicap Index® and cannot be used for posting or competition. Only an authorized golf association can issue a Handicap Index®, Course Rating™ or Slope Rating™${cite('usgatm')}.</p></div>`;
+  s+=`<h3>Course data</h3><div class="lg sub"><p>Course search results come from OpenGolf (OpenGolfAPI)${cite('ogapi')}, built on © OpenStreetMap contributors${cite('osm')}, and are available under the ${L('https://opendatacommons.org/licenses/odbl/1-0/','Open Database License (ODbL) v1.0')}. Scorecards you type in or edit are your own entries; edits to database-sourced cards stay on your device. Ratings, slopes and yardages may be incomplete or out of date: check them against the course's official card.</p></div>`;
+  s+=`<h3>Accuracy</h3><div class="lg sub"><p>Benchmarks are estimates for comparison and practice planning only. Where a value is marked S, D or I it is sourced, derived from, or informed by the cited material, which may itself be secondary reporting. No warranty is given that any figure is accurate or current.</p></div>`;
+  s+=`<h3>Fonts &amp; data</h3><div class="lg sub"><p>Typefaces: Bricolage Grotesque and Instrument Sans, SIL Open Font License 1.1${cite('fonts')}, loaded from Google Fonts (your browser contacts Google's servers to fetch them). Your rounds are stored only in this browser on this device; nothing is sent to a server.</p></div>`;
+  return s;
+}
 /* ---------- Actions ---------- */
 function capSetup(){
   const g=id=>{const e=document.getElementById(id);return e?e.value:undefined},s=state.setup;
@@ -1389,7 +1429,8 @@ const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.cours
 function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
   switch(a){
-    case 'nav':state.view=v;state.delArm=null;window.scrollTo(0,0);break;
+    case 'nav':state.view=v;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
+    case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
     case 'nh':capSetup();state.setup.nh=+v;break;
     case 'tee':capSetup();state.setup.tee=v;break;
     case 'start':startRound();break;
@@ -1511,7 +1552,7 @@ function act(a,v){
 function render(){
   const app=document.getElementById('app');if(!app)return;
   const hgt=app.offsetHeight;app.style.minHeight=hgt+'px';
-  const body=state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='hist'?viewHist():viewPlay();
+  const body=state.view==='about'?viewAbout():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='hist'?viewHist():viewPlay();
   app.innerHTML=(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
   app.style.minHeight='';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.view));
