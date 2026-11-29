@@ -154,6 +154,9 @@ textarea.sc{min-height:130px}
 .ogr{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;width:100%;min-height:48px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface)}
 .ogr span{font-size:12px;color:var(--muted)}
 .ogr:disabled{opacity:.5}
+.cardg input.ci,.dense input.ci{width:40px;min-width:36px;min-height:32px;padding:2px 3px;text-align:center;font-size:13px;border:1.5px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.dense input.ci{width:64px}
+.cardg input.ci:focus{border-color:var(--blue)}
 summary{cursor:pointer}
 .empty{padding:36px 8px;text-align:center;color:var(--muted)}
 .svgc{width:100%;height:auto;display:block}
@@ -346,7 +349,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults']);
+const TRANSIENT=new Set(['io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -769,14 +772,38 @@ function strip(r){
   }
   return s+'</div>';
 }
+// Editable scorecard: rating and slope per tee, par and yardage per hole. Values write straight into state.scDraft
+// (no re-render while typing, so focus is never lost); everything is re-validated on Save.
+function editGrid(d){
+  const tn=Object.keys(d.tees),n=d.pars.length,iv=v=>v==null?'':v;
+  let s='<div class="sub" style="margin:8px 0 4px">Change any number, then Save. Your values replace the database\'s for this course. A tee with blank yardages keeps rating and slope only.</div>';
+  if(tn.length){
+    s+='<table class="dense"><thead><tr><th>Tee</th><th>Rating</th><th>Slope</th></tr></thead><tbody>';
+    tn.forEach((t,j)=>{const x=d.tees[t];s+=`<tr><td>${esc(t)}</td><td><input class="ci" type="number" step="0.1" inputmode="decimal" data-ce="r:${j}" value="${iv(x.rating)}" aria-label="${esc(t)} course rating"></td><td><input class="ci" type="number" step="1" inputmode="numeric" data-ce="s:${j}" value="${iv(x.slope)}" aria-label="${esc(t)} slope"></td></tr>`});
+    s+='</tbody></table>';
+  }
+  s+='<div class="cardg">';
+  for(let a=0;a<n;a+=9){
+    const idx=[...Array(Math.min(9,n-a)).keys()].map(i=>a+i);
+    s+='<table><thead><tr><th>Hole</th>'+idx.map(i=>`<th>${i+1}</th>`).join('')+'</tr></thead><tbody>';
+    s+='<tr class="parr"><td>Par</td>'+idx.map(i=>`<td><input class="ci" type="number" inputmode="numeric" min="3" max="5" data-ce="p:${i}" value="${d.pars[i]}" aria-label="Hole ${i+1} par"></td>`).join('')+'</tr>';
+    tn.forEach((t,j)=>{const y=d.tees[t].yds;s+=`<tr><td>${esc(t)}</td>`+idx.map(i=>`<td><input class="ci" type="number" inputmode="numeric" data-ce="y:${j}:${i}" value="${y?iv(y[i]):''}" aria-label="${esc(t)} hole ${i+1} yards"></td>`).join('')+'</tr>'});
+    s+='</tbody></table>';
+  }
+  return s+'</div>';
+}
 function cardPreview(d,src){
-  const tn=Object.keys(d.tees);
+  const tn=Object.keys(d.tees),ed=!!state.scEdit;
   let h='';
   if(src==='ai')h+=`<div class="warn">Recalled from Claude's general knowledge, not the course's own website — this is unverified. Check every number (pars, yardages, stroke index, rating, slope) against the real scorecard before relying on it, especially for an official handicap round.</div>`;
   if(src==='og')h+=`<div class="note" style="margin-bottom:0">From the OpenGolfAPI course database (community-maintained). Spot-check rating and slope against the club's card before a handicap round.</div>`;
-  h+=`<h3 style="margin-top:${src?'8':'14'}px">Preview: ${esc(d.name)}</h3><div class="sub">${d.pars.length} holes, par ${parTotal(d)}${d.si?', stroke index found':', no stroke index'}${tn.length?'':', no tee data'}</div>`;
-  tn.forEach(t=>{const x=d.tees[t];h+=`<div class="sub" style="margin-top:6px"><b>${esc(t)}</b> · ${x.rating||'–'} / ${x.slope||'–'} · ${x.yds?x.yds.reduce((a,b)=>a+b,0).toLocaleString()+' yds':'rating/slope only'}</div>`});
-  h+=cardGrid(d,tn)+`<div class="acts"><button data-a="scsave">Save scorecard</button><button data-a="scdiscard">Discard</button></div>`;
+  h+=`<h3 style="margin-top:${src&&src!=='edit'?'8':'14'}px">${src==='edit'?'Edit':'Preview'}: ${esc(d.name)}</h3><div class="sub">${d.pars.length} holes, par ${parTotal(d)}${d.si?', stroke index found':', no stroke index'}${tn.length?'':', no tee data'}${d.edited?' · <b>edited by you</b>':''}</div>`;
+  if(ed)h+=editGrid(d);
+  else{
+    tn.forEach(t=>{const x=d.tees[t];h+=`<div class="sub" style="margin-top:6px"><b>${esc(t)}</b> · ${x.rating||'–'} / ${x.slope||'–'} · ${x.yds&&x.yds.every(y=>y!=null)?x.yds.reduce((a,b)=>a+b,0).toLocaleString()+' yds':x.yds?'some yardages blank':'rating/slope only'}</div>`});
+    h+=cardGrid(d,tn);
+  }
+  h+=`<div class="acts"><button data-a="scsave">Save scorecard</button><button data-a="scedit">${ed?'Done editing':'Edit numbers'}</button><button data-a="scdiscard">${src==='edit'?'Cancel':'Discard'}</button></div>`;
   if(src==='og')h+=`<div class="sub" style="margin-top:6px">${esc(OG_ATTR)}</div>`;
   return h;
 }
@@ -813,12 +840,18 @@ function viewSetup(){
   const tee=tees.length?card.tees[s.tee]:null;
   let h=`<h1 style="font-size:28px;margin:4px 0 14px">New round</h1>
   <div class="fl"><label for="f-course">Course</label><input id="f-course" type="text" list="courses" value="${esc(s.course||'')}" placeholder="Course name" autocomplete="off"><datalist id="courses">${names}</datalist></div>`;
-  if(card&&card.pars&&card.pars.length&&card.pars.every(Boolean))h+=`<div class="note" style="margin-top:0">Scorecard on file: ${card.pars.length} holes, par ${parTotal(card)}${card.si?', stroke index':''}${tees.length?'':'. No tee data yet.'}${card.srcAi?' · <b>AI-recalled, unverified</b> — confirm against the real card':card.srcOg?' · from OpenGolfAPI':''}</div>`;
+  const full=!!(card&&card.pars&&(card.pars.length===9||card.pars.length===18)&&card.pars.every(Boolean));
+  const editing=!!(state.scDraft&&state.scDraftSrc==='edit');
+  if(card&&card.pars&&card.pars.length&&card.pars.every(Boolean))h+=`<div class="note" style="margin-top:0">Scorecard on file: ${card.pars.length} holes, par ${parTotal(card)}${card.si?', stroke index':''}${tees.length?'':'. No tee data yet.'}${card.srcAi?' · <b>AI-recalled, unverified</b> — confirm against the real card':card.srcOg?' · from OpenGolfAPI':''}${card.edited?' · numbers edited by you':''}</div>`;
+  if(state.scNote)h+=`<div class="flag" style="margin:-4px 0 10px">${esc(state.scNote)}</div>`;
+  if(editing){
+    h+='<div class="panel">'+cardPreview(state.scDraft,'edit')+(state.scMsg?`<div class="flag">${esc(state.scMsg)}</div>`:'')+'</div>';
+  }
   if(tees.length){
     h+='<div class="lab">Tees</div>'+chips(tees.map(t=>[t,esc(t)]),s.tee,'tee');
     if(tee)h+=`<div class="sub" style="margin-bottom:12px">Rating ${tee.rating||'–'} · Slope ${tee.slope||'–'}${tee.yds?' · '+tee.yds.reduce((a,b)=>a+b,0).toLocaleString()+' yds':''}</div>`;
   }
-  if(card&&card.pars&&card.pars.length&&card.pars.every(Boolean))h+=cardGrid(card,tee&&s.tee?[s.tee]:[])+(tee&&!tee.yds?'<div class="sub" style="margin:-4px 0 10px">No hole-by-hole yardages for this tee; rating and slope still apply.</div>':'');
+  if(!editing&&card&&card.pars&&card.pars.length&&card.pars.every(Boolean))h+=cardGrid(card,tee&&s.tee?[s.tee]:[])+(tee&&!tee.yds?'<div class="sub" style="margin:-4px 0 10px">No hole-by-hole yardages for this tee; rating and slope still apply.</div>':'')+(full?'<div class="acts" style="margin:-2px 0 12px"><button data-a="sceditsaved">Edit rating, slope &amp; yardages</button></div>':'');
   h+=`<div class="two"><div class="fl"><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(s.date||today())}"></div>
   <div class="fl"><label>Holes</label>${seg([[18,'18'],[9,'9']],s.nh||18,'nh')}</div></div>`;
   if(!tee)h+=`<div class="two"><div class="fl"><label for="f-rating">Course rating (optional)</label><input id="f-rating" type="number" step="0.1" inputmode="decimal" value="${esc(s.rating||'')}"></div>
@@ -1242,15 +1275,35 @@ function act(a,v){
     case 'scparse':parseCard().then(()=>{save();render()});break;
     case 'scsearch':capSetup();searchCourse().then(()=>{save();render()});break;
     case 'ogsearch':capSetup();ogSearch().then(()=>{save();render()});break;
-    case 'ogpick':ogPick(v).then(()=>{save();render()});break;
+    case 'ogpick':state.scEdit=false;ogPick(v).then(()=>{save();render()});break;
     case 'ogback':state.scDraft=null;state.scDraftSrc=null;state.scSearchMsg='';break;
-    case 'scdiscard':state.scDraft=null;state.scDraftSrc=null;state.scMsg='';state.scSearchMsg='';break;
+    case 'scdiscard':state.scDraft=null;state.scDraftSrc=null;state.scMsg='';state.scSearchMsg='';state.scEdit=false;break;
+    case 'scedit':{
+      state.scEdit=!state.scEdit;const d=state.scDraft;
+      if(!state.scEdit&&d)Object.values(d.tees).forEach(x=>{if(x.yds&&x.yds.every(y=>y==null))x.yds=null});
+      break}
+    case 'sceditsaved':{
+      capSetup();const c=state.courses[ckey(state.setup.course||'')];
+      if(!c||!c.pars||!(c.pars.length===9||c.pars.length===18)||!c.pars.every(Boolean))break;
+      const tees={};Object.keys(c.tees||{}).forEach(k=>{const x=c.tees[k];tees[k]={rating:x.rating==null?null:x.rating,slope:x.slope==null?null:x.slope,yds:x.yds?x.yds.slice():null}});
+      if(!Object.keys(tees).length)tees['Tees']={rating:c.rating||null,slope:c.slope||null,yds:null};
+      state.scDraft={name:c.name,pars:c.pars.slice(),si:c.si?c.si.slice():null,tees,edited:!!c.edited};
+      state.scDraftSrc='edit';state.scEdit=true;state.scMsg='';state.scNote='';state.setup.scOpen=false;state.setup.srchOpen=false;break}
     case 'scsave':{
-      const d=state.scDraft,fromAi=state.scDraftSrc==='ai',fromOg=state.scDraftSrc==='og';if(!d)break;
-      const k=ckey(d.name),old=state.courses[k]||{};
-      state.courses[k]=Object.assign({},old,{name:d.name,pars:d.pars,si:d.si,tees:Object.assign({},old.tees||{},d.tees),srcAi:fromAi,srcOg:fromOg});
-      state.setup.course=d.name;const tn=Object.keys(d.tees);if(tn.length)state.setup.tee=tn[0];
-      state.scDraft=null;state.scDraftSrc=null;state.ogResults=null;state.scMsg='';state.scSearchMsg='';state.setup.scOpen=false;state.setup.srchOpen=false;state.setup.sc='';break}
+      const d0=state.scDraft,src=state.scDraftSrc;if(!d0)break;
+      // Re-validate everything, including any hand edits, before it becomes the course's scorecard.
+      const raw={name:d0.name,pars:d0.pars,si:d0.si,tees:Object.keys(d0.tees).map(k=>{const x=d0.tees[k];
+        return{name:k,rating:x.rating,slope:x.slope,yards:x.yds&&x.yds.every(y=>y!=null)?x.yds:null}})};
+      const v=validateCard(raw,d0.name,{noYds:true});
+      if(v.err){state.scMsg=v.err;state.scSearchMsg=v.err;state.scEdit=true;break}
+      const d=v.card,k=ckey(d0.name),old=state.courses[k]||{};
+      const fromAi=src==='edit'?!!old.srcAi:src==='ai',fromOg=src==='edit'?!!old.srcOg:src==='og';
+      // Editing a saved card replaces its tees outright (so a cleared value is cleared); a new import merges with tees already on file.
+      const tees=src==='edit'?d.tees:Object.assign({},old.tees||{},d.tees);
+      state.courses[k]=Object.assign({},old,{name:d0.name,pars:d.pars,si:d.si,tees,srcAi:fromAi,srcOg:fromOg,edited:!!(d0.edited||(src==='edit'&&old.edited))});
+      state.setup.course=d0.name;const tn=Object.keys(d.tees);if(tn.length&&!tn.includes(state.setup.tee))state.setup.tee=tn[0];
+      state.scNote=v.note||'';
+      state.scDraft=null;state.scDraftSrc=null;state.scEdit=false;state.ogResults=null;state.scMsg='';state.scSearchMsg='';state.setup.scOpen=false;state.setup.srchOpen=false;state.setup.sc='';break}
     case 'pm':if(h){const[k,x]=v.split(':');h.pm=h.pm||[];h.pm[+k]=h.pm[+k]===x?null:x}break;
     case 'focus':{const[k,l]=v.split('|');(state.focus=state.focus||[]).push({key:k,label:l,date:today()});break}
     case 'qc':state.q=Object.assign(state.q||{s:'round'},{c:v,d:'*',l:'*'});break;
@@ -1329,7 +1382,16 @@ document.addEventListener('change',e=>{
     const tier=t.dataset.bt,k=t.dataset.bk,v=parseFloat(t.value);
     if(isFinite(v)){(state.bench[tier]=state.bench[tier]||{})[k]=v}else if(state.bench[tier]){delete state.bench[tier][k]}
     save();render();
-  }else if(t.id==='f-course'){capSetup();render()}
+  }else if(t.dataset&&t.dataset.ce){
+    // Scorecard edit cell: write into the draft without re-rendering, so tapping the next cell keeps focus.
+    const d=state.scDraft;if(!d)return;
+    const p=t.dataset.ce.split(':'),tn=Object.keys(d.tees),v=num(t.value);
+    if(p[0]==='p'){if(v===3||v===4||v===5)d.pars[+p[1]]=v;else t.value=d.pars[+p[1]]}
+    else{const x=d.tees[tn[+p[1]]];if(!x)return;
+      if(p[0]==='r')x.rating=v;else if(p[0]==='s')x.slope=v==null?null:Math.round(v);
+      else{if(!x.yds)x.yds=Array(d.pars.length).fill(null);x.yds[+p[2]]=v==null?null:Math.round(v)}}
+    d.edited=true;
+  }else if(t.id==='f-course'){state.scNote='';capSetup();render()}
   else if(t.id==='f-whs'){state.whsIndex=t.value;save();render()}
   else if(t.dataset&&t.dataset.hf){const r=activeRound();if(r){const h=r.holes[r.cur],v=num(t.value);if(t.dataset.hf==='dd')h.dd=v>0?Math.round(v):null;else{h.dl=v;if(v!=null&&h.par===4){h.ap=bucketOf(v);h.at=1}}save();render()}}
   else if(t.dataset&&t.dataset.q){const r=activeRound();if(r){const[i,f]=t.dataset.q.split(':'),h=r.holes[+i],v=t.value,n=parseInt(v,10);
