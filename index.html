@@ -490,11 +490,11 @@ function calc(rs,tier){
     let putG;if(h.putts>=1&&pd[0]){putG=B['ep'+pd[0]]-h.putts;sgn++}else putG=B.putts18/18-h.putts;
     const penG=B.pen18/18-h.pen;
     // around the green: only for missed greens with distance and lie logged
-    let argG=0,hasArg=false;
+    let argG=0,hasArg=false,eArg=null;
     if(h.gir!=='Y'&&h.gd&&h.gl&&(h.putts===0||pd[0])){
       const bi=GK.indexOf(h.gd),gi=GLK.indexOf(h.gl),gc=h.gc||1;
       if(bi>=0&&gi>=0){
-        const uB=argU(B,T,bi,gi),uT=ARG.U[bi][gi],eB=argE(B,T,bi,gi);
+        const uB=argU(B,T,bi,gi),uT=ARG.U[bi][gi],eB=argE(B,T,bi,gi);eArg=eB;
         argG=eB-gc-(h.putts===0?0:B['ep'+pd[0]]);hasArg=true;argN++;
         if(h.putts===0)putG=0;
         const ok=gc+h.putts<=2?1:0;
@@ -527,10 +527,21 @@ function calc(rs,tier){
     const ty=r.yds&&r.yds[i],dv=h.par>=4?(h.dd>0?h.dd:(ty&&h.dl!=null&&h.dl<ty?ty-h.dl:null)):null;
     if(dv!=null){dd.n++;dd.sum+=dv;dd.max=Math.max(dd.max||0,dv);dd.m=(dd.m||0)+(h.dd>0?1:0);const pp=dd['p'+h.par]||(dd['p'+h.par]={n:0,sum:0});pp.n++;pp.sum+=dv}
     hs.push({r,i,sg:totG});
-    for(let k=0;k<h.putts;k++){const d=pd[k];if(!d)continue;const v=k===h.putts-1?B['ep'+d]-1:pd[k+1]?B['ep'+d]-1-B['ep'+pd[k+1]]:null;if(v!=null)sh.push({c:'putt',d,l:'G',sg:v})}
-    if(isSplit)sh.push({c:'app',d:h.ap,l:lie||'?',sg:app});
+    // Explorer shot log: every logged shot is recorded, one per category per hole (every putt for putting).
+    // A shot missing the data strokes gained needs keeps sg:null and still counts; one with no distance gets d:'?' (counted under Any).
+    for(let k=0;k<h.putts;k++){const d=pd[k],v=!d?null:k===h.putts-1?B['ep'+d]-1:pd[k+1]?B['ep'+d]-1-B['ep'+pd[k+1]]:null;sh.push({c:'putt',d:d||'?',l:'G',sg:v,p:h.par})}
+    {// Approach = the shot at the green. Par 3/4 without penalty: the same split as the Summary. Par 5 without penalty: shot-level,
+     // expected strokes from the approach point minus 1 minus expected strokes from where it finished (green, or a logged around-the-green spot).
+     let asg=null;
+     if(isSplit)asg=app;
+     else if(h.ap&&h.par===5&&h.pen===0){
+       const after=h.gir==='Y'?(h.putts===0?0:pd[0]?B['ep'+pd[0]]:null):(eArg!=null?eArg:null);
+       if(after!=null)asg=B['ea'+h.ap]+lieAdd(B,lie,h.ap)-1-after;
+     }
+     sh.push({c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0});}
+    if(h.gir&&h.gir!=='Y'){const gc=h.gc||1;sh.push({c:'arg',d:h.gd||'?',l:h.gl||'?',sg:hasArg?argG:null,ud:gc+h.putts<=2?1:0,p:h.par})}
     if(h.par>=4){const hl=ty?(ty<350?'a':ty<400?'b':ty<450?'c':'d'):'?',ok4=isSplit&&h.par===4;
-      if(ok4||dv!=null)sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ok4?B.s4+adj-1-B['ea'+h.ap]-lieAdd(B,lie,h.ap):null,dv,p:h.par})}
+      sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ok4?B.s4+adj-1-B['ea'+h.ap]-lieAdd(B,lie,h.ap):null,dv,p:h.par})}
   });
   const p=(a,b)=>b?a/b*100:null,k=18/n;
   return{
@@ -1054,32 +1065,48 @@ function missTables(c){
     s+='</tbody></table><div class="sub">Speed = share of misses that finished short or long. Your data only; no baseline exists to compare against.</div>'}
   return s;
 }
-const QD={ott:[['a','<350'],['b','350–400'],['c','400–450'],['d','450+']],app:AK.map((k,i)=>[k,AS[i]]),putt:PK.map((k,i)=>[k,PS[i]])};
-const QL={ott:[['F','Fairway'],['L','Missed left'],['R','Missed right']],app:LK.map((k,i)=>[k,LS[i]])};
+const QD={ott:[['a','<350'],['b','350–400'],['c','400–450'],['d','450+']],app:AK.map((k,i)=>[k,AS[i]]),arg:GK.map((k,i)=>[k,GS[i]]),putt:PK.map((k,i)=>[k,PS[i]])};
+const QL={ott:[['F','Fairway'],['L','Missed left'],['R','Missed right']],app:LK.map((k,i)=>[k,LS[i]]),arg:GLK.map((k,i)=>[k,GLS[i]])};
 const QB=[['a','<200'],['b','200–225'],['c','225–250'],['d','250–275'],['e','275–300'],['f','300+']],dvb=v=>v==null?'?':v<200?'a':v<225?'b':v<250?'c':v<275?'d':v<300?'e':'f';
-const QN={ott:'Driving',app:'Approach',putt:'Putting'},QU={ott:'yds, hole length',app:'yds',putt:'ft'};
+const QN={ott:'Driving',app:'Approach',arg:'Around the green',putt:'Putting'},QU={ott:'yds, hole length',app:'yds',arg:'yds to hole',putt:'ft'};
+const QP={ott:[['*','Par 4 & 5'],['4','Par 4'],['5','Par 5']],app:[['*','All pars'],['3','Par 3'],['4','Par 4'],['5','Par 5']]};
+// What a shot needs before strokes gained can be credited, shown when some shots in the filter have none.
+const QMISS={ott:'par 4 with fairway and approach distance, no penalty',app:'approach distance; par 5 also needs the first-putt distance or the around-the-green spot; no penalty',arg:'distance to hole, lie, and first-putt distance',putt:'putt distance, plus the next putt\'s distance on a miss'};
 function queryPanel(tier,single){
   const q=state.q||(state.q={c:'app',d:'*',l:'*',s:'round'}),all=sortedRounds();
   const rr=q.s==='all'?all:[single||all[all.length-1]].filter(Boolean),c=rr.length?calc(rr,tier):null;
-  let s='<h3>Strokes gained explorer</h3>'+chips([['ott','Driving'],['app','Approach'],['putt','Putting']],q.c,'qc');const DD=q.c==='ott'&&q.b==='drive'?QB:QD[q.c];
-  if(q.c==='ott')s+=chips([['hole','By hole length'],['drive','By drive length']],q.b||'hole','qb')+chips([['*','Par 4 & 5'],['4','Par 4'],['5','Par 5']],q.p||'*','qp');
+  let s='<h3>Strokes gained explorer</h3>'+chips([['ott','Driving'],['app','Approach'],['arg','Around green'],['putt','Putting']],q.c,'qc');const DD=q.c==='ott'&&q.b==='drive'?QB:QD[q.c];
+  if(q.c==='ott')s+=chips([['hole','By hole length'],['drive','By drive length']],q.b||'hole','qb');
+  if(QP[q.c])s+=chips(QP[q.c],q.p||'*','qp');
   s+='<div class="sub">Distance ('+(q.c==='ott'&&q.b==='drive'?'yds, drive length':QU[q.c])+')</div>'+chips([['*','Any']].concat(DD),q.d,'qd');
   if(QL[q.c])s+='<div class="sub">'+(q.c==='ott'?'Tee shot result':'Lie')+'</div>'+chips([['*','Any']].concat(QL[q.c]),q.l,'ql');
   else s+='<div class="sub" style="margin-bottom:8px">Lie: on the green</div>';
   s+=chips([['round','This round'],['all','All history']],q.s,'qs');
   if(!c)return s+'<div class="sub">No rounds yet.</div>';
-  const kf=x=>q.c==='ott'&&q.b==='drive'?dvb(x.dv):x.d,m=c.sh.filter(x=>x.c===q.c&&(!QL[q.c]||q.l==='*'||x.l===q.l)&&(q.c!=='ott'||!q.p||q.p==='*'||String(x.p)===q.p)),sel=m.filter(x=>q.d==='*'||kf(x)===q.d),sgs=sel.filter(x=>x.sg!=null),tot=sgs.reduce((a,x)=>a+x.sg,0),dvs=sel.filter(x=>x.dv!=null),avd=dvs.length?dvs.reduce((a,x)=>a+x.dv,0)/dvs.length:null;
+  const isArg=q.c==='arg',kf=x=>q.c==='ott'&&q.b==='drive'?dvb(x.dv):x.d;
+  const m=c.sh.filter(x=>x.c===q.c&&(!QL[q.c]||q.l==='*'||x.l===q.l)&&(!QP[q.c]||!q.p||q.p==='*'||String(x.p)===q.p));
+  const sel=m.filter(x=>q.d==='*'||kf(x)===q.d),sgs=sel.filter(x=>x.sg!=null),tot=sgs.reduce((a,x)=>a+x.sg,0);
+  const dvs=sel.filter(x=>x.dv!=null),avd=dvs.length?dvs.reduce((a,x)=>a+x.dv,0)/dvs.length:null;
+  const noD=m.filter(x=>kf(x)==='?').length,noSg=sel.length-sgs.length,ud=sel.reduce((a,x)=>a+(x.ud||0),0);
   const dl=q.d==='*'?'any distance':(DD.find(x=>x[0]===q.d)||['',''])[1]+(q.c==='putt'?' ft':' yds');
   const ll=QL[q.c]?' · '+(q.l==='*'?'any '+(q.c==='ott'?'result':'lie'):(QL[q.c].find(x=>x[0]===q.l)||['',''])[1]):'';
+  const unit=q.c==='ott'?'tee shot':q.c==='putt'?'putt':'shot';
   s+=`<div class="panel"><div class="sub">${QN[q.c]} · ${dl}${ll} · ${q.s==='all'?rr.length+' rounds':esc(rr[0].course)+' '+rr[0].date} · vs ${TL[tier]}</div>
-  <div class="head" style="margin:2px 0"><div><div class="sub">Strokes gained, total</div><div class="score ${sgs.length?cls(tot):'neu'}" style="font-size:36px">${sgs.length?sg(tot,2):'–'}</div></div><div class="gap"><div class="sub">Per shot · ${sgs.length} shot${sgs.length===1?'':'s'}</div><b class="${sgs.length?cls(tot/sgs.length,0.02):'neu'}">${sgs.length?sg(tot/sgs.length,2):'–'}</b></div></div>${sgs.length&&sgs.length<5?'<div class="flag">Under 5 shots: too small to read much into.</div>':''}${q.c==='ott'?`<div class="sub">${sel.length} tee shots · ${sgs.length} with strokes gained (par 4 only) · avg drive <b>${avd==null?'–':Math.round(avd)+' yds'}</b>${dvs.length?' ('+dvs.length+')':''}</div>`:''}</div>`;
-  s+='<table class="dense"><thead><tr><th>Distance</th><th>Shots</th><th>SG total</th><th>Per shot</th>'+(q.c==='ott'?'<th>Avg drive</th>':'')+'</tr></thead><tbody>';
-  DD.forEach(([k,l])=>{const a0=m.filter(x=>kf(x)===k),a=a0.filter(x=>x.sg!=null),t=a.reduce((p,x)=>p+x.sg,0),dz=a0.filter(x=>x.dv!=null);
-    s+=`<tr class="${a0.length?'':'dim'}"${q.d===k?' style="font-weight:700"':''}><td>${l}</td><td>${a0.length}</td><td class="${a.length?cls(t):'neu'}">${a.length?sg(t,2):'–'}</td><td>${a.length?sg(t/a.length,2):'–'}</td>${q.c==='ott'?`<td>${dz.length?Math.round(dz.reduce((p,x)=>p+x.dv,0)/dz.length):'–'}</td>`:''}</tr>`});
-  const N={ott:'Driving strokes gained = par 4 tee shots with fairway and approach distance logged and no penalty. Par 5 tee shots show count and distance only: there is no sourced 200–300 yd baseline, so no strokes gained. Hole length comes from the tee yardage on file; drive length = your slider entry, else tee yardage minus yards left. Shots missing the chosen distance count only under Any.',
-    app:'Approach = par 3/4 approach shots with distance logged and no penalty. Where around-the-green data is missing, the figure also includes the short game. Shots with no lie logged count only under Any.',
-    putt:'Putting = each putt with its distance logged; a missed putt also needs the next putt\'s distance.'};
-  return s+'</tbody></table><div class="sub">'+N[q.c]+' Rows for the current lie/result filter. <b>⚠ Unverified:</b> '+(q.c==='putt'?'Tour putting is derived from Broadie\'s published table; handicap tiers are estimates':'driving and approach baselines are mostly estimates (Tour 100+ yds partly derived from published data)')+'. See Benchmarks for source flags.</div>';
+  <div class="head" style="margin:2px 0"><div><div class="sub">Strokes gained, total</div><div class="score ${sgs.length?cls(tot):'neu'}" style="font-size:36px">${sgs.length?sg(tot,2):'–'}</div></div><div class="gap"><div class="sub">Per shot · ${sgs.length} shot${sgs.length===1?'':'s'}</div><b class="${sgs.length?cls(tot/sgs.length,0.02):'neu'}">${sgs.length?sg(tot/sgs.length,2):'–'}</b></div></div>`;
+  s+=`<div class="sub">${sel.length} ${unit}${sel.length===1?'':'s'} logged · ${sgs.length} with strokes gained${isArg&&sel.length?` · up-and-down <b>${ud} of ${sel.length}</b> (${Math.round(ud/sel.length*100)}%)`:''}${q.c==='ott'?` · avg drive <b>${avd==null?'–':Math.round(avd)+' yds'}</b>${dvs.length?' ('+dvs.length+')':''}`:''}</div>`;
+  if(noSg)s+=`<div class="flag">${noSg} ${unit}${noSg===1?'':'s'} counted but without strokes gained: needs ${QMISS[q.c]}.</div>`;
+  if(sgs.length&&sgs.length<5)s+='<div class="flag">Under 5 shots with strokes gained: too small to read much into.</div>';
+  s+='</div><table class="dense"><thead><tr><th>Distance</th><th>Shots</th><th>SG total</th><th>Per shot</th>'+(q.c==='ott'?'<th>Avg drive</th>':'')+(isArg?'<th>U&amp;D</th>':'')+'</tr></thead><tbody>';
+  const row=(l,a0,bold)=>{const a=a0.filter(x=>x.sg!=null),t=a.reduce((p,x)=>p+x.sg,0),dz=a0.filter(x=>x.dv!=null),u=a0.reduce((p,x)=>p+(x.ud||0),0);
+    return `<tr class="${a0.length?'':'dim'}"${bold?' style="font-weight:700"':''}><td>${l}</td><td>${a0.length}</td><td class="${a.length?cls(t):'neu'}">${a.length?sg(t,2):'–'}</td><td>${a.length?sg(t/a.length,2):'–'}</td>${q.c==='ott'?`<td>${dz.length?Math.round(dz.reduce((p,x)=>p+x.dv,0)/dz.length):'–'}</td>`:''}${isArg?`<td>${a0.length?u+'/'+a0.length:'–'}</td>`:''}</tr>`};
+  DD.forEach(([k,l])=>{s+=row(l,m.filter(x=>kf(x)===k),q.d===k)});
+  if(noD)s+=row(q.c==='ott'&&q.b==='drive'?'No drive length':q.c==='ott'?'No hole length':'No distance',m.filter(x=>kf(x)==='?'),false);
+  const N={ott:'Driving strokes gained = par 4 tee shots with fairway and approach distance logged and no penalty. Par 5 tee shots show count and distance only: there is no sourced 200–300 yd baseline, so no strokes gained. Hole length comes from the tee yardage on file; drive length = your slider entry, else tee yardage minus yards left.',
+    app:'Approach = the shot at the green, every hole. Par 3/4 use the same split as the Summary; where around-the-green data is missing it also includes the short game. Par 5 is shot-level: expected strokes from the approach point, minus 1, minus expected strokes from where it finished (this app\'s own method). Holes with a penalty are counted but get no strokes gained, since the penalty can\'t be placed.',
+    arg:'Around the green = the chip or pitch on every missed green. Strokes gained = expected strokes from that distance and lie, minus shots before the first putt, minus expected putts from the first-putt distance. Up-and-down = holed in 2 or fewer from off the green.',
+    putt:'Putting = every putt. A putt without a distance is counted under Any but gets no strokes gained.'};
+  const unv=q.c==='putt'?'Tour putting is derived from Broadie\'s published table; handicap tiers are estimates':q.c==='arg'?'Tour around-the-green is derived from Broadie Table A-23; handicap tiers are scaled estimates':'driving and approach baselines are mostly estimates (Tour 100+ yds partly derived from published data)';
+  return s+'</tbody></table><div class="sub">'+N[q.c]+' Rows follow the current par and lie/result filters. <b>⚠ Unverified:</b> '+unv+'. See Benchmarks for source flags.</div>';
 }
 function viewSummary(){
   const rs=scopeRounds(),tier=state.tier;
@@ -1306,7 +1333,7 @@ function act(a,v){
       state.scDraft=null;state.scDraftSrc=null;state.scEdit=false;state.ogResults=null;state.scMsg='';state.scSearchMsg='';state.setup.scOpen=false;state.setup.srchOpen=false;state.setup.sc='';break}
     case 'pm':if(h){const[k,x]=v.split(':');h.pm=h.pm||[];h.pm[+k]=h.pm[+k]===x?null:x}break;
     case 'focus':{const[k,l]=v.split('|');(state.focus=state.focus||[]).push({key:k,label:l,date:today()});break}
-    case 'qc':state.q=Object.assign(state.q||{s:'round'},{c:v,d:'*',l:'*'});break;
+    case 'qc':state.q=Object.assign(state.q||{s:'round'},{c:v,d:'*',l:'*',p:'*'});break;
     case 'qd':state.q.d=v;break;
     case 'ddstep':if(h){const yd=r.yds&&r.yds[r.cur],cv=yd&&h.dl!=null&&h.dl<yd?yd-h.dl:250,nv=h.dd>0?h.dd+ +v:cv;h.dd=Math.max(0,Math.min(500,nv))||null}break;
     case 'qb':state.q.b=v;state.q.d='*';break;
