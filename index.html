@@ -82,7 +82,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .hint{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
 .flag{font-size:13px;color:var(--amber);margin-top:6px}
 
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:10px;scrollbar-width:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:2px;margin-bottom:10px}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);font-size:14px;font-weight:500}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -175,6 +175,21 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:
 nav button{flex:1;min-height:56px;background:none;border:0;font-size:13px;font-weight:500;color:var(--muted);border-top:3px solid transparent}
 nav button.on{color:var(--ink);border-top-color:var(--green);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Mobile fit: no double-tap zoom on buttons (pinch-zoom still works), no font inflation in landscape,
+   and every field at 16px on touch screens so iOS Safari never auto-zooms when a field is tapped. */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden}
+.cardg table.eg{min-width:0;width:auto}
+.cardg table.eg th,.cardg table.eg td{padding:3px 2px}
+.cardg table.eg td:first-child,.cardg table.eg th:first-child{max-width:54px;width:54px}
+.cardg table.eg input.ci{width:40px!important;padding:2px 0}
+@media (pointer:coarse){
+  input,select,textarea{font-size:16px!important}
+  .cardg input.ci,.dense input.ci{width:46px;padding:2px 1px}
+  .dense input[type=number]{width:68px}
+  td input{width:72px}
+  .qg select,.qg input{padding:2px 1px}
+}
 </style>
 </head>
 <body>
@@ -847,10 +862,12 @@ function editGrid(d){
     tn.forEach((t,j)=>{const x=d.tees[t];s+=`<tr><td>${esc(t)}</td><td><input class="ci" type="number" step="0.1" inputmode="decimal" data-ce="r:${j}" value="${iv(x.rating)}" aria-label="${esc(t)} course rating"></td><td><input class="ci" type="number" step="1" inputmode="numeric" data-ce="s:${j}" value="${iv(x.slope)}" aria-label="${esc(t)} slope"></td></tr>`});
     s+='</tbody></table>';
   }
+  // Holes per row sized to the screen (6 on most phones, up to 9 on wider screens) so the whole grid fits without side-scrolling.
+  const avail=Math.min(window.innerWidth||400,520)-54,per=Math.max(3,Math.min(9,Math.floor((avail-56)/44)));
   s+='<div class="cardg">';
-  for(let a=0;a<n;a+=9){
-    const idx=[...Array(Math.min(9,n-a)).keys()].map(i=>a+i);
-    s+='<table><thead><tr><th>Hole</th>'+idx.map(i=>`<th>${i+1}</th>`).join('')+'</tr></thead><tbody>';
+  for(let a=0;a<n;a+=per){
+    const idx=[...Array(Math.min(per,n-a)).keys()].map(i=>a+i);
+    s+='<table class="eg"><thead><tr><th>Hole</th>'+idx.map(i=>`<th>${i+1}</th>`).join('')+'</tr></thead><tbody>';
     s+='<tr class="parr"><td>Par</td>'+idx.map(i=>`<td><input class="ci" type="number" inputmode="numeric" min="3" max="5" data-ce="p:${i}" value="${d.pars[i]}" aria-label="Hole ${i+1} par"></td>`).join('')+'</tr>';
     tn.forEach((t,j)=>{const y=d.tees[t].yds;s+=`<tr><td>${esc(t)}</td>`+idx.map(i=>`<td><input class="ci" type="number" inputmode="numeric" data-ce="y:${j}:${i}" value="${y?iv(y[i]):''}" aria-label="${esc(t)} hole ${i+1} yards"></td>`).join('')+'</tr>'});
     s+='</tbody></table>';
