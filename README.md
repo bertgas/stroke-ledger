@@ -3,8 +3,30 @@
 Golf stat tracker with strokes-gained output, as a standalone web app.
 
 - Open the GitHub Pages URL in Safari, then Share → Add to Home Screen.
-- Rounds are stored in the browser on that device only. Use History → Export to back up.
+- Rounds are stored in the browser on that device. With cloud sync turned on (below), they are also saved to your account.
 - Works offline after the first load (service worker).
+
+## Cloud sync (optional, Firebase free plan)
+
+With `firebase-config.js` left as `null`, nothing changes: rounds stay on the device and History → Export is the backup.
+
+To turn sync on (about 10 minutes, once):
+
+1. **Create the project.** Go to https://console.firebase.google.com, add a project (Google Analytics not needed). Stay on the free Spark plan.
+2. **Register a web app.** Project settings → Your apps → Web (`</>`). Copy the `firebaseConfig` object into `firebase-config.js` in place of `null`.
+3. **Turn on sign-in.** Build → Authentication → Get started → Sign-in method:
+   - enable **Email/Password**;
+   - optionally enable **Google**. On iPhone, Google sign-in can fail inside the Home Screen app; email and password always works.
+4. **Allow the site.** Authentication → Settings → Authorized domains → add `bertgas.github.io`.
+5. **Create the database.** Build → Firestore Database → Create database (Standard edition, production mode, a US location).
+6. **Lock it down.** Firestore → Rules → replace the contents with `firestore.rules` from this repo → Publish. Without this step the database refuses every read and write.
+7. Commit `firebase-config.js`, wait for GitHub Pages to update, then open the app and go to **History → Account & cloud sync**. Create an account. Rounds already on the device upload the first time you sign in.
+
+How it works:
+
+- Each round is one document at `users/{uid}/rounds/{roundId}`; settings (bag, courses, benchmark edits, deletions) are at `users/{uid}/meta/main`. The rules let each account read and write only its own data.
+- The local copy is kept, so the app opens and records holes with no signal. Firestore's on-device queue sends the changes when the phone is back online. If the same round is edited on two devices, the newest edit wins.
+- Signing out keeps the rounds on the device. Signing in to a different account on the same device asks before replacing them.
 
 ## Sources and licensing
 See [NOTICE.md](NOTICE.md) and the in-app **Sources** tab.

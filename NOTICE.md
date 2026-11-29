@@ -22,6 +22,12 @@ Values marked **E** in Benchmarks, and the methods listed under "This app's own 
 - Course data: **OpenGolf (OpenGolfAPI)**, https://courses.opengolfapi.org, built on **© OpenStreetMap contributors** (https://www.openstreetmap.org/copyright). Available under the **Open Database License (ODbL) v1.0**: https://opendatacommons.org/licenses/odbl/1-0/
   - If this app ever publishes a shared course database derived from this data, ODbL share-alike terms apply to that database.
 
+## Software
+- Firebase JavaScript SDK 13.4.0 (app, auth and firestore compat builds), © Google LLC, Apache License 2.0. Copied unmodified into `vendor/firebase/13.4.0/` with the license text.
+
+## Cloud sync and personal data
+- If cloud sync is turned on, sign-in email addresses and round data are stored in the app owner's Google Firebase project (Firebase Authentication and Cloud Firestore).
+
 ## Fonts
 - Bricolage Grotesque, © 2022 The Bricolage Grotesque Project Authors, SIL Open Font License 1.1.
 - Instrument Sans, © 2022 The Instrument Sans Project Authors, SIL Open Font License 1.1.

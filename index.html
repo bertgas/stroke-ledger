@@ -88,7 +88,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .lab{font-size:13px;color:var(--muted);margin:12px 0 5px}
 
-input[type=text],input[type=date],input[type=number],textarea{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:8px 12px;font:inherit}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],textarea{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:8px 12px;font:inherit}
 textarea{min-height:110px;font-size:12px;font-family:ui-monospace,Menlo,monospace}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fl{margin-bottom:12px}
@@ -202,6 +202,7 @@ body{overflow-x:hidden}
   <button data-a="nav" data-v="hist">History</button>
   <button data-a="nav" data-v="about">Sources</button>
 </nav>
+<script src="firebase-config.js"></script>
 <script>
 (function(){
 'use strict';
@@ -415,20 +416,20 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['acctMsg','acctBusy','srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
 /* ---------- Cloud sync (artifact db) ---------- */
 // Inside Claude, every round is also written to the artifact's server-side store and merged back on load, newest edit wins.
 // As a standalone web app there is no server store: rounds live in this browser's storage only (back up with Export).
-let db=null,ready=false,syncedSig={},pushT=null,pushing=false,again=false,retryT=null;
+let db=null,ready=false,syncedSig={},pushT=null,pushing=false,again=false,retryT=null,syncGen=0,unsubSnap=null,queuedW=0;
 const rsig=r=>JSON.stringify(r,(k,v)=>k==='u'?undefined:v);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const metaOf=()=>({bag:state.bag||null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],focus:state.focus||[]});
 function setSync(st,msg){
   const el=document.getElementById('sync');if(!el)return;
-  const T={off:'',busy:'Syncing…',ok:'Synced',err:'Not synced yet: saved on this device, retrying'};
+  const T={off:'',busy:'Syncing…',ok:'Synced',queued:'Saved on this device; will sync when back online',err:'Not synced yet: saved on this device, retrying'};
   el.textContent=T[st]+(st==='err'&&msg?' ('+msg+')':'');el.className=st==='err'?'w':'';
 }
 function schedPush(){if(!db||!ready)return;clearTimeout(pushT);pushT=setTimeout(pushAll,600)}
@@ -443,8 +444,9 @@ async function pushAll(){
     const m=metaOf(),ms=JSON.stringify(m);
     if(syncedSig.__meta!==ms){await db.doc('meta/main').set(clone(m));syncedSig.__meta=ms}
     if(touched)saveLocal();
-    setSync('ok');
+    setSync(queuedW?'queued':'ok');
   }catch(e){
+    if(!db)return;
     const c=e&&e.code;setSync('err',c==='quota_exceeded'?'storage full':c||'error');
     retryT=setTimeout(pushAll,20000);
   }finally{pushing=false;if(again){again=false;pushAll()}}
@@ -476,13 +478,15 @@ function mergeMeta(m){
 }
 function softRender(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;render()}
 async function initSync(d){
+  const gen=++syncGen;
   db=d;setSync('busy');
   try{
     const [rs,ms]=await Promise.all([db.collection('rounds').get(),db.doc('meta/main').get()]);
+    if(gen!==syncGen)return;
     if(ms.exists)mergeMeta(clone(ms.data()));
     rs.docs.forEach(x=>{if(x.exists)mergeRound(clone(x.data()))});
     ready=true;saveLocal();softRender();await pushAll();
-    db.collection('rounds').onSnapshot(snap=>{
+    unsubSnap=db.collection('rounds').onSnapshot(snap=>{
       let ch=false;
       snap.docChanges().forEach(c=>{
         if(c.doc.metadata&&c.doc.metadata.hasPendingWrites)return;
@@ -493,7 +497,108 @@ async function initSync(d){
       });
       if(ch){saveLocal();softRender()}
     },()=>{});
-  }catch(e){setSync('err',(e&&e.code)||'error');db=null;setTimeout(()=>initSync(d),20000)}
+  }catch(e){if(gen!==syncGen)return;setSync('err',(e&&e.code)||'error');db=null;setTimeout(()=>{if(gen===syncGen)initSync(d)},20000)}
+}
+function stopSync(){
+  syncGen++;try{if(unsubSnap)unsubSnap()}catch(e){}
+  unsubSnap=null;db=null;ready=false;syncedSig={};queuedW=0;clearTimeout(pushT);clearTimeout(retryT);setSync('off');
+}
+
+/* ---------- Cloud sync (Firebase, standalone web app) ---------- */
+// Optional. With firebase-config.js filled in, signing in stores every round under users/{uid}/ in Firestore and
+// keeps the local copy, so the app still works with no signal. firestore.rules limits each account to its own data.
+// Each document holds the round as JSON text: Firestore cannot store nested arrays, and this keeps any key safe.
+const FB_CFG=(typeof window!=='undefined'&&window.SL_FIREBASE_CONFIG)||null,FB_V='13.4.0';
+let fbAuth=null,fbUser=undefined,persistOK=false;// fbUser: undefined = not known yet, null = signed out
+function loadScript(src){return new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=()=>rej(new Error('could not load '+src));document.head.appendChild(el)})}
+// Wait for the server to confirm a write. With no signal it never confirms; Firestore keeps the write in its on-device
+// queue and sends it later, so after a few seconds count it as saved (only when that queue survives an app restart).
+function settle(p){
+  let done=false,late=false;
+  p.then(()=>{done=true;if(late){queuedW=Math.max(0,queuedW-1);if(!queuedW&&db&&!pushing)setSync('ok')}},
+    e=>{done=true;if(late){queuedW=Math.max(0,queuedW-1);if(db)setSync('err',(e&&e.code)||'error')}});
+  return new Promise((res,rej)=>{p.then(res,rej);setTimeout(()=>{if(done)return;if(!persistOK){rej({code:'offline'});return}late=true;queuedW++;res()},5000)});
+}
+const fbDec=o=>o&&typeof o.j==='string'?JSON.parse(o.j):o;
+const fbWrap=x=>({id:x.id,exists:x.exists,metadata:x.metadata,data:()=>fbDec(x.data())});
+function userDb(uid){
+  const fs=firebase.firestore(),base='users/'+uid+'/';
+  return{
+    doc:path=>{const ref=fs.doc(base+path);return{
+      get:()=>ref.get().then(fbWrap),
+      set:o=>settle(ref.set(Object.assign({j:JSON.stringify(o),u:o.u||Date.now()},o.course?{course:String(o.course),date:String(o.date||'')}:{}))),
+      delete:()=>settle(ref.delete())}},
+    collection:path=>{const ref=fs.collection(base+path);return{
+      get:()=>ref.get().then(q=>({docs:q.docs.map(fbWrap)})),
+      onSnapshot:(f,err)=>ref.onSnapshot(q=>f({docChanges:()=>q.docChanges().map(c=>({type:c.type,doc:fbWrap(c.doc)}))}),err)}}
+  };
+}
+async function startFirebase(){
+  if(!FB_CFG)return;
+  try{
+    const base='vendor/firebase/'+FB_V+'/';
+    await loadScript(base+'firebase-app-compat.js');
+    await Promise.all([loadScript(base+'firebase-auth-compat.js'),loadScript(base+'firebase-firestore-compat.js')]);
+    firebase.initializeApp(FB_CFG);
+    try{await firebase.firestore().enablePersistence({synchronizeTabs:true});persistOK=true}catch(e){persistOK=false}
+    fbAuth=firebase.auth();
+    fbAuth.onAuthStateChanged(u=>onUser(u||null));
+  }catch(e){fbUser=null;state.acctMsg='Cloud sync could not start ('+((e&&e.message)||'error')+'). Rounds are still saved on this device.';softRender()}
+}
+function onUser(u){
+  fbUser=u;
+  if(!u){stopSync();softRender();return}
+  if(state.owner&&state.owner!==u.uid&&state.rounds.length){
+    if(!window.confirm('This device holds rounds from a different account. Replace them with the rounds saved to '+(u.email||'this account')+'?')){fbAuth.signOut();return}
+    state.rounds=[];state.deleted=[];state.activeId=null;state.viewId=null;
+  }
+  state.owner=u.uid;state.acctMsg='';saveLocal();
+  initSync(userDb(u.uid));softRender();
+}
+function authErr(e){
+  const c=(e&&e.code)||'';
+  const M={'auth/invalid-credential':'Email or password is wrong.','auth/wrong-password':'Email or password is wrong.','auth/user-not-found':'No account with that email. Tap Create account.',
+    'auth/invalid-login-credentials':'Email or password is wrong.','auth/email-already-in-use':'That email already has an account. Tap Sign in.','auth/weak-password':'Use a password of at least 6 characters.',
+    'auth/invalid-email':'That email address is not valid.','auth/missing-email':'Enter your email first.','auth/missing-password':'Enter your password.',
+    'auth/network-request-failed':'No connection. Try again when you have signal.','auth/too-many-requests':'Too many attempts. Wait a few minutes and try again.',
+    'auth/unauthorized-domain':'This site is not on the Firebase authorized domains list (see README).','auth/operation-not-allowed':'This sign-in method is not turned on in the Firebase console (see README).'};
+  if(M[c])return M[c];
+  if(/popup|redirect|environment|cancelled/.test(c))return 'Google sign-in did not finish here. Use email and password instead: it works everywhere, including the Home Screen app.';
+  return 'Sign-in failed ('+(c||(e&&e.message)||'error')+').';
+}
+async function acct(kind){
+  if(!fbAuth||state.acctBusy)return;
+  const val=id=>{const el=document.getElementById(id);return el?el.value:''};
+  const em=val('a-email').trim(),pw=val('a-pass');
+  if(kind!=='signout'&&kind!=='google')state.acctEmail=em;
+  state.acctBusy=true;state.acctMsg='';render();
+  try{
+    if(kind==='signin')await fbAuth.signInWithEmailAndPassword(em,pw);
+    else if(kind==='signup')await fbAuth.createUserWithEmailAndPassword(em,pw);
+    else if(kind==='reset'){await fbAuth.sendPasswordResetEmail(em);state.acctMsg='Password reset email sent to '+em+'.'}
+    else if(kind==='google')await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    else if(kind==='signout')await fbAuth.signOut();
+  }catch(e){state.acctMsg=authErr(e)}
+  state.acctBusy=false;render();
+}
+function accountPanel(){
+  if(!FB_CFG)return '';
+  const dis=state.acctBusy?' disabled':'';
+  let s='<h3>Account &amp; cloud sync</h3>';
+  if(fbUser===undefined&&!state.acctMsg)return s+'<div class="sub">Connecting…</div>';
+  if(fbUser){
+    s+=`<div class="sub" style="margin-bottom:8px">Signed in as <b>${esc(fbUser.email||'your account')}</b>. Every saved hole syncs to your account. Rounds also stay on this device, so the app works with no signal.</div>
+    <div class="acts"><button data-a="acct" data-v="signout"${dis}>Sign out</button></div>`;
+  }else if(fbAuth){
+    s+=`<div class="sub" style="margin-bottom:8px">Sign in to keep your rounds in the cloud, so clearing website data, deleting the Home Screen icon or changing phones does not lose them. Rounds already on this device are uploaded the first time you sign in.</div>
+    <input id="a-email" type="email" autocomplete="username" inputmode="email" placeholder="Email" aria-label="Email" value="${esc(state.acctEmail||'')}">
+    <input id="a-pass" type="password" autocomplete="current-password" placeholder="Password (6+ characters)" aria-label="Password" style="margin-top:8px">
+    <div class="acts"><button data-a="acct" data-v="signin"${dis}>Sign in</button><button data-a="acct" data-v="signup"${dis}>Create account</button><button data-a="acct" data-v="reset"${dis}>Forgot password</button></div>
+    <div class="acts"><button data-a="acct" data-v="google"${dis}>Continue with Google</button></div>
+    <div class="sub">Google sign-in can fail inside the Home Screen app on iPhone. If it does, use email and password.</div>`;
+  }
+  if(state.acctMsg)s+=`<div class="sub" role="status" style="margin-top:8px"><b>${esc(state.acctMsg)}</b></div>`;
+  return s;
 }
 
 /* ---------- Helpers ---------- */
@@ -1387,7 +1492,8 @@ function viewHist(){
     <div class="r"><b>${c.sc} (${relStr(c.rel)})</b><div class="${cls(c.sg.tot)}">${sg(c.sg.tot,1)}</div></div></div>`;
   });
   s+=whsPanel();
-  s+=`<h3>Back up or move your data</h3><div class="sub" style="margin-bottom:8px">${db?'Rounds sync to your account after every saved hole and also stay cached on this device. Export for an offline backup.':'Rounds are saved in this browser on this device only — there is no account sync in this version. Export after each round and keep the backup somewhere safe (Notes, Files, email to yourself). To move data in, paste an export and tap Import.'}</div>
+  s+=accountPanel();
+  s+=`<h3>Back up or move your data</h3><div class="sub" style="margin-bottom:8px">${db?'Rounds sync to your account after every saved hole and also stay cached on this device. Export for an offline backup.':FB_CFG?'Not signed in: rounds are saved in this browser on this device only. Sign in above to keep them in the cloud, or export after each round and keep the backup somewhere safe. To move data in, paste an export and tap Import.':'Rounds are saved in this browser on this device only — there is no account sync in this version. Export after each round and keep the backup somewhere safe (Notes, Files, email to yourself). To move data in, paste an export and tap Import.'}</div>
   <textarea id="io" aria-label="Export or import data">${esc(state.io||'')}</textarea>
   <div class="acts"><button data-a="export">Export${navigator.clipboard?' and copy':''}</button>${navigator.share?'<button data-a="sharebk">Share backup file</button>':''}<button data-a="import">Import</button></div>`;
   return s;
@@ -1446,6 +1552,7 @@ const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.cours
 function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
   switch(a){
+    case 'acct':acct(v);return;
     case 'nav':state.view=v;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
     case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
     case 'nh':capSetup();state.setup.nh=+v;break;
@@ -1621,6 +1728,7 @@ if(hasClaude){
   try{Promise.resolve().then(()=>window.claude.use('db')).then(d=>{if(d)initSync(d);else setSync('off')}).catch(()=>setSync('off'))}catch(e){setSync('off')}
 }else{
   setSync('off');
+  startFirebase();
   // Standalone: ask the browser not to evict this site's storage, and cache the app for offline use on the course.
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
