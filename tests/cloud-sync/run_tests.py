@@ -18,7 +18,7 @@ def site(name, config=None, mock=False):
         (vd / 'firebase-firestore-compat.js').write_text('')
     return d
 
-dirs = {'plain': site('plain'), 'real': site('real', DUMMY), 'mock': site('mock', DUMMY, mock=True)}
+dirs = {'plain': site('plain', 'window.SL_FIREBASE_CONFIG = null;'), 'real': site('real', DUMMY), 'mock': site('mock', DUMMY, mock=True)}
 procs = [subprocess.Popen([sys.executable, '-m', 'http.server', str(p), '--bind', '127.0.0.1', '-d', str(d)],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for p, d in zip((8701, 8702, 8703), dirs.values())]
 time.sleep(1.2)
