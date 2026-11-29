@@ -1106,6 +1106,64 @@ const QN={ott:'Driving',app:'Approach',arg:'Around the green',putt:'Putting'},QU
 const QP={ott:[['*','Par 4 & 5'],['4','Par 4'],['5','Par 5']],app:[['*','All pars'],['3','Par 3'],['4','Par 4'],['5','Par 5']]};
 // What a shot needs before strokes gained can be credited, shown when some shots in the filter have none.
 const QMISS={ott:'par 4 with fairway and approach distance, no penalty',app:'approach distance; par 5 also needs the first-putt distance or the around-the-green spot; no penalty',arg:'distance to hole, lie, and first-putt distance',putt:'putt distance, plus the next putt\'s distance on a miss'};
+// ---- Explorer trend chart: up to 5 saved filters, strokes gained per round across all history ----
+const QDD=f=>f.c==='ott'&&f.b==='drive'?QB:QD[f.c];
+function qMatch(x,f){
+  const kf=f.c==='ott'&&f.b==='drive'?dvb(x.dv):x.d;
+  return x.c===f.c&&(!QL[f.c]||!f.l||f.l==='*'||x.l===f.l)&&(!QP[f.c]||!f.p||f.p==='*'||String(x.p)===f.p)
+    &&(f.c!=='ott'||!f.k||f.k==='*'||x.tc===f.k)&&(!f.d||f.d==='*'||kf===f.d);
+}
+function qLabel(f){
+  const P=[QN[f.c]];
+  if(f.c==='ott'&&f.k&&f.k!=='*')P.push(clubName(f.k));
+  if(QP[f.c]&&f.p&&f.p!=='*')P.push('Par '+f.p);
+  if(f.d&&f.d!=='*'){const x=QDD(f).find(y=>y[0]===f.d);if(x)P.push(x[1]+(f.c==='putt'?' ft':' yds')+(f.c==='ott'?(f.b==='drive'?' drive':' hole'):''))}
+  if(QL[f.c]&&f.l&&f.l!=='*'){const x=QL[f.c].find(y=>y[0]===f.l);if(x)P.push(x[1])}
+  return P.join(' · ');
+}
+const qKey=f=>[f.c,f.b||'hole',f.d||'*',f.l||'*',f.p||'*',f.k||'*'].join('|');
+const SER=[['var(--ink)',''],['var(--green)','6 3'],['var(--blue)','2 3'],['var(--amber)','9 3 2 3'],['var(--violet)','1 3']];
+function qSeries(tier){
+  const rs=sortedRounds().slice(-20),F=state.qser||[],per=state.qm==='shot',w=+(state.qsm||1);
+  const cs=rs.map(r=>calc([r],tier));
+  const S=F.map(f=>{
+    const raw=cs.map(c=>{if(!c)return null;const a=c.sh.filter(x=>x.sg!=null&&qMatch(x,f));if(!a.length)return null;const t=a.reduce((p,x)=>p+x.sg,0);return per?t/a.length:t*c.k});
+    const sm=raw.map((v,i)=>{if(w<=1)return v;const win=raw.slice(Math.max(0,i-w+1),i+1).filter(x=>x!=null);return v==null&&!win.length?null:win.length?win.reduce((a,b)=>a+b,0)/win.length:null});
+    return{f,raw,v:sm};
+  });
+  return{rs,S};
+}
+function qChart(tier){
+  const F=state.qser||[];if(!F.length)return '<div class="sub">Set the filters above, then tap “Add to chart” to track that slice of your game over time. Up to 5 at once.</div>';
+  const{rs,S}=qSeries(tier),per=state.qm==='shot';
+  let h='';
+  if(rs.length<2)h+='<div class="flag">Needs at least 2 rounds to draw a trend.</div>';
+  else{
+    const W=340,Ht=200,pl=34,pr=8,pt=10,pb=22,all=S.flatMap(x=>x.v).filter(v=>v!=null);
+    if(!all.length)h+='<div class="flag">None of these filters has strokes-gained shots yet.</div>';
+    else{
+      let lo=Math.min(0,...all),hi=Math.max(0,...all);const pad=(hi-lo)*.12||.5;lo-=pad;hi+=pad;
+      const x=i=>pl+i*(W-pl-pr)/(rs.length-1),y=v=>pt+(hi-v)/(hi-lo)*(Ht-pt-pb),dec=per?2:1;
+      let g=`<svg class="svgc" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Strokes gained trend by round for ${S.length} filters">`;
+      [lo+pad,(lo+hi)/2,0,hi-pad].filter((v,i,a)=>a.findIndex(u=>Math.abs(u-v)<(hi-lo)*.08)===i).forEach(v=>{g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)" stroke-width="${v===0?1.6:1}"/><text x="${pl-4}" y="${y(v)+4}" text-anchor="end" font-size="10" style="fill:var(--muted)">${(v>0?'+':'')+v.toFixed(dec)}</text>`});
+      S.forEach((sr,j)=>{const[col,da]=SER[j];let seg=[],paths=[];
+        sr.v.forEach((v,i)=>{if(v==null){if(seg.length)paths.push(seg);seg=[]}else seg.push(x(i).toFixed(1)+','+y(v).toFixed(1))});if(seg.length)paths.push(seg);
+        paths.forEach(pp=>{g+=`<polyline points="${pp.join(' ')}" fill="none" style="stroke:${col}" stroke-width="2" stroke-dasharray="${da}" stroke-linejoin="round" stroke-linecap="round"/>`});
+        sr.v.forEach((v,i)=>{if(v!=null)g+=`<circle cx="${x(i)}" cy="${y(v)}" r="2.6" style="fill:${col}"><title>${esc(qLabel(sr.f))} · ${rs[i].date}: ${sg(v,dec)}</title></circle>`});
+      });
+      const seen={};[0,Math.floor((rs.length-1)/2),rs.length-1].forEach((i,j)=>{if(j===1&&rs.length<4)return;let l=rs[i].date.slice(5);seen[l]=(seen[l]||0)+1;if(seen[l]>1)l+=' ('+seen[l]+')';
+        g+=`<text x="${x(i)}" y="${Ht-6}" text-anchor="${i===0?'start':i===rs.length-1?'end':'middle'}" font-size="10" style="fill:var(--muted)">${l}</text>`});
+      h+=g+'</svg>';
+    }
+  }
+  h+='<table class="dense"><thead><tr><th>Series</th><th>Rds</th><th>Avg</th><th>Last 3</th><th>Prior</th><th></th></tr></thead><tbody>';
+  S.forEach((sr,j)=>{const[col,da]=SER[j],vals=sr.raw.filter(v=>v!=null),avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+    const l3=vals.slice(-3),pr=vals.slice(0,-3),m=a=>a.length?a.reduce((p,q)=>p+q,0)/a.length:null,a3=m(l3),ap=m(pr),dec=per?2:1;
+    const s_=`<svg width="22" height="8" aria-hidden="true" style="vertical-align:middle;margin-right:4px"><line x1="1" x2="21" y1="4" y2="4" style="stroke:${col}" stroke-width="2.4" stroke-dasharray="${da}"/></svg>`;
+    h+=`<tr><td>${s_}${esc(qLabel(sr.f))}</td><td>${vals.length}</td><td class="${avg==null?'neu':cls(avg,per?0.02:0.05)}">${avg==null?'–':sg(avg,dec)}</td><td class="${a3==null?'neu':cls(a3,per?0.02:0.05)}">${a3==null?'–':sg(a3,dec)}</td><td>${ap==null?'–':sg(ap,dec)}</td><td><button class="tog" data-a="qdel" data-v="${j}" aria-label="Remove ${esc(qLabel(sr.f))} from chart">×</button></td></tr>`});
+  h+='</tbody></table>';
+  return h+`<div class="sub">Each point is one round (last 20, all history, regardless of the This round / All history toggle). ${per?'Per shot = average strokes gained per qualifying shot.':'Per 18 = strokes gained in that slice, scaled to 18 holes so 9-hole rounds compare.'}${(+(state.qsm||1))>1?' Smoothed: average of the last '+state.qsm+' rounds with data; Avg / Last 3 / Prior use unsmoothed values.':''} Gaps = no qualifying shots with strokes gained that round. Last 3 vs Prior = your 3 most recent rounds with data against all earlier ones.</div>`;
+}
 function queryPanel(tier,single){
   const q=state.q||(state.q={c:'app',d:'*',l:'*',s:'round'}),all=sortedRounds();
   const rr=q.s==='all'?all:[single||all[all.length-1]].filter(Boolean),c=rr.length?calc(rr,tier):null;
@@ -1140,7 +1198,11 @@ function queryPanel(tier,single){
     arg:'Around the green = the chip or pitch on every missed green. Strokes gained = expected strokes from that distance and lie, minus shots before the first putt, minus expected putts from the first-putt distance. Up-and-down = holed in 2 or fewer from off the green.',
     putt:'Putting = every putt. A putt without a distance is counted under Any but gets no strokes gained.'};
   const unv=q.c==='putt'?'Tour putting is derived from Broadie\'s published table; handicap tiers are estimates':q.c==='arg'?'Tour around-the-green is derived from Broadie Table A-23; handicap tiers are scaled estimates':'driving and approach baselines are mostly estimates (Tour 100+ yds partly derived from published data)';
-  return s+'</tbody></table><div class="sub">'+N[q.c]+' Rows follow the current par and lie/result filters. <b>⚠ Unverified:</b> '+unv+'. See Benchmarks for source flags.</div>';
+  s+='</tbody></table><div class="sub">'+N[q.c]+' Rows follow the current par and lie/result filters. <b>⚠ Unverified:</b> '+unv+'. See Benchmarks for source flags.</div>';
+  const F=state.qser||[],cur={c:q.c,b:q.c==='ott'?(q.b||'hole'):undefined,d:q.d,l:q.l,p:q.p,k:q.c==='ott'?q.k:undefined},dup=F.some(f=>qKey(f)===qKey(cur));
+  s+=`<h3>Strokes gained trend</h3><div class="acts" style="margin:0 0 8px;flex-wrap:wrap"><button data-a="qadd" ${F.length>=5||dup?'disabled':''}>${dup?'Already on chart':F.length>=5?'Chart full (5)':'＋ Add “'+esc(qLabel(cur))+'” to chart'}</button></div>`;
+  if(F.length)s+=chips([['r18','Per 18 holes'],['shot','Per shot']],state.qm||'r18','qm')+chips([['1','Raw'],['3','3-round avg'],['5','5-round avg']],String(state.qsm||1),'qsm');
+  return s+qChart(tier);
 }
 function viewSummary(){
   const rs=scopeRounds(),tier=state.tier;
@@ -1373,6 +1435,11 @@ function act(a,v){
     case 'qb':state.q.b=v;state.q.d='*';break;
     case 'qp':state.q.p=v;break;
     case 'qk':state.q.k=v;break;
+    case 'qadd':{const q=state.q;if(!q)break;const f={c:q.c,d:q.d||'*',l:q.l||'*',p:q.p||'*'};if(q.c==='ott'){f.b=q.b||'hole';f.k=q.k||'*'}
+      const F=state.qser||(state.qser=[]);if(F.length<5&&!F.some(x=>qKey(x)===qKey(f)))F.push(f);break}
+    case 'qdel':(state.qser||[]).splice(+v,1);break;
+    case 'qm':state.qm=v;break;
+    case 'qsm':state.qsm=+v;break;
     case 'ql':state.q.l=v;break;
     case 'qs':state.q.s=v;break;
     case 'unfocus':(state.focus||[]).splice(+v,1);break;
