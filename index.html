@@ -249,6 +249,9 @@ nav button{min-height:50px}
 (function(){
 'use strict';
 var KEY='stroke-ledger.v1',storageOK=true,samp=null;
+// Always open at the top: browsers (and iOS Home Screen apps) otherwise restore the last scroll position on reload,
+// which hid the course name, the Round entry / Shot SG toggle and the scorecard strip.
+try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}
 
 /* ---------- Benchmarks (estimates; editable in the app) ---------- */
 const TIERS=['tour','0','5','10','15','20','25'];
@@ -1946,7 +1949,7 @@ document.addEventListener('change',e=>{
     if(h.done){const k=ckey(r.course),c=state.courses[k]||(state.courses[k]={name:r.course,pars:[]});(c.pars=c.pars||[])[+i]=h.par}
     save();render()}}
 });
-render();
+render();window.scrollTo(0,0);
 // Claude-only capabilities: present inside a Claude artifact, absent (and skipped) in a normal browser.
 const hasClaude=typeof window!=='undefined'&&window.claude&&window.claude.use;
 if(hasClaude){
