@@ -534,6 +534,8 @@ function setSync(st,msg){
   const el=document.getElementById('sync');if(!el)return;
   const T={off:'',busy:'Syncing…',ok:'Synced',queued:'Saved on this device; will sync when back online',err:'Not synced yet: saved on this device, retrying'};
   el.textContent=T[st]+(st==='err'&&msg?' ('+msg+')':'');el.className=st==='err'?'w':'';
+  // "Synced" is a confirmation, not a state to keep on screen: it sat over the bottom row of buttons. Errors and offline notices stay.
+  clearTimeout(setSync.t);if(st==='ok')setSync.t=setTimeout(()=>{if(el.textContent===T.ok)el.textContent=''},2500);
 }
 function schedPush(){if(!db||!ready)return;clearTimeout(pushT);pushT=setTimeout(pushAll,600)}
 async function pushAll(){
