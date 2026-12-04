@@ -175,6 +175,8 @@ summary{cursor:pointer}
 .svgc{width:100%;height:auto;display:block}
 
 .tog{min-height:32px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);padding:0 10px;font-size:12.5px;font-weight:500;font-family:"Instrument Sans",system-ui,sans-serif;letter-spacing:0}
+.bagrow{padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:6px}.tog.use{min-height:36px;padding:0 12px}.tog.use.on{background:var(--green);color:#fff;border-color:var(--green)}
+select.clubsel{width:100%;min-height:46px;font-size:16px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 .cn{margin-left:4px;font-size:10.5px;color:var(--muted);font-weight:400}
 .sebrow{grid-template-columns:112px 1fr 70px}
 .tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tiles3 .panel{min-width:0}
@@ -461,27 +463,49 @@ function eTee(B,par,y){return ssExp('T',Math.min(Math.max(y,1),600)).e+(B['s'+pa
 const PMID={a:1.5,b:3,c:5,d:7.5,e:10.5,f:14,g:19,h:26,i:40};
 // Tee clubs for par 4/5 tee shots. A new hole pre-selects the club used on the previous par 4/5 of the round (Driver on the first).
 // The bag (editable): an ordered list of club ids. Names live in state.clubNames and are never deleted, so past rounds keep their labels.
-const TC_DEF=[['D','Driver'],['3W','3W'],['5W','5W'],['HY','Hybrid'],['IR','Iron'],['OT','Other']];
-// Approach clubs: a second, separate list (state.abag) offered on the approach. Shared ids with the tee list (3W, 5W, HY) share a name.
-const AC_DEF=[['3W','3W'],['5W','5W'],['HY','Hybrid'],['4i','4i'],['5i','5i'],['6i','6i'],['7i','7i'],['8i','8i'],['9i','9i'],['PW','PW'],['GW','GW'],['SW','SW'],['LW','LW']];
-const TCL_DEF=Object.assign(Object.fromEntries(AC_DEF),Object.fromEntries(TC_DEF));
-const bag=()=>Array.isArray(state.bag)&&state.bag.length?state.bag:TC_DEF.map(x=>x[0]);
-const abag=()=>Array.isArray(state.abag)&&state.abag.length?state.abag:AC_DEF.map(x=>x[0]);
-const bagOf=K=>K==='abag'?abag():bag();
+const TC_DEF=[['D','Driver'],['3W','3W'],['5W','5W'],['HY','Hybrid'],['IR','Iron'],['OT','Other']]; // pre-Dec 2026 tee list: ids kept so old rounds keep their labels
+// One bag, entered once, offered for both the tee shot and the approach. Default = a standard 14-club set.
+const BAG_DEF=[['D','Driver'],['3W','3W'],['5W','5W'],['HY','Hybrid'],['4i','4i'],['5i','5i'],['6i','6i'],['7i','7i'],['8i','8i'],['9i','9i'],['PW','PW'],['GW','GW'],['SW','SW'],['LW','LW']];
+const BAG_MAX=18;
+const TCL_DEF=Object.assign(Object.fromEntries(TC_DEF),Object.fromEntries(BAG_DEF));
+const bag=()=>Array.isArray(state.bag)&&state.bag.length?state.bag:BAG_DEF.map(x=>x[0]);
 const clubName=k=>(state.clubNames&&state.clubNames[k])||TCL_DEF[k]||k;
+// Until Dec 2026 there were two lists: tee clubs (bag, default TC_DEF) and approach clubs (abag, default 13 clubs).
+// Merge them once into the single bag: tee clubs first, then approach clubs not already there (same id or same name). Keeps every
+// club either list had, so nobody loses a custom club. A device that never edited either list just gets the new default.
+function unifyBag(o){
+  if(!o||(!Array.isArray(o.abag)&&!(Array.isArray(o.bag)&&o.bagV!==2)))return;
+  const nm=k=>((o.clubNames&&o.clubNames[k])||TCL_DEF[k]||k).toLowerCase();
+  const tee=Array.isArray(o.bag)&&o.bag.length?o.bag:TC_DEF.map(x=>x[0]);
+  const app=Array.isArray(o.abag)&&o.abag.length?o.abag:['3W','5W','HY','4i','5i','6i','7i','8i','9i','PW','GW','SW','LW'];
+  const out=[];tee.concat(app).forEach(k=>{if(!out.includes(k)&&!out.some(x=>nm(x)===nm(k)))out.push(k)});
+  o.bag=out.slice(0,BAG_MAX);o.abag=null;o.bagV=2;
+}
 const bagItems=()=>bag().map(k=>[k,esc(clubName(k))]);
-const abagItems=()=>abag().map(k=>[k,esc(clubName(k))]);
+// Which bag clubs each round-entry picker offers. state.bagHide = {t: [ids hidden from Tee club], a: [ids hidden from Approach club]}.
+// Stored as hidden lists, so a newly added club shows in both until switched off. Default: tee = woods, hybrid, 4i and 5i; approach = all but Driver.
+const HIDE_DEF={t:['6i','7i','8i','9i','PW','GW','SW','LW'],a:['D']};
+const hideOf=u=>{const h=state.bagHide&&Array.isArray(state.bagHide[u])?state.bagHide[u]:HIDE_DEF[u];return h};
+const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.length?b:bag()}; // never empty
+const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
+// Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
+function clubSelect(list,cur,act,none){
+  const ks=list.slice();if(cur&&!ks.includes(cur))ks.push(cur);
+  return `<select class="clubsel" data-sel="${act}" aria-label="${act==='tc'?'Tee club':'Approach club'}">${none?`<option value=""${cur?'':' selected'}>${none}</option>`:''}${ks.map(k=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(clubName(k))}</option>`).join('')}</select>`;
+}
 // Clubs to list in stats: bag order first, then any club in the data that has since left the bag.
 const clubOrder=(present,list)=>{const b=list||bag();return b.filter(k=>present[k]).concat(Object.keys(present).filter(k=>!b.includes(k)&&k!=='?'))};
-function lastClub(r){const b=bag();for(let i=r.cur-1;i>=0;i--){const x=r.holes[i];if(x.par>=4&&x.tc)return b.includes(x.tc)?x.tc:b[0]}return b[0]}
-function bagPanel(K){
-  K=K||'bag';const b=bagOf(K),max=K==='abag'?16:12;
-  let s='<div class="panel" style="margin-top:8px"><div class="sub" style="margin-bottom:6px"><b>'+(K==='abag'?'Approach clubs':'My bag')+'</b> · '+(K==='abag'?'clubs offered for the approach':'tee clubs offered on par 4s and 5s')+', in this order. Renaming or removing a club never changes past rounds.</div>';
-  b.forEach((k,i)=>{s+=`<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input type="text" data-bag="${esc(k)}" value="${esc(clubName(k))}" maxlength="16" aria-label="Club name" style="min-height:40px;flex:1;min-width:0"><button class="tog" data-a="bagup" data-v="${i}" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="tog" data-a="bagdn" data-v="${i}" ${i<b.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="tog" data-a="bagdel" data-v="${esc(k)}" ${b.length>1?'':'disabled'} aria-label="Remove ${esc(clubName(k))}">×</button></div>`});
+function lastClub(r){const b=teeClubs();for(let i=r.cur-1;i>=0;i--){const x=r.holes[i];if(x.par>=4&&x.tc)return b.includes(x.tc)?x.tc:b[0]}return b[0]}
+function bagPanel(){
+  const b=bag(),max=BAG_MAX,ht=hideOf('t'),ha=hideOf('a');
+  let s='<div class="panel" style="margin-top:8px"><div class="sub" style="margin-bottom:6px"><b>My bag</b> · enter each club once. <b>Tee</b> and <b>Approach</b> choose which clubs the round-entry dropdowns offer for that shot. Renaming, hiding or removing a club never changes past rounds.</div>';
+  b.forEach((k,i)=>{const t=!ht.includes(k),a=!ha.includes(k),nm=esc(clubName(k));
+    s+=`<div class="bagrow"><div style="display:flex;gap:6px;align-items:center"><input type="text" data-bag="${esc(k)}" value="${nm}" maxlength="16" aria-label="Club name" style="min-height:40px;flex:1;min-width:0"><button class="tog" data-a="bagdel" data-v="${esc(k)}" ${b.length>1?'':'disabled'} aria-label="Remove ${nm}">×</button></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><button class="tog use${t?' on':''}" data-a="baguse" data-v="t:${esc(k)}" aria-pressed="${t}" aria-label="Offer ${nm} for tee shots">${t?'✓ ':''}Tee</button><button class="tog use${a?' on':''}" data-a="baguse" data-v="a:${esc(k)}" aria-pressed="${a}" aria-label="Offer ${nm} for approaches">${a?'✓ ':''}Approach</button><span style="flex:1"></span><button class="tog" data-a="bagup" data-v="${i}" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="tog" data-a="bagdn" data-v="${i}" ${i<b.length-1?'':'disabled'} aria-label="Move down">↓</button></div></div>`});
   if(b.length<max)s+=`<div style="display:flex;gap:6px"><input id="f-bagnew" type="text" maxlength="16" placeholder="Add a club, e.g. 2 iron" autocomplete="off" style="min-height:40px;flex:1;min-width:0"><button class="tog" data-a="bagadd">Add</button></div>`;
   else s+='<div class="sub">'+max+' clubs is the limit.</div>';
   if(state.bagMsg)s+=`<div class="flag">${esc(state.bagMsg)}</div>`;
-  return s+`<div class="acts"><button data-a="bagreset">Reset to default</button><button data-a="${K==='abag'?'abagopen':'bagopen'}">Done</button></div></div>`;
+  return s+`<div class="acts"><button data-a="bagreset">Reset to default</button><button data-a="bagopen">Done</button></div></div>`;
 }
 // Shots before the first putt on a missed green, inferred until you tap it: score − putts − penalties − (par − 2).
 // Which stroke was the approach (the shot at the green)? Par 3 = 1, par 4 = 2. Par 5: set by you (h.an: 2, 3 or 4 = 4th or later),
@@ -530,7 +554,7 @@ const CNTL={fir:['hit','of','fairways'],gir:['greens hit','of','holes'],scr:['sa
 
 /* ---------- State + migration ---------- */
 function load(){try{const s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){storageOK=false}return null}
-const saved=load();
+const saved=load();unifyBag(saved);
 let state=Object.assign({rounds:[],courses:{},activeId:null,tier:'tour',bench:{},view:'play',scope:'round',viewId:null,setup:{nh:18},benchTier:'10',delArm:null,io:'',scDraft:null,scMsg:'',scBusy:false},saved||{});
 const fv=saved?(saved.v||1):5;
 // v1 -> v2: first-putt buckets became per-putt distance buckets. v2 -> v3: approach <100 split into <50 and 50-100; lie added.
@@ -552,7 +576,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','abagOpen','dashEdit','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -562,7 +586,7 @@ function save(){saveLocal();schedPush()}
 let db=null,ready=false,syncedSig={},pushT=null,pushing=false,again=false,retryT=null,syncGen=0,unsubSnap=null,queuedW=0;
 const rsig=r=>JSON.stringify(r,(k,v)=>k==='u'?undefined:v);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const metaOf=()=>({bag:state.bag||null,abag:state.abag||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[]});
+const metaOf=()=>({bag:state.bag||null,bagV:2,abag:null,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[]});
 function setSync(st,msg){
   const el=document.getElementById('sync');if(!el)return;
   const T={off:'',busy:'Syncing…',ok:'Synced',queued:'Saved on this device; will sync when back online',err:'Not synced yet: saved on this device, retrying'};
@@ -609,8 +633,8 @@ function mergeMeta(m){
   const rb=clone(m.bench||{});Object.keys(rb).forEach(t=>{state.bench[t]=Object.assign({},rb[t],state.bench[t]||{})});
   if((state.whsIndex==null||state.whsIndex==='')&&m.whsIndex!=null)state.whsIndex=m.whsIndex;
   if(!(state.focus&&state.focus.length)&&Array.isArray(m.focus))state.focus=m.focus;
-  if(!Array.isArray(state.bag)&&Array.isArray(m.bag))state.bag=m.bag;
-  if(!Array.isArray(state.abag)&&Array.isArray(m.abag))state.abag=m.abag;
+  if(!state.bagHide&&m.bagHide&&typeof m.bagHide==='object')state.bagHide=m.bagHide;
+  if(!Array.isArray(state.bag)&&(Array.isArray(m.bag)||Array.isArray(m.abag))){const o={bag:m.bag,abag:m.abag,bagV:m.bagV,clubNames:Object.assign({},m.clubNames||{},state.clubNames||{})};unifyBag(o);if(Array.isArray(o.bag)){state.bag=o.bag;state.bagV=2}}
   if(!Array.isArray(state.dash)&&Array.isArray(m.dash))state.dash=m.dash;
   state.clubNames=Object.assign({},m.clubNames||{},state.clubNames||{});
   const da=Object.assign({},m.delAt&&typeof m.delAt==='object'?m.delAt:{});
@@ -1324,7 +1348,7 @@ function viewSetup(){
   h+=`<div class="two"><button class="ghost" data-a="scopen">${s.scOpen?'Hide scorecard import':card?'Update scorecard':'Add scorecard'}</button><button class="ghost" data-a="srchopen">${s.srchOpen?'Hide course search':'Search for a course'}</button></div>`;
   if(s.scOpen)h+=scPanel();
   if(s.srchOpen)h+=searchPanel();
-  h+=`<div class="acts" style="margin:4px 0 0"><button data-a="bagopen">${state.bagOpen?'Close bag editor':'Edit my bag (tee clubs)'}</button></div>`+(state.bagOpen?bagPanel():'');
+  h+=`<div class="acts" style="margin:4px 0 0"><button data-a="bagopen">${state.bagOpen?'Close bag editor':'Edit my bag'}</button></div>`+(state.bagOpen?bagPanel():'');
   h+=`<button class="cta" data-a="start">Start round</button>
   <div class="note">With a scorecard, pars, yardages and stroke index fill in, par 3 tee distance is pre-filled as the approach, and baselines adjust for the course's rating and slope.</div>`;
   return h;
@@ -1365,18 +1389,18 @@ function warnings(h){
 }
 function viewPlay(){
   const r=activeRound();if(!r)return viewSetup();
-  const h=r.holes[r.cur];if(!h.done){if(h.ga){h.gir=null;h.ga=0}autoGc(h);if(h.par>=4&&(!h.tc||(!h.tcT&&!bag().includes(h.tc))))h.tc=lastClub(r)}const rel=h.score-h.par,ok=h.gir&&(h.par===3||h.fw),need=argNeeds(h),okArg=!need.length||h.argSkip;
+  const h=r.holes[r.cur];if(!h.done){if(h.ga){h.gir=null;h.ga=0}autoGc(h);if(h.par>=4&&(!h.tc||(!h.tcT&&!teeClubs().includes(h.tc))))h.tc=lastClub(r)}const rel=h.score-h.par,ok=h.gir&&(h.par===3||h.fw),need=argNeeds(h),okArg=!need.length||h.argSkip;
   const yd=r.yds&&r.yds[r.cur],si=r.si&&r.si[r.cur];
   let s=`<div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">${r.date} · ${doneCount(r)}/${r.nHoles} saved${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button></div></div>`;
   s+=strip(r);
   s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
   s+=`<div class="field"><label>Score <em class="res">${resName(rel,h.score)}</em></label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big">${h.score}</div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div>`;
-  if(h.par>=4)s+=`<div class="field"><label>Tee club <em>${h.tc?esc(clubName(h.tc)):''}</em></label>${seg(bagItems(),h.tc,'tc','tight')}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div><div class="field"><label>Fairway${h.par===4?' <em>Green = drove it on</em>':''}</label>${seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw')}</div>${h.fw==='G'?'':`<div class="field"><label>Yards left after tee shot <em>optional${h.par===4?' · sets approach':''}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:'<div class="flag">Calculated drive needs hole yardages from a scorecard; use the slider below instead.</div>'):''}</div>`}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>`;
+  if(h.par>=4)s+=`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div><div class="field"><label>Fairway${h.par===4?' <em>Green = drove it on</em>':''}</label>${seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw')}</div>${h.fw==='G'?'':`<div class="field"><label>Yards left after tee shot <em>optional${h.par===4?' · sets approach':''}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:'<div class="flag">Calculated drive needs hole yardages from a scorecard; use the slider below instead.</div>'):''}</div>`}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>`;
   if(h.par===5&&h.fw!=='G')s+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
   if(h.par===4&&h.fw&&h.fw!=='G')s+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for 2nd':'2nd shot · change if you punched out or re-teed'}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
   if(h.fw!=='G')s+=`<div class="field"><label>Approach distance <em>yds, shot at the green</em></label>${seg(AK.map((k,i)=>[k,AS[i]]),h.ap,'ap','tight')}
   <div class="pdl"><b>Lie</b></div>${seg(LK.map((k,i)=>[k,LS[i]]),h.lie,'lie','tight')}
-  <div class="pdl"><b>Club</b> · optional${h.ac?' · '+esc(clubName(h.ac)):''}</div>${seg(abagItems().concat(h.ac&&!abag().includes(h.ac)?[[h.ac,esc(clubName(h.ac))]]:[]),h.ac,'ac','tight')}<button class="tog" data-a="abagopen" style="margin-top:6px">${state.abagOpen?'Close club list':'Edit approach clubs'}</button>${state.abagOpen?bagPanel('abag'):''}</div>`;
+  <div class="pdl"><b>Club</b> · optional</div>${clubSelect(appClubs(),h.ac,'acs','Not logged')}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button></div>`;
   s+=`<div class="field"><label>Green in regulation <em>${h.gir?'miss direction if missed':'tap Hit, or where you missed'}</em></label>${seg([['OL','Long-L'],['O','Long'],['OR','Long-R'],['L','Left'],['Y','Hit'],['R','Right'],['SL','Short-L'],['S','Short'],['SR','Short-R']],h.gir,'gir','g3')}</div>`;
   if(h.gir&&h.gir!=='Y')s+=`<div class="field"><label>Around the green <em${need.length?' style="color:var(--amber)"':''}>${need.length?'needed: '+need.join(', '):'✓ short game captured'}</em></label>
   <div class="pdl"><b>Distance to hole</b> · yds</div>${seg(GK.map((k,i)=>[k,GS[i]]),h.gd,'gd','tight')}
@@ -1521,7 +1545,7 @@ function condPanel(c,single){
   return s+'<h3>Scoring by conditions</h3><table class="dense"><thead><tr><th></th><th>Rounds</th><th>vs rating</th><th>SG per 18</th></tr></thead><tbody>'+rows+'</tbody></table><div class="sub">vs rating = gross score minus course rating, complete 18-hole rounds only. SG per 18 against the selected benchmark, ± = 2 standard errors. Conditions are your own judgment; the official playing conditions calculation (PCC) is not available here.</div>';
 }
 function acTable(c){
-  const ks=clubOrder(c.acl,abag());if(!ks.length)return '<h3>Approach by club</h3><div class="sub">Tap the club on the approach (optional) to see distance, accuracy and strokes gained by club.</div>';
+  const ks=clubOrder(c.acl);if(!ks.length)return '<h3>Approach by club</h3><div class="sub">Tap the club on the approach (optional) to see distance, accuracy and strokes gained by club.</div>';
   let t='<h3>Approach by club</h3><table class="dense"><thead><tr><th>Club</th><th>Shots</th><th>Avg yds</th><th>GIR</th><th>Prox</th><th>Miss</th><th>SG/shot</th></tr></thead><tbody>';
   ks.forEach(k=>{const q=c.acl[k],miss=['L','R','S','O'].filter(x=>q[x]).sort((a,b)=>q[b]-q[a])[0];
     t+=`<tr class="${q.n<5?'dim':''}"><td>${esc(clubName(k))}</td><td>${q.n}</td><td>${q.yx<q.n?'≈':''}${Math.round(q.ysum/q.n)}</td><td>${Math.round(q.gir/q.n*100)}%<span class="cn">${q.gir}/${q.n}</span></td><td>${q.pn?Math.round(q.psum/q.pn)+' ft':'–'}</td><td>${miss?{L:'Left',R:'Right',S:'Short',O:'Long'}[miss]+' '+q[miss]:'–'}</td><td class="${q.sgn?cls(q.sg/q.sgn):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${q.sgn&&q.sgn<q.n?`<span class="cn">n${q.sgn}</span>`:''}</td></tr>`});
@@ -1553,7 +1577,7 @@ const wv=(x,f)=>f==='dv'?(x.dv==null?null:dvb(x.dv)):x[f];
 function workSlices(c){const S=[];
   Object.keys(WD).forEach(cat=>{const sh=[];c.sh.forEach((x,i)=>{if(x.c===cat&&x.sg!=null)sh.push(i)});
     WD[cat].forEach(([f,dim,its])=>{const g={};sh.forEach(i=>{const v=wv(c.sh[i],f);if(v!=null&&v!=='?')(g[v]=g[v]||[]).push(i)});
-      const order=its?its().filter(([k])=>g[k]):clubOrder(g,f==='ac'?abag():bag()).map(k=>[k,esc(clubName(k))]);
+      const order=its?its().filter(([k])=>g[k]):clubOrder(g).map(k=>[k,esc(clubName(k))]);
       order.forEach(([k,l])=>{const ids=g[k],n=ids.length,sum=ids.reduce((a,i)=>a+c.sh[i].sg,0);
         S.push({cat,dim,f,key:'w:'+cat+':'+f+':'+k,label:WC[cat]+' · '+(f==='d'?(cat==='ott'?l+' yd hole':l+(cat==='putt'?' ft':' yds')):f==='dv'?l+' yd drive':l),ids,n,per:sum/n,p18:sum*c.k,adj:sum*c.k*n/(n+WK)})})})});
   return S;
@@ -2097,7 +2121,7 @@ function finish(r){
   if(!doneCount(r)){state.rounds=state.rounds.filter(x=>x.id!==r.id)}else{r.finished=true;state.viewId=r.id;state.scope='round';state.view='summary';state.sub='over'}
   state.activeId=null;
 }
-const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,abag:state.abag||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{}});
+const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,bagV:2,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{}});
 function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
   // Where the person is: screen, round and hole. When any of these changes (Start round, Save hole, Finish, ...), start at the top.
@@ -2118,7 +2142,7 @@ function act(a,v){
     // Wipe everything typed or loaded on New round (course, tee, date, rating/slope, pasted card, search, drafts).
     // Saved scorecards, rounds and the bag are untouched.
     case 'clearsetup':state.setup={nh:18};state.scDraft=null;state.scDraftSrc=null;state.scEdit=false;state.ogResults=null;
-      state.scMsg='';state.scSearchMsg='';state.scNote='';state.scBusy=false;state.scSearchBusy=false;state.bagOpen=false;state.abagOpen=false;state.bagMsg='';window.scrollTo(0,0);break;
+      state.scMsg='';state.scSearchMsg='';state.scNote='';state.scBusy=false;state.scSearchBusy=false;state.bagOpen=false;state.bagMsg='';window.scrollTo(0,0);break;
     case 'scopen':capSetup();state.setup.scOpen=!state.setup.scOpen;if(state.setup.scOpen)state.setup.srchOpen=false;break;
     case 'srchopen':capSetup();state.setup.srchOpen=!state.setup.srchOpen;if(state.setup.srchOpen)state.setup.scOpen=false;break;
     case 'scparse':parseCard().then(()=>{save();render()});break;
@@ -2185,18 +2209,21 @@ function act(a,v){
     case 'gl':if(h)h.gl=h.gl===v?null:v;break;
     case 'gc':if(h){h.gc=+v;h.gct=1;clampPutts(h)}break;
     case 'tc':if(h){h.tc=v;h.tcT=1}break;
-    case 'bagopen':state.bagOpen=!state.bagOpen;state.abagOpen=false;state.bagMsg='';break;
-    case 'abagopen':state.abagOpen=!state.abagOpen;state.bagOpen=false;state.bagMsg='';break;
-    case 'bagup':case 'bagdn':{const K=state.abagOpen?'abag':'bag',b=bagOf(K).slice(),i=+v,j=a==='bagup'?i-1:i+1;if(j>=0&&j<b.length){[b[i],b[j]]=[b[j],b[i]];state[K]=b}break}
-    case 'bagdel':{const K=state.abagOpen?'abag':'bag',b=bagOf(K);if(b.length>1){state.clubNames=Object.assign({},state.clubNames||{},{[v]:clubName(v)});state[K]=b.filter(x=>x!==v)}break}
-    case 'bagadd':{const K=state.abagOpen?'abag':'bag',el=document.getElementById('f-bagnew'),n=cleanName(el?el.value:'',16);state.bagMsg='';
+    case 'bagopen':state.bagOpen=!state.bagOpen;state.bagMsg='';break;
+    case 'bagup':case 'bagdn':{const b=bag().slice(),i=+v,j=a==='bagup'?i-1:i+1;if(j>=0&&j<b.length){[b[i],b[j]]=[b[j],b[i]];state.bag=b;state.bagV=2}break}
+    case 'bagdel':{const b=bag();if(b.length>1){state.clubNames=Object.assign({},state.clubNames||{},{[v]:clubName(v)});state.bag=b.filter(x=>x!==v);state.bagV=2}break}
+    case 'bagadd':{const el=document.getElementById('f-bagnew'),n=cleanName(el?el.value:'',16);state.bagMsg='';
       if(!n){state.bagMsg='Type a club name first.';break}
-      if(bagOf(K).some(k=>clubName(k).toLowerCase()===n.toLowerCase())){state.bagMsg=n+' is already in the list.';break}
-      if(bagOf(K).length>=(K==='abag'?16:12))break;
-      // Reuse a club id the other list already has under this name, so the two lists share one name.
-      const ex=bagOf(K==='abag'?'bag':'abag').find(k=>clubName(k).toLowerCase()===n.toLowerCase());
-      const id=ex||'c'+Date.now().toString(36);if(!ex)state.clubNames=Object.assign({},state.clubNames||{},{[id]:n});state[K]=bagOf(K).concat(id);break}
-    case 'bagreset':state[state.abagOpen?'abag':'bag']=null;state.bagMsg='';break;
+      if(bag().some(k=>clubName(k).toLowerCase()===n.toLowerCase())){state.bagMsg=n+' is already in your bag.';break}
+      if(bag().length>=BAG_MAX)break;
+      // Reuse a built-in id with this name (e.g. "7i"), so it lines up with older rounds.
+      const ex=Object.keys(TCL_DEF).find(k=>!(state.clubNames||{})[k]&&TCL_DEF[k].toLowerCase()===n.toLowerCase());
+      const id=ex||'c'+Date.now().toString(36);if(!ex)state.clubNames=Object.assign({},state.clubNames||{},{[id]:n});state.bag=bag().concat(id);state.bagV=2;break}
+    case 'bagreset':state.bag=null;state.bagV=2;state.bagHide=null;state.bagMsg='';break;
+    case 'baguse':{const[u,k]=[v.slice(0,1),v.slice(2)],cur=hideOf(u).slice(),hid=cur.includes(k);state.bagMsg='';
+      if(!hid&&bag().filter(x=>!cur.includes(x)).length<=1){state.bagMsg='Keep at least one club for '+(u==='t'?'tee shots':'approaches')+'.';break}
+      const nx=hid?cur.filter(x=>x!==k):cur.concat(k);state.bagHide=Object.assign({t:hideOf('t').slice(),a:hideOf('a').slice()},state.bagHide||{},{[u]:nx});break}
+    case 'acs':if(h)h.ac=v||null;break;
     case 'argskip':if(h&&r){h.argSkip=1;saveHole(r)}break;
     case 'fw':if(h){h.fw=v;if(v==='G'){h.gir='Y';h.gt=1;h.ga=0;h.ap=null;h.at=0;h.lie=null;h.dl=null}else if(!h.lt&&h.par>=4)h.lie=v==='H'?'F':'R'}break;
     case 'gir':if(h){h.gir=v;h.gt=1;h.ga=0;autoGc(h);clampPutts(h)}break;
@@ -2245,7 +2272,7 @@ function act(a,v){
         state.deleted=(state.deleted||[]).filter(id=>!add.some(x=>x.id===id));
         if(state.delAt)add.forEach(x=>{delete state.delAt[x.id]});
         Object.assign(state.courses,d.courses||{});
-        state.clubNames=Object.assign({},d.clubNames||{},state.clubNames||{});if(!Array.isArray(state.bag)&&Array.isArray(d.bag))state.bag=d.bag;if(!Array.isArray(state.abag)&&Array.isArray(d.abag))state.abag=d.abag;if(!Array.isArray(state.dash)&&Array.isArray(d.dash))state.dash=d.dash;
+        state.clubNames=Object.assign({},d.clubNames||{},state.clubNames||{});if(!state.bagHide&&d.bagHide&&typeof d.bagHide==='object')state.bagHide=d.bagHide;if(!Array.isArray(state.bag)&&(Array.isArray(d.bag)||Array.isArray(d.abag))){const o={bag:d.bag,abag:d.abag,bagV:d.bagV,clubNames:state.clubNames};unifyBag(o);if(Array.isArray(o.bag)){state.bag=o.bag;state.bagV=2}}if(!Array.isArray(state.dash)&&Array.isArray(d.dash))state.dash=d.dash;
         if(from>=3&&d.bench&&typeof d.bench==='object')Object.keys(d.bench).forEach(t=>{state.bench[t]=Object.assign({},d.bench[t],state.bench[t]||{})});
         state.io='Imported '+add.length+' round'+(add.length===1?'':'s')+'. Existing rounds were kept; new ones were added.';
       }catch(e){state.io='Import failed: paste the exported text exactly.'}
@@ -2272,6 +2299,7 @@ document.addEventListener('change',e=>{
     const tier=t.dataset.bt,k=t.dataset.bk,v=parseFloat(t.value);
     if(isFinite(v)){(state.bench[tier]=state.bench[tier]||{})[k]=v}else if(state.bench[tier]){delete state.bench[tier][k]}
     save();render();
+  }else if(t.dataset&&t.dataset.sel){act(t.dataset.sel,t.value);
   }else if(t.dataset&&t.dataset.bag){
     const k=t.dataset.bag,n=cleanName(t.value,16);
     if(n&&!bag().some(x=>x!==k&&clubName(x).toLowerCase()===n.toLowerCase())){state.clubNames=Object.assign({},state.clubNames||{},{[k]:n});save()}
