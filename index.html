@@ -1176,10 +1176,13 @@ function viewSetup(){
 // Always: at least 1 non-putt stroke happened (you can't putt before the ball is in play), so putts <= score-1.
 // GIR hit: shots to the green must be <= par-2, so putts >= score-(par-2).
 // GIR missed: shots before the first putt (gc) are already logged, and at least 1 stroke preceded even those, so putts <= score-gc-1.
+// Fewest strokes before the first putt: the tee shot, plus a second full shot when a par 4/5 fairway result is logged
+// (the drive finished in the fairway or rough, not on the green), plus penalty strokes.
 function puttsBounds(h){
-  let lo=0,hi=Math.max(0,h.score-1);
+  const pre=1+(h.par>=4&&h.fw?1:0)+(h.pen||0);
+  let lo=0,hi=Math.max(0,h.score-pre);
   if(h.gir==='Y'&&!h.ga)lo=Math.max(lo,h.score-(h.par-2));
-  else if(h.gir)hi=Math.min(hi,h.score-(h.gct?(h.gc||1):1)-1);
+  else if(h.gir)hi=Math.min(hi,h.score-(h.gct?(h.gc||1):1)-pre);
   if(hi<lo)hi=lo;
   return{lo,hi};
 }
