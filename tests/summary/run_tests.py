@@ -33,6 +33,18 @@ with sync_playwright() as pw:
     pg.evaluate("() => { const T = window.__SL_TEST; T.state.scope = 'round'; T.state.viewId = 'a'; T.render() }")
     head = pg.inner_text('.head')
     check('One round: score and to par as before, no averages or Totals', '80' in pg.inner_text('.head .score') and '+8' in pg.inner_text('.head .score') and pg.locator('details.tots').count() == 0, head)
+    # Green miss matrix (phones and desktop)
+    pg.evaluate("""() => { const T = window.__SL_TEST; const G = ['Y','Y','Y','Y','L','R','S','S','O','SL','SR','OL','OR','Y','Y','Y','Y','Y'];
+        T.state.rounds.forEach(r => r.holes.forEach((h, i) => { h.gir = G[i % 18] })); T.state.scope = 'all'; T.state.sub = 'break'; T.render() }""")
+    cells = pg.evaluate("[...document.querySelectorAll('.gmx .gmc span')].map(e => e.textContent)")
+    check('Greens: 3x3 grid, long on top, hit in the middle, short at the bottom',
+          cells == ['Long-left', 'Long', 'Long-right', 'Left', 'Hit', 'Right', 'Short-left', 'Short', 'Short-right'], cells)
+    vals = pg.evaluate("[...document.querySelectorAll('.gmx .gmc')].map(e => [e.querySelector('b').textContent, e.querySelector('i').textContent])")
+    n = pg.evaluate("window.__SL_TEST.state.rounds.reduce((a, r) => a + r.holes.length, 0)")
+    hit = pg.evaluate("window.__SL_TEST.state.rounds.reduce((a, r) => a + r.holes.filter(h => h.gir === 'Y').length, 0)")
+    check('Greens: hit cell shows count and share of approaches', vals[4] == [f'{round(hit / n * 100)}%', str(hit)], (vals[4], hit, n))
+    check('Greens: counts add up to all approaches', sum(int(v[1]) for v in vals) == n, vals)
+    check('Greens: the old stacked bar is gone', pg.locator('.mblk:has(.gmx) .stack').count() == 0)
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()
 srv.terminate()
