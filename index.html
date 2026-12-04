@@ -195,6 +195,44 @@ body{overflow-x:hidden}
   td input{width:72px}
   .qg select,.qg input{padding:2px 1px}
 }
+/* ---- Density pass: tighter rows, same text sizes. Inputs stay 16px (no iOS focus zoom); on-course controls stay >= 44px (Apple HIG). ---- */
+body{line-height:1.3}
+main{padding:8px 12px 86px}
+h3{margin:11px 0 4px}
+.top{margin-bottom:6px}.holehead{margin-bottom:6px}
+.note{padding:7px 10px;margin:6px 0}
+.warn{padding:7px 10px;margin-bottom:8px}
+.panel{padding:9px 10px;margin-bottom:8px}
+.field{padding:5px 0}.field>label{margin-bottom:3px}
+.lab{margin:8px 0 3px}.fl{margin-bottom:8px}.fl label{margin-bottom:3px}
+.seg{gap:4px}.seg button{min-height:44px}.seg.sm button{min-height:44px}.seg.tight button,.seg.g3 button{min-height:44px}
+.seg.sub5 button{min-height:34px}
+.stepper button{min-height:52px;width:66px}
+.cta{min-height:48px;margin-top:8px}
+.cell{min-height:44px;padding:2px 0 1px}
+.strip{padding:4px 3px;margin-bottom:8px}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=number]{min-height:44px;padding:6px 10px}
+.chips{gap:5px;margin-bottom:6px}.chip{min-height:32px;padding:0 12px}
+.head{margin:2px 0}
+.head .score{font-size:38px}.head .gap b{font-size:26px}
+.brow{padding:2px 0}.bt{height:16px}
+th{padding:2px 4px}td{padding:3px 4px}
+tr.grp td{padding-top:8px}
+table.dense th,table.dense td{padding:1px 3px}
+.dense tr.grp td{padding-top:5px}
+.cardg{margin:4px 0}.cardg th,.cardg td{padding:3px 4px}
+.hrow{padding:5px 0;gap:8px}
+.acts{margin-top:5px}.acts button{min-height:34px}
+.tog{min-height:30px}
+.stack{height:22px}.legend{margin:3px 0 8px}
+.srcl{padding:5px 0}.lg p{margin:4px 0}
+.pdl{margin:6px 0 3px}.pblk{margin:6px 0;padding:3px 8px 6px}
+.empty{padding:24px 8px}
+.hint{margin-top:5px}.flag{margin-top:4px}
+.calc{padding:8px 10px 3px}.calcbar{padding:5px 10px;margin-bottom:6px}
+.ogl{margin:6px 0 4px;gap:4px}.ogr{min-height:44px;padding:5px 10px}
+nav button{min-height:50px}
+#sync{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
