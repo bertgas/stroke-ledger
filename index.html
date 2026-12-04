@@ -136,7 +136,11 @@ table.dense th,table.dense td{padding:2px 3px;font-size:11.5px;line-height:1.25}
 .dense tr.grp td{padding-top:8px;font-size:11px}
 .dim{opacity:.5}
 .pblk{border:1px solid var(--line);border-radius:10px;padding:4px 8px 8px;margin:8px 0;background:var(--surface)}.pk{font-size:11px;color:var(--muted);margin:7px 0 3px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}.seg.mis button.on{background:var(--amber);border-color:var(--amber)}
-.seg.sub5 button{flex:1 1 18%;min-height:40px;font-size:12.5px}
+.seg.sub5 button{flex:1 1 30%;min-height:40px;font-size:12.5px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.dcell{min-width:0;overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 10px 10px}
+.dcell.df{grid-column:1/-1}.dcell h3:first-child{margin-top:4px}.dstat{padding:10px}.dtv{display:block;font:700 26px/1.15 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums;margin:2px 0}
+.dlist{margin:8px 0}.drow{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.drow .dname{flex:1;min-width:0;font-size:14px}.drow .tog{min-width:44px;min-height:40px}
+.dadd{display:flex;flex-wrap:wrap;gap:6px}.dadd .tog{min-height:36px;font-size:13px}.dadd .tog.on{background:var(--green);color:#fff;border-color:var(--green)}
 .sectog button[data-v=shot].on{background:var(--blue);border-color:var(--blue);color:#fff}
 .calc{border:2px solid var(--blue);border-radius:14px;padding:10px 12px 4px;margin-top:4px}
 .calc .seg button.on{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -548,7 +552,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','abagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','abagOpen','dashEdit','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -558,7 +562,7 @@ function save(){saveLocal();schedPush()}
 let db=null,ready=false,syncedSig={},pushT=null,pushing=false,again=false,retryT=null,syncGen=0,unsubSnap=null,queuedW=0;
 const rsig=r=>JSON.stringify(r,(k,v)=>k==='u'?undefined:v);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const metaOf=()=>({bag:state.bag||null,abag:state.abag||null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[]});
+const metaOf=()=>({bag:state.bag||null,abag:state.abag||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[]});
 function setSync(st,msg){
   const el=document.getElementById('sync');if(!el)return;
   const T={off:'',busy:'Syncing…',ok:'Synced',queued:'Saved on this device; will sync when back online',err:'Not synced yet: saved on this device, retrying'};
@@ -607,6 +611,7 @@ function mergeMeta(m){
   if(!(state.focus&&state.focus.length)&&Array.isArray(m.focus))state.focus=m.focus;
   if(!Array.isArray(state.bag)&&Array.isArray(m.bag))state.bag=m.bag;
   if(!Array.isArray(state.abag)&&Array.isArray(m.abag))state.abag=m.abag;
+  if(!Array.isArray(state.dash)&&Array.isArray(m.dash))state.dash=m.dash;
   state.clubNames=Object.assign({},m.clubNames||{},state.clubNames||{});
   const da=Object.assign({},m.delAt&&typeof m.delAt==='object'?m.delAt:{});
   Object.keys(state.delAt||{}).forEach(k=>{da[k]=Math.max(da[k]||0,state.delAt[k]||0)});state.delAt=da;
@@ -1537,7 +1542,7 @@ const driveCard=c=>(c.dd.n||Object.keys(c.cl).length)?`<div class="panel"><div c
 /* ---------- Work on: every logged shot sliced every way, ranked by strokes recoverable ----------
    Slices partition each category by one dimension at a time. Rank = strokes lost per 18 after shrinking toward the benchmark
    by WK phantom zero-SG shots (sum x n/(n+WK)), so a 2-shot fluke can't top the list. This ranking method is the app's own. */
-const SUBS=[['work','Work on'],['over','Overview'],['break','Breakdown'],['expl','Explorer'],['holes','Holes']];
+const SUBS=[['dash','Dashboard'],['work','Work on'],['over','Overview'],['break','Breakdown'],['expl','Explorer'],['holes','Holes']];
 const WK=5;
 const WD={ott:[['d','Hole length',()=>QD.ott],['dv','Drive distance',()=>QB],['l','Tee result',()=>[['F','Fairway'],['L','Missed left'],['R','Missed right'],['G','Drove green']]],['tc','Tee club',null],['p','Par',()=>[[4,'Par 4'],[5,'Par 5']]]],
   app:[['d','Distance',()=>QD.app],['l','Lie',()=>LK.map((k,i)=>[k,LS[i]])],['ac','Approach club',null],['p','Par',()=>[[3,'Par 3'],[4,'Par 4'],[5,'Par 5']]]],
@@ -1745,24 +1750,14 @@ function queryPanel(tier,single){
   if(F.length)s+=chips([['r18','Per 18 holes'],['shot','Per shot']],state.qm||'r18','qm')+chips([['1','Raw'],['3','3-round avg'],['5','5-round avg']],String(state.qsm||1),'qsm');
   return s+qChart(tier);
 }
-function viewSummary(){
-  const rs=scopeRounds(),tier=state.tier;
-  const sub=state.sub||'work';
-  let s='<h1 style="font-size:26px;margin:4px 0 8px">Analysis</h1>'+seg(SUBS,sub,'sub','tight sub5')+'<div style="height:8px"></div>'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope');
-  s+='<div class="sub" style="margin:-2px 0 4px">Compare against</div>'+chips(TIERS.map(t=>[t,TS[t]]),tier,'tier');
-  const togBtn=`<button class="tog" data-a="cnt" aria-expanded="${!!state.showCnt}">${state.showCnt?'Hide counts ▾':'Show counts ▸'}</button>`;
-  if(sub==='break')s+=`<div style="margin:0 0 6px">${togBtn}</div>`;
-  const c=rs.length?calc(rs,tier):null;
-  if(!c)return s+'<div class="empty">Save at least one hole to see your comparison.</div>';
-  const B=bench(tier),T=bench('tour');
-  const single=rs.length===1?rs[0]:null;
-  const P=personalStats(rs,tier),hasP=!!P;
-  s+=`<div class="head"><div><div class="sub">${single?esc(single.course)+' · '+single.date:rs.length+' rounds'}</div><div class="score">${c.sc}<small>${relStr(c.rel)}${c.n<18&&single?' thru '+c.n:''}</small></div></div>
-  <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18 ${cite('broadie2012')}</div><b class="${cls(c.sg.tot)}">${sg(c.sg.tot,1)}</b></div></div>
-  <div class="sub">${c.n} holes${rs.length>1?' across '+rs.length+' rounds':''}${hasP?'. Pers = your rounds before this one.':''}. Green + = gained vs benchmark, red − = strokes lost.</div>`;
-  if(sub==='over'){
-  if(state.scope==='round')s+=whsCard(single);
-  s+=driveCard(c)+lvPanel(rs);
+// ---------- Analysis widgets ----------
+// Every Analysis section is a widget: the fixed tabs (Overview, Breakdown, ...) and the custom Dashboard render from this one registry,
+// so a number shown on the Dashboard is always the same number as on its tab. x = {c, rs, tier, B, T, single, P, hasP, togBtn}.
+const WR={
+  whs:x=>x.single?whsCard(x.single):whsMini(),
+  drive:x=>driveCard(x.c),
+  level:x=>lvPanel(x.rs),
+  sgbars:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   const items=[['Off the tee',c.sg.ott,'ott'],['Approach',c.sg.app,'app'],['Around the green',c.sg.arg,'arg'],['Putting',c.sg.putt,'putt'],['Penalties (no shot set)',c.sg.pen,'pen']];
   if(c.layN||Math.abs(c.sg.lay)>0.05)items.splice(2,0,['Layups & recovery',c.sg.lay,'lay']);
   if(Math.abs(c.sg.appArg)>0.05)items.splice(2,0,['Approach + short game (unsplit)',c.sg.appArg,'appArg']);
@@ -1774,29 +1769,34 @@ function viewSummary(){
     return `<div class="brow sebrow"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos" style="left:50%;width:${w}%;${nz?'opacity:.45':''}"></div>`:`<div class="bar neg" style="right:50%;width:${w}%;${nz?'opacity:.45':''}"></div>`}</div><div class="bv ${nz?'neu':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${(2*e).toFixed(1)}</span>`:''}</div></div>`}).join('');
   if(c.se.tot!=null)s+=`<div class="sub">± = 2 standard errors (about a 95% range) from ${c.n} holes; faded bars are within that range of zero, so not yet distinguishable from the benchmark. Total: ${sg(c.sg.tot,1)} ±${(2*c.se.tot).toFixed(1)}.</div>`;
   const worst=items.filter(x=>!x[0].startsWith('Course vs')).sort((a,b)=>a[1]-b[1])[0];
+  if(x.dash){s+=`<div class="sub">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18${noise(worst[1],worst[2])?' (within the noise range)':''}.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`} Method notes: Overview tab.</div>`}else
   s+=`<div class="note">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18${noise(worst[1],worst[2])?' (still within the noise range: log more rounds before acting on it)':''}.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`} The off-tee and approach split covers ${c.split} of ${c.n} holes (approach distance logged; any penalty needs the shot that caused it; par 5s also need tee yardage and yards left after the drive). On par 5s the approach is the 2nd shot if you went for it, otherwise the 3rd (set it on the hole, or the app infers it from yards left vs approach distance); shots in between count as layups. On par 4s the approach is the 2nd shot unless you set it later (punch-out): with yards left after the drive logged, the extra shots count as recovery (${c.recN} hole${c.recN===1?'':'s'}); without it they count with the tee shot. Penalties are charged to the shot you name (${c.penA} of ${c.cnt.pen18[0]} penalty strokes); the expected-strokes baselines already include the benchmark's penalty rate, so the Penalties row only holds penalties with no shot named. Driving is measured against each hole's length (Broadie Table B.1)${cite('broadie2012')} on ${c.ottL} par 4s and ${c.ott5} par 5s with tee yardage and yards left on file; ${c.apX} approaches use exact yardage rather than the distance bucket.${Math.abs(c.sg.crs)>0.05?` Course vs hole length = how much harder (−) or easier (+) your rating- and slope-adjusted par averages were than the length-based baseline; it is kept out of every skill row and still counts in the total.`:''} Around-the-green data covers ${c.argN} of ${c.miss} missed greens; missed greens without it stay in the unsplit row. Putting uses the first-putt distance on ${c.sgn} of ${c.n} holes.${Math.abs(c.adj18)>=0.05?` Baselines include a course-difficulty adjustment of ${sg(c.adj18,1)} expected strokes per 18 from rating and slope.`:''}</div>`;
-  s+=patternPanel(c,rs)+condPanel(c,single);
-  }
-  if(sub==='work')s+=workPanel(c,tier)+focusPanel(tier)+t5Panel(c);
-  if(sub==='expl')s+=queryPanel(tier,single)+trend(tier);
-  if(sub==='holes')s+=single?holePanel(c,single,tier):'<div class="empty">Holes shows one round at a time: pick <b>This round</b> above, or open a round from History.</div>';
-  if(sub==='break'){
+  return s},
+  putt:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   s+=distTable(c,tier,'Putting by distance',PK.map((x,i)=>{const b=c.pb[x],pb=P&&P.pb[x];return{l:PL[i],n:b.n,k:b.made,you:b.n?b.made/b.n*100:null,pers:pb&&pb.n?pb.made/pb.n*100:null,base:B['mk'+x],tour:T['mk'+x],sg:b.sg}}),'Putts','Make',hasP);
   s+='<div class="sub">Every putt counts at its own distance; the last is holed, earlier ones missed. SG needs the next putt distance too. Rows under 5 are dimmed. Baseline: '+SRC_L[srcOf(tier,'mkc')].toLowerCase()+'.</div>';
+  return s},
+  appgir:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   s+=distTable(c,tier,'Approach by distance',AK.map((x,i)=>{const a=c.ab[x],pa=P&&P.ab[x];return{l:AL[i],n:a.n,k:a.gir,you:a.n?a.gir/a.n*100:null,pers:pa&&pa.n?pa.gir/pa.n*100:null,base:a.n?a.exp/a.n:B['ap'+x],tour:a.n?a.expT/a.n:T['ap'+x],sg:a.sg}}),'Holes','GIR',hasP);
   s+=distTable(c,tier,'Approach by lie',LK.map((x,i)=>{const a=c.al[x],pa=P&&P.al[x];return{l:LS[i],n:a.n,k:a.gir,you:a.n?a.gir/a.n*100:null,pers:pa&&pa.n?pa.gir/pa.n*100:null,base:a.n?a.exp/a.n:0,tour:a.n?a.expT/a.n:0,sg:a.sg}}),'Holes','GIR',hasP);
   s+='<div class="sub">Baseline GIR % is adjusted for the lie and distance mix you actually faced. SG here is approach only where around-the-green data exists, otherwise approach plus short game, after putting. Baseline: '+SRC_L[srcOf(tier,'apc')].toLowerCase()+' for 100+ yds; the <100 yd split and lie adjustments are estimates.</div>';
-  s+=acTable(c);
+  return s},
+  arg:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   const fac=T.scr?B.scr/T.scr:1;
   s+=distTable(c,tier,'Around the green by distance',GK.map((x,i)=>{const a=c.gb[x],pa=P&&P.gb[x];return{l:GL[i],n:a.n,k:a.ud,you:a.n?a.ud/a.n*100:null,pers:pa&&pa.n?pa.ud/pa.n*100:null,base:a.n?a.exp/a.n:ARG.U[i][0]*fac,tour:a.n?a.expT/a.n:ARG.U[i][0],sg:a.sg}}),'Shots','U&D',hasP);
   s+=distTable(c,tier,'Around the green by lie',GLK.map((x,i)=>{const a=c.gz[x],pa=P&&P.gz[x];return{l:GLS[i],n:a.n,k:a.ud,you:a.n?a.ud/a.n*100:null,pers:pa&&pa.n?pa.ud/pa.n*100:null,base:a.n?a.exp/a.n:ARG.U[2][i]*fac,tour:a.n?a.expT/a.n:ARG.U[2][i],sg:a.sg}}),'Shots','U&D',hasP);
   s+='<div class="sub">Up-and-down = holed in 2 strokes from off the green (shots before the first putt plus putts). Baseline for Tour is derived from Broadie Table A-23; handicap tiers scale it by their scrambling baseline (estimate). SG here is the chip or pitch only, after putting.</div>';
-  s+=ssTable(c);
+  return s},
+  prox:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   s+=proxTable(c,'Proximity from the fairway (GIR)',AK.map((x,i)=>{const g=c.gpx[x].f,pg=P&&P.gpx[x].f;return{l:AL[i],n:g.n,you:g.n?g.sum/g.n:null,pers:pg&&pg.n?pg.sum/pg.n:null,base:B['pf'+x],tour:T['pf'+x]}}),'Shots',hasP);
   s+=proxTable(c,'Proximity from the rough (GIR)',AK.map((x,i)=>{const g=c.gpx[x].r,pg=P&&P.gpx[x].r;return{l:AL[i],n:g.n,you:g.n?g.sum/g.n:null,pers:pg&&pg.n?pg.sum/pg.n:null,base:B['pr'+x],tour:T['pr'+x]}}),'Shots',hasP);
   s+='<div class="sub">Distance from hole after the approach that hit the green, using its putt-distance bucket midpoint (an approximation). Green means closer than the baseline.</div>';
+  return s},
+  proxarg:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   s+=proxTable(c,'Proximity around the green (missed GIR)',GK.map((x,i)=>{const g=c.npx[x],pg=P&&P.npx[x];return{l:GL[i],n:g.n,you:g.n?g.sum/g.n:null,pers:pg&&pg.n?pg.sum/pg.n:null,base:B['pg'+x],tour:T['pg'+x]}}),'Shots',hasP);
   s+='<div class="sub">Distance from hole after the chip or pitch on a missed green (0 for a chip-in). Tour values are informed by leaderboard proximity stats scaled toward a field average, not the field average itself — treat as directional.</div>';
+  return s},
+  compare:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   const isT=tier==='tour';
   s+='<h3 style="display:flex;justify-content:space-between;align-items:center">Comparison '+togBtn+'</h3><table><thead><tr><th>Metric</th><th>You</th>'+(hasP?'<th>Pers</th>':'')+(isT?'<th>Tour</th>':`<th>${TS[tier]}</th>`)+'<th>Edge</th>'+(isT?'':'<th>Tour</th>')+'</tr></thead><tbody>';
   let grp='';
@@ -1810,9 +1810,96 @@ function viewSummary(){
     if(cn){const L=CNTL[m.id];s+=`<tr class="cntr"><td colspan="${(isT?4:5)+(hasP?1:0)}">${cn[0]} ${L[0]} ${L[1]} ${cn[1]} ${L[2]}</td></tr>`}
   });
   s+='</tbody></table><div class="sub">Edge: green + means better than the benchmark, red − means worse, whether the metric is higher-is-better or lower-is-better. On % rows it is the gap in percentage points (You − benchmark), not a relative change.</div>';
+  return s},
+  miss:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   s+='<h3>Miss pattern</h3><div class="sub">Fairways (par 4 and 5)</div>'+stack([['Hit',c.fw.H,'var(--green)'],['Left',c.fw.L,'var(--amber)'],['Right',c.fw.R,'var(--blue)']].concat(c.fw.G?[['Drove green',c.fw.G,'var(--violet)']]:[]))+(c.fw.G?'<div class="sub">Driven greens are left out of fairways hit % (this app\'s own convention).</div>':'');
   s+='<div class="sub">Greens</div>'+stack([['Hit',c.gm.Y,'var(--green)'],['Left',c.gm.L,'var(--amber)'],['Right',c.gm.R,'var(--blue)'],['Short',c.gm.S,'var(--red)'],['Long',c.gm.O,'var(--muted)'],['Short-L',c.gm.SL,'var(--violet)'],['Short-R',c.gm.SR,'var(--violet)'],['Long-L',c.gm.OL,'var(--line)'],['Long-R',c.gm.OR,'var(--line)']]);s+=missTables(c);
+  return s},
+  appclub:x=>acTable(x.c),
+  ss:x=>ssTable(x.c),
+  patterns:x=>patternPanel(x.c,x.rs),
+  cond:x=>condPanel(x.c,x.single),
+  work:x=>workPanel(x.c,x.tier),
+  focus:x=>focusPanel(x.tier),
+  t5:x=>t5Panel(x.c),
+  query:x=>queryPanel(x.tier,x.single),
+  trend:x=>trend(x.tier),
+  holes:x=>x.single?holePanel(x.c,x.single,x.tier):'<div class="empty">Holes shows one round at a time: pick <b>This round</b> above, or open a round from History.</div>',
+};
+// ---------- Custom dashboard ----------
+// state.dash = [{id, w}] in display order; w = 'h' (half width) or 'f' (full width). Panels reuse WR; stat tiles are single numbers.
+// Same scope (This round / Last 5 / All) and benchmark chips as every other tab. Unknown ids (from a newer or older version) are skipped.
+const SGT=[['tot','Strokes gained · total'],['ott','SG · off the tee'],['app','SG · approach'],['arg','SG · around the green'],['putt','SG · putting'],['pen','SG · penalties (no shot set)'],['lay','SG · layups & recovery']];
+const DPANELS=[
+  ['Overview',[['whs','Handicap estimate'],['sgbars','Strokes gained by component'],['level','Plays like (handicap level)'],['drive','Driving distance'],['patterns','Scoring patterns'],['cond','Conditions']]],
+  ['Work on',[['work','Top fixes'],['focus','Practice tracking'],['t5','Tiger 5']]],
+  ['Breakdown',[['putt','Putting by distance'],['appgir','Approach by distance and lie'],['appclub','Approach by club'],['arg','Around the green'],['ss','Short-sided'],['prox','Approach proximity'],['proxarg','Short-game proximity'],['compare','Benchmark comparison table'],['miss','Miss patterns']]],
+  ['Explorer & holes',[['query','Shot explorer'],['trend','Trend chart'],['holes','Strokes gained by hole']]]];
+const DSTATS=[
+  ['Strokes gained',SGT.map(([k,l])=>['sg.'+k,l])],
+  ['Stats vs benchmark',MET.map(m=>['m.'+m.id,m.l])],
+  ['Other numbers',[['x.avg','Scoring average to par / 18'],['x.hcp','Handicap estimate (number)'],['x.drive','Average drive'],['x.bb','Bounce-back %'],['x.n','Rounds and holes']]]];
+const DTITLE=Object.fromEntries([...DPANELS,...DSTATS].flatMap(([,a])=>a));
+const DASH_DEF=[{id:'sg.tot',w:'h'},{id:'x.hcp',w:'h'},{id:'sgbars',w:'f'},{id:'m.fir',w:'h'},{id:'m.gir',w:'h'},{id:'m.scr',w:'h'},{id:'m.putts18',w:'h'},{id:'patterns',w:'f'}];
+const dashList=()=>(Array.isArray(state.dash)?state.dash:DASH_DEF).filter(d=>d&&DTITLE[d.id]);
+function whsMini(){
+  const h=whsHistory(),cur=h.length?whsIndexOf(h.map(x=>x.d)):null,seeded=num(state.whsIndex);
+  return `<h3>Handicap estimate</h3><div class="head" style="margin:2px 0"><div><div class="sub">Projected (rounds logged here)</div><div class="score" style="font-size:32px">${cur==null?'–':cur.toFixed(1)}</div></div><div class="gap"><div class="sub">Differentials</div><b>${h.length}</b></div></div>`+
+    (cur!=null&&seeded!=null?`<div class="sub">vs your official Handicap Index® ${seeded.toFixed(1)}: ${sg(cur-seeded,1)}</div>`:'')+'<div class="sub">Unofficial; not a Handicap Index®. Pick This round to see one round\'s differential.</div>';
+}
+function statTile(id,x){
+  const{c,tier,B}=x,[k,f]=id.split('.');let v='–',sub='',cl='neu';
+  if(k==='sg'){const val=c.sg[f],e=c.se[f];v=sg(val,1);cl=e!=null&&Math.abs(val)<2*e?'neu':cls(val);sub=`per 18 vs ${TL[tier]}${e!=null?' · ±'+(2*e).toFixed(1):''}`}
+  else if(k==='m'){const m=MET.find(q=>q.id===f),val=c.m[f],b=B[f];
+    if(val!=null){v=val.toFixed(m.dec)+m.u;const e=m.d==='hi'?val-b:b-val;if(+e.toFixed(m.dec)!==0)cl=e>0?'good':'bad';sub=`${TL[tier]} ${b==null?'–':b.toFixed(m.dec)+m.u} · ${sg(e,m.dec)+m.u}`}
+    const cn=c.cnt[f];if(cn&&cn[1])sub+=`<br>${cn[0]} ${CNTL[f][1]} ${cn[1]}`}
+  else if(f==='avg'){const val=c.rel*c.k;v=(val>=0?'+':'−')+Math.abs(val).toFixed(1);sub=`${c.n} holes, scaled to 18`}
+  else if(f==='hcp'){const h=whsHistory(),cur=h.length?whsIndexOf(h.map(q=>q.d)):null;v=cur==null?'–':cur.toFixed(1);sub=cur==null?'needs 3 differentials':`unofficial · ${h.length} differentials`}
+  else if(f==='drive'){v=c.dd.n?Math.round(c.dd.sum/c.dd.n)+' yds':'–';sub=c.dd.n?`${c.dd.n} drives · longest ${Math.round(c.dd.max)}`:'no drive distances yet'}
+  else if(f==='bb'){const by=new Map();c.hs.forEach(q=>by.set(q.r.id+':'+q.i,q));const a=c.hs.filter(q=>{const p=by.get(q.r.id+':'+(q.i-1));return p&&p.score>p.par});
+    v=a.length?Math.round(a.filter(q=>q.score<=q.par).length/a.length*100)+'%':'–';sub=`par or better after bogey+ · n ${a.length}`}
+  else if(f==='n'){v=String(x.rs.length);sub=`round${x.rs.length===1?'':'s'} · ${c.n} holes`}
+  return `<div class="sub">${DTITLE[id]}</div><b class="dtv ${cl}">${v}</b><div class="sub">${sub}</div>`;
+}
+function dashView(x){
+  const L=dashList(),ed=!!state.dashEdit;x=Object.assign({},x,{dash:true});
+  let s=`<div class="acts" style="justify-content:space-between;align-items:center;margin:4px 0 8px"><b>My dashboard</b><button data-a="dedit" style="${ed?'background:var(--green);color:#fff;border-color:var(--green);font-weight:600;padding:0 18px':''}">${ed?'Done':'Edit dashboard'}</button></div>`;
+  if(ed){
+    s+='<div class="sub">Reorder with ↑ ↓, choose half or full width, remove with ×. Add anything from the lists below. Your layout syncs with your account.</div><div class="dlist">';
+    L.forEach((d,i)=>{s+=`<div class="drow"><div class="dname">${DTITLE[d.id]}</div><button class="tog" data-a="dsize" data-v="${i}" aria-label="Width">${d.w==='h'?'½':'Full'}</button><button class="tog" data-a="dup" data-v="${i}" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="tog" data-a="ddn" data-v="${i}" ${i<L.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="tog" data-a="ddel" data-v="${i}" aria-label="Remove ${esc(DTITLE[d.id])}">×</button></div>`});
+    if(!L.length)s+='<div class="sub">Nothing on the dashboard yet.</div>';
+    s+='</div>';
+    const on=new Set(L.map(d=>d.id)),grp=(t,items)=>`<div class="pdl" style="margin-top:10px"><b>${t}</b></div><div class="dadd">${items.map(([id,l])=>`<button class="tog${on.has(id)?' on':''}" data-a="dadd" data-v="${id}">${on.has(id)?'✓ ':'+ '}${esc(l)}</button>`).join('')}</div>`;
+    s+='<h3>Add numbers</h3><div class="sub">Single-number tiles; half width by default.</div>'+DSTATS.map(([t,a])=>grp(t,a)).join('');
+    s+='<h3>Add sections</h3><div class="sub">Full tables and charts from the other tabs; full width by default.</div>'+DPANELS.map(([t,a])=>grp(t,a)).join('');
+    s+='<div class="acts" style="margin-top:12px"><button data-a="dreset">Reset to default</button><button data-a="dclear">Remove all</button></div>';
+    return s;
   }
+  if(!L.length)return s+'<div class="empty">Your dashboard is empty. Tap <b>Edit dashboard</b> to pick what to track.</div>';
+  s+='<div class="dgrid">'+L.map(d=>{const isStat=/^(sg|m|x)\./.test(d.id);let h;try{h=isStat?statTile(d.id,x):WR[d.id](x)}catch(e){h='<div class="flag">Could not draw '+esc(DTITLE[d.id])+'.</div>'}
+    return `<div class="dcell ${d.w==='h'?'dh':'df'}${isStat?' dstat':''}">${h||`<div class="sub">${DTITLE[d.id]}: nothing to show for this selection.</div>`}</div>`}).join('')+'</div>';
+  return s;
+}
+const TABW={over:['whs','drive','level','sgbars','patterns','cond'],work:['work','focus','t5'],expl:['query','trend'],holes:['holes'],
+  break:['putt','appgir','appclub','arg','ss','prox','proxarg','compare','miss']};
+function viewSummary(){
+  const rs=scopeRounds(),tier=state.tier;
+  const sub=state.sub||'dash';
+  let s='<h1 style="font-size:26px;margin:4px 0 8px">Analysis</h1>'+seg(SUBS,sub,'sub','tight sub5')+'<div style="height:8px"></div>'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope');
+  s+='<div class="sub" style="margin:-2px 0 4px">Compare against</div>'+chips(TIERS.map(t=>[t,TS[t]]),tier,'tier');
+  const togBtn=`<button class="tog" data-a="cnt" aria-expanded="${!!state.showCnt}">${state.showCnt?'Hide counts ▾':'Show counts ▸'}</button>`;
+  if(sub==='break')s+=`<div style="margin:0 0 6px">${togBtn}</div>`;
+  const c=rs.length?calc(rs,tier):null;
+  if(!c)return s+'<div class="empty">Save at least one hole to see your comparison.</div>';
+  const B=bench(tier),T=bench('tour');
+  const single=rs.length===1?rs[0]:null;
+  const P=personalStats(rs,tier),hasP=!!P;
+  s+=`<div class="head"><div><div class="sub">${single?esc(single.course)+' · '+single.date:rs.length+' rounds'}</div><div class="score">${c.sc}<small>${relStr(c.rel)}${c.n<18&&single?' thru '+c.n:''}</small></div></div>
+  <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18 ${cite('broadie2012')}</div><b class="${cls(c.sg.tot)}">${sg(c.sg.tot,1)}</b></div></div>
+  <div class="sub">${c.n} holes${rs.length>1?' across '+rs.length+' rounds':''}${hasP?'. Pers = your rounds before this one.':''}. Green + = gained vs benchmark, red − = strokes lost.</div>`;
+  const x={c,rs,tier,B,T,single,P,hasP,togBtn};
+  if(sub==='dash')s+=dashView(x);
+  else s+=TABW[sub].filter(id=>id!=='whs'||state.scope==='round').map(id=>WR[id](x)).join('');
   if(sub==='break')s+='<div class="note">Bucket-based strokes gained is an approximation: distances are ranges and green speed is not captured. Baselines are estimates; edit them in Reference → Benchmarks.</div>';
   return s;
 }
@@ -2010,7 +2097,7 @@ function finish(r){
   if(!doneCount(r)){state.rounds=state.rounds.filter(x=>x.id!==r.id)}else{r.finished=true;state.viewId=r.id;state.scope='round';state.view='summary';state.sub='over'}
   state.activeId=null;
 }
-const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,abag:state.abag||null,clubNames:state.clubNames||{}});
+const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,abag:state.abag||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{}});
 function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
   // Where the person is: screen, round and hole. When any of these changes (Start round, Save hole, Finish, ...), start at the top.
@@ -2115,6 +2202,16 @@ function act(a,v){
     case 'gir':if(h){h.gir=v;h.gt=1;h.ga=0;autoGc(h);clampPutts(h)}break;
     case 'pen':if(h){h.pen=+v;if(!h.pen)h.ps=null;autoGc(h);clampPutts(h)}break;
     case 'ps':if(h)h.ps=h.ps===v?null:v;break;
+    case 'dedit':state.dashEdit=!state.dashEdit;break;
+    case 'dup':case 'ddn':case 'ddel':case 'dsize':case 'dadd':case 'dreset':case 'dclear':{
+      const L=dashList().map(d=>({id:d.id,w:d.w==='h'?'h':'f'})),i=+v;
+      if(a==='dup'&&i>0)[L[i-1],L[i]]=[L[i],L[i-1]];
+      else if(a==='ddn'&&i<L.length-1)[L[i+1],L[i]]=[L[i],L[i+1]];
+      else if(a==='ddel')L.splice(i,1);
+      else if(a==='dsize'&&L[i])L[i].w=L[i].w==='h'?'f':'h';
+      else if(a==='dadd'){const j=L.findIndex(d=>d.id===v);if(j>=0)L.splice(j,1);else if(DTITLE[v])L.push({id:v,w:/^(sg|m|x)\./.test(v)?'h':'f'})}
+      if(a==='dreset'){state.dash=null;break}
+      state.dash=a==='dclear'?[]:L;break}
     case 'ac':if(h)h.ac=h.ac===v?null:v;break;
     case 'ss':if(h)h.ss=h.ss===+v?null:+v;break;
     case 'save':if(r)saveHole(r);break;
@@ -2148,7 +2245,7 @@ function act(a,v){
         state.deleted=(state.deleted||[]).filter(id=>!add.some(x=>x.id===id));
         if(state.delAt)add.forEach(x=>{delete state.delAt[x.id]});
         Object.assign(state.courses,d.courses||{});
-        state.clubNames=Object.assign({},d.clubNames||{},state.clubNames||{});if(!Array.isArray(state.bag)&&Array.isArray(d.bag))state.bag=d.bag;if(!Array.isArray(state.abag)&&Array.isArray(d.abag))state.abag=d.abag;
+        state.clubNames=Object.assign({},d.clubNames||{},state.clubNames||{});if(!Array.isArray(state.bag)&&Array.isArray(d.bag))state.bag=d.bag;if(!Array.isArray(state.abag)&&Array.isArray(d.abag))state.abag=d.abag;if(!Array.isArray(state.dash)&&Array.isArray(d.dash))state.dash=d.dash;
         if(from>=3&&d.bench&&typeof d.bench==='object')Object.keys(d.bench).forEach(t=>{state.bench[t]=Object.assign({},d.bench[t],state.bench[t]||{})});
         state.io='Imported '+add.length+' round'+(add.length===1?'':'s')+'. Existing rounds were kept; new ones were added.';
       }catch(e){state.io='Import failed: paste the exported text exactly.'}
