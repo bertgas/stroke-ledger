@@ -65,6 +65,19 @@ with sync_playwright() as pw:
     check('Untouched par 4: Save lists fairway and approach result', 'fairway' in m and 'approach result' in m, m)
     pg.click('button[data-a=save]'); pg.wait_for_timeout(300)
     check('...and does not save', R()['cur'] == 3)
+    # Exhaustive: every par / fairway / approach result / putts / filled combination either saves and advances, or names what
+    # is missing AND that field is on screen (so tapping Save can always take you there).
+    bad = pg.evaluate("""() => { const T = window.__SL_TEST, s = T.state, out = [];
+      for (const par of [3,4,5]) for (const fw of par===3?[null]:[null,'H','L','R','G']) for (const gir of [null,'Y','L','S','OR']) for (const putts of [0,1,2,3]) for (const filled of [false,true]) {
+        if (fw==='G' && par!==4) continue;
+        const h = Object.assign(T.newHole(par), {score: par + 1, fw, gir, putts, pd: Array(putts).fill(filled?'c':null)}); if (filled) Object.assign(h, {gd: 'b', gl: 'R', ap: 'c'});
+        s.rounds = [{id:'x', date:'2026-12-04', course:'No Card', nHoles:18, holes:[h].concat(Array.from({length:17},()=>T.newHole(4))), cur:0, finished:false}];
+        s.activeId='x'; s.view='play'; T.render();
+        const miss = T.saveMissing(s.rounds[0].holes[0]), unreach = miss.filter(([id]) => { const e = document.getElementById(id); return !e || !e.getClientRects().length });
+        T.act('save'); const cur = s.rounds[0].cur;
+        if ((!miss.length && cur !== 1) || (miss.length && cur !== 0) || unreach.length) out.push({par, fw, gir, putts, filled, miss, cur});
+      } return out }""")
+    check('Every hole state: Save advances, or the missing field is on screen', not bad, bad[:3])
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()
 srv.terminate()

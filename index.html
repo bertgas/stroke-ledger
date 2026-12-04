@@ -197,6 +197,8 @@ tr.grp2 td{border-top:1px solid var(--line)}
 .tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tiles3 .panel{min-width:0}
 tr.hc td{border-bottom:0;padding-bottom:1px}
 tr.cntr td{padding:0 4px 5px;font-size:11.5px;color:var(--muted);text-align:left}
+#upd{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--ink);color:var(--surface);border-radius:12px;padding:10px 12px;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#upd[hidden]{display:none}#upd button{min-height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--green);color:#fff;font-weight:600;white-space:nowrap}
 #sync{position:fixed;right:10px;bottom:calc(62px + env(safe-area-inset-bottom,0px));font-size:11px;padding:3px 9px;border-radius:999px;background:var(--chip);color:var(--muted);pointer-events:none;z-index:5}
 #sync:empty{display:none}#sync.w{background:var(--red-soft);color:var(--red)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -270,7 +272,7 @@ nav button{min-height:50px}
   nav::before{content:"Stroke Ledger";font:700 19px/1.2 "Bricolage Grotesque",sans-serif;color:var(--ink);padding:4px 12px 16px}
   nav button{flex:0 0 auto;min-height:42px;text-align:left;padding:0 12px;border-top:0;border-left:3px solid transparent;border-radius:0 8px 8px 0;font-size:14.5px}
   nav button.on{border-left-color:var(--green);background:var(--chip)}
-  #sync{bottom:14px;right:18px}
+  #sync{bottom:14px;right:18px}#upd{left:auto;right:18px;bottom:44px;max-width:440px}
   main{max-width:none;margin:0 0 0 184px;padding:16px 28px 32px}
   main[data-view=play],main[data-view=shot],main[data-view=quick]{max-width:640px;margin-left:calc(184px + max(0px,(100vw - 184px - 640px)/2))}
   main[data-view=bench],main[data-view=about]{max-width:1100px}
@@ -312,6 +314,7 @@ nav button{min-height:50px}
 <body>
 <main id="app"></main>
 <div id="sync" role="status" aria-live="polite"></div>
+<div id="upd" role="status" hidden>A newer version of Stroke Ledger is available. <button data-a="reloadapp">Update now</button></div>
 <nav>
   <button data-a="nav" data-v="play">Play</button>
   <button data-a="nav" data-v="summary">Analysis</button>
@@ -551,6 +554,8 @@ const hideOf=u=>{const h=state.bagHide&&Array.isArray(state.bagHide[u])?state.ba
 const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.length?b:bag()}; // never empty
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
+// Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
+const BUILD='2026-12-04.26';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -2210,6 +2215,7 @@ function viewHist(){
   <div class="acts"><button data-a="export">Export${navigator.clipboard?' and copy':''}</button>${navigator.share?'<button data-a="sharebk">Share backup file</button>':''}<button data-a="import">Import</button><button data-a="importfile">Import from file</button></div>
   <input type="file" id="io-file" accept=".json,application/json,text/plain" hidden aria-label="Choose a backup file">`;
   s+=backupHelp();
+  s+=`<div class="sub" style="margin:14px 0 0;text-align:center">App version ${BUILD}</div>`;
   return s+'</div></div>';
 }
 // Wide screens only (hidden on phones): every round in one table, with strokes gained by category, the handicap differential
@@ -2466,6 +2472,7 @@ function act(a,v){
       state.dash=a==='dclear'?[]:L;break}
     case 'ac':if(h)h.ac=h.ac===v?null:v;break;
     case 'ss':if(h)h.ss=h.ss===+v?null:+v;break;
+    case 'reloadapp':location.reload();return;
     case 'save':if(r){const h0=r.holes[r.cur],miss=saveMissing(h0);if(miss.length){setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
     case 'jump':if(r)r.cur=+v;break;
     case 'finish':if(r)finish(r);break;
@@ -2593,9 +2600,17 @@ if(hasClaude){
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='f-ssd'||t.id==='f-sed'){state.shot[t.id==='f-ssd'?'sd':'ed']=t.value;const o=document.getElementById('ssout');if(o)o.innerHTML=ssOut();return}if(t.dataset&&t.dataset.hf==='dd'){const o=document.getElementById('ddv');if(o)o.textContent=+t.value>0?t.value+' yds':'not set'}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='f-scq'&&!state.scSearchBusy){e.preventDefault();act('ogsearch')}});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.wo)(state.woOpen=state.woOpen||{})[t.dataset.wo]=t.open},true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pushAll()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pushAll();else checkUpdate()});
+// Newer version on the site? Fetch the live page past every cache (the service worker passes ?sl-check through) and compare
+// its BUILD label. If it differs, offer a one-tap reload. Checked on start and whenever the app comes back to the screen.
+async function checkUpdate(){
+  if(checkUpdate.busy||!navigator.onLine||location.protocol==='file:')return;checkUpdate.busy=true;
+  try{const t=await (await fetch('./index.html?sl-check='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
+    const el=document.getElementById('upd');if(el)el.hidden=!(m&&m[1]!==BUILD);}catch(e){}finally{checkUpdate.busy=false}
+}
+setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
