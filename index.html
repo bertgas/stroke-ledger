@@ -476,10 +476,15 @@ function bagPanel(){
 // Which stroke was the approach (the shot at the green)? Par 3 = 1, par 4 = 2. Par 5: set by you (h.an: 2, 3 or 4 = 4th or later),
 // else 2 when the yards left after the drive fall in the logged approach bucket (went for it), or when the green was hit in 2;
 // otherwise 3 (laid up). usePutts=false keeps the putt count out of it, for the putt bounds that limit the putt count.
+// apKnown: the par-5 approach shot number when it is set or follows from yards left vs approach distance, else null.
+function apKnown(h){
+  if(h.an)return h.an;
+  if(h.dl>0&&h.ap)return bucketOf(h.dl)===h.ap?2:3;
+  return null;
+}
 function apShot(h,usePutts){
   if(h.par!==5)return h.par-2;
-  if(h.an)return h.an;
-  if(h.dl>0&&h.ap&&bucketOf(h.dl)===h.ap)return 2;
+  const k=apKnown(h);if(k)return k;
   if(usePutts!==false&&h.gir==='Y'&&!h.ga&&h.score-h.putts-(h.pen||0)<=2)return 2;
   return 3;
 }
@@ -1252,6 +1257,14 @@ function viewSetup(){
 // Fewest strokes before the first putt: the tee shot (fairway result Green = drove it on: the rest are putts), plus a second full shot when a par 4/5 fairway result is logged
 // (the drive finished in the fairway or rough, not on the green), plus penalty strokes.
 function puttsBounds(h){
+  // Par 5: the green is reached on the approach (2nd, 3rd or later), so a hit green fixes the putts once that shot is known,
+  // and otherwise allows only "on in 2" or "on in 3". A missed green adds at least one shot before the first putt.
+  if(h.par===5){
+    const k=apKnown(h),pen=h.pen||0,c=n=>Math.max(0,n);
+    if(h.gir==='Y'&&!h.ga){if(k){const n=c(h.score-k-pen);return{lo:n,hi:n}}return{lo:c(h.score-3-pen),hi:c(h.score-2-pen)}}
+    const before=(k||2)+pen+(h.gir?(h.gct?(h.gc||1):1):0);
+    return{lo:0,hi:c(h.score-before)};
+  }
   const pre=(h.par===5&&h.an&&h.fw&&h.fw!=='G'?h.an:1+(h.par>=4&&h.fw&&h.fw!=='G'?1:0))+(h.pen||0);
   if(h.fw==='G'){const n=Math.max(0,h.score-pre);return{lo:n,hi:n}} // on the green in one: every other stroke is a putt
   let lo=0,hi=Math.max(0,h.score-pre);
