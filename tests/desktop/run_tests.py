@@ -50,7 +50,7 @@ with sync_playwright() as pw:
             check('Phone: History keeps the list; the wide table is hidden', pg.locator('.m-only').is_visible() and not pg.locator('table.htab').is_visible())
             pg.evaluate("() => { const T = window.__SL_TEST; T.state.view = 'summary'; T.state.sub = 'dash'; T.render() }")
             spans = pg.evaluate("[...document.querySelectorAll('.dgrid .dcell')].map(c => c.style.gridRowEnd)")
-            check('Phone: dashboard packing is off', all(x == '' for x in spans), spans)
+            check('Phone: dashboard packs on the same 120px module (30 x 4px rows per tile)', spans and all(x.startswith('span ') and int(x[5:]) % 30 == 0 for x in spans), spans)
         pg.close()
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()

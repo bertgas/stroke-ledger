@@ -54,16 +54,18 @@ with sync_playwright() as pw:
     check('Move up swaps with the item above', st()[7]['id'] == 'appclub' and st()[8]['id'] == 'patterns', st())
     pg.click('button[data-a=ddn][data-v="0"]')
     check('Move down swaps with the item below', st()[0]['id'] == 'x.hcp' and st()[1]['id'] == 'sg.tot', st())
-    pg.click('button[data-a=dsize][data-v="0"]')
-    check('Width toggle: half -> full', st()[0]['w'] == 'f')
+    check('Number tiles have no width toggle (always one cell)', pg.locator('.drow >> nth=0').locator('button[data-a=dsize]').count() == 0 and 'Tile' in pg.inner_text('.drow >> nth=0'))
+    pg.click('button[data-a=dsize][data-v="2"]')
+    check('Width toggle on a section: full -> half', st()[2]['w'] == 'h', st()[2])
+    pg.click('button[data-a=dsize][data-v="2"]')
     pg.click('button[data-a=ddel][data-v="1"]')
     check('Remove deletes just that item', len(st()) == 8 and all(x['id'] != 'sg.tot' for x in st()), st())
     pg.click('button[data-a=dedit]')
-    check('Done shows the dashboard in the new order', pg.locator('.dgrid .dcell').count() == 8 and 'Handicap estimate' in pg.inner_text('.dgrid .dcell >> nth=0'))
+    check('Done shows the dashboard in the new order', pg.locator('.dgrid .dcell').count() == 8 and 'Handicap (est.)' in pg.inner_text('.dgrid .dcell >> nth=0'))
 
     # Persistence: local, export, cloud meta
     pg.reload()
-    check('Layout survives a reload', len(st() or []) == 8 and st()[0] == {'id': 'x.hcp', 'w': 'f'}, st())
+    check('Layout survives a reload', len(st() or []) == 8 and st()[0] == {'id': 'x.hcp', 'w': 'h'}, st())
     check('Edit mode itself is not saved', not pg.evaluate("window.__SL_TEST.state.dashEdit"))
 
     # Every widget in the catalogue renders, in both scopes and two benchmarks, with no errors
@@ -101,6 +103,24 @@ with sync_playwright() as pw:
     check('Unknown widget ids are skipped', pg.locator('.dgrid .dcell').count() == 1)
     pg.evaluate("() => { const T = window.__SL_TEST; T.state.dash = []; T.state.rounds = []; T.render() }")
     check('No rounds: no crash', 'Save at least one hole' in pg.inner_text('body'))
+    # Every number tile the same size, phone and desktop; tiles set to full width still take one cell; gaps backfilled
+    for W in (390, 1440):
+        pg.set_viewport_size({'width': W, 'height': 900})
+        pg.evaluate("() => { const T = window.__SL_TEST; T.state.rounds = T.state.rounds.length ? T.state.rounds : []; }")
+        pg.evaluate(SETUP)
+        pg.evaluate("() => { const T = window.__SL_TEST; T.state.dash = [['sg.tot','h'],['sgbars','f'],['x.hcp','h'],['m.fir','f'],['patterns','f'],['x.drive','h'],['m.s3','h'],['sg.pen','h']].map(([id,w]) => ({id, w})); T.render() }")
+        pg.wait_for_timeout(200)
+        sz = pg.evaluate("[...document.querySelectorAll('.dstat')].map(c => { const r = c.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height) })")
+        check(f'{W}px: all number tiles identical in size (incl. one set to full width, one with no value)', len(set(sz)) == 1 and len(sz) == 6, sz)
+        cells = pg.evaluate("""() => { const g = document.querySelector('.dgrid').getBoundingClientRect().top;
+            return [...document.querySelectorAll('.dgrid .dcell')].map(c => { const b = c.getBoundingClientRect(); return [Math.round(b.top - g), Math.round(b.height)] }) }""")
+        check(f'{W}px: every tile and section starts on the 120px module and is a whole number of modules tall (stacks align top and bottom)',
+              all(t % 120 == 0 and (h + 8) % 120 == 0 for t, h in cells), cells)
+        if W == 390:
+            rows = pg.evaluate("[...document.querySelectorAll('.dgrid .dcell')].map(c => [c.classList.contains('dstat') ? 't' : 's', Math.round(c.getBoundingClientRect().top)])")
+            singles = [y for k, y in rows if k == 't' and sum(1 for k2, y2 in rows if k2 == 't' and y2 == y) == 1]
+            check('390px: tiles pair up (at most one tile alone in a row)', len(singles) <= 1, rows)
+    pg.set_viewport_size({'width': 390, 'height': 844})
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()
 

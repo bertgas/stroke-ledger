@@ -139,7 +139,14 @@ table.dense th,table.dense td{padding:2px 3px;font-size:11.5px;line-height:1.25}
 .pblk{border:1px solid var(--line);border-radius:10px;padding:4px 8px 8px;margin:8px 0;background:var(--surface)}.pk{font-size:11px;color:var(--muted);margin:7px 0 3px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}.seg.mis button.on{background:var(--amber);border-color:var(--amber)}
 .seg.sub5 button{flex:1 1 30%;min-height:40px;font-size:12.5px}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.dcell{min-width:0;overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 10px 10px}
-.dcell.df{grid-column:1/-1}.dcell h3:first-child{margin-top:4px}.dstat{padding:10px}.dtv{display:block;font:700 26px/1.15 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums;margin:2px 0}
+.dcell.df{grid-column:1/-1}.dcell h3:first-child{margin-top:4px}.dstat{padding:10px}
+/* Number tiles: one fixed size everywhere (title 1 line, detail up to 2 lines), always one grid cell; the grid backfills gaps
+   with later tiles (dense), so a full-width section never leaves a hole next to it. */
+.dgrid{grid-auto-flow:row dense;grid-auto-rows:4px;row-gap:0;align-items:start}.dgrid .dcell{margin-bottom:8px}
+.dcell.dstat,.dcell.dstat.df{grid-column:auto;height:112px;overflow:hidden;display:flex;flex-direction:column}
+.dstat .dlab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dstat .dsub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.dfix{min-width:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);border-style:dashed}.dtv{display:block;font:700 26px/1.15 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums;margin:2px 0}
 .dlist{margin:8px 0}.drow{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.drow .dname{flex:1;min-width:0;font-size:14px}.drow .tog{min-width:44px;min-height:40px}
 .dadd{display:flex;flex-wrap:wrap;gap:6px}.dadd .tog{min-height:36px;font-size:13px}.dadd .tog.on{background:var(--green);color:#fff;border-color:var(--green)}
 .sectog button[data-v=shot].on{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -287,8 +294,8 @@ nav button{min-height:50px}
   .wcell>h3:first-child,.wcell>:first-child>h3:first-child{margin-top:6px}
   /* Dashboard: dense grid; half = one tile, full = half the row, very wide sections = whole row */
   .dgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-flow:row dense;grid-auto-rows:4px;gap:0 10px;align-items:start}
-  .dgrid .dcell{margin-bottom:10px}
-  .dcell.df{grid-column:span 3}.dcell.dwide{grid-column:1/-1}
+  .dgrid .dcell{margin-bottom:8px}
+  .dcell.df{grid-column:span 3}.dcell.dwide{grid-column:1/-1}.dcell.dstat,.dcell.dstat.df{grid-column:auto}
   /* Tables: room to breathe; first column no longer cut off */
   .cardg th:first-child,.cardg td:first-child{max-width:none}
   .svgc{max-height:340px}
@@ -298,7 +305,7 @@ nav button{min-height:50px}
 }
 @media (min-width:1700px){
   .wgrid{columns:3 480px}
-  .dcell.df{grid-column:span 3}
+  .dcell.df{grid-column:span 3}.dcell.dstat,.dcell.dstat.df{grid-column:auto}
 }
 </style>
 </head>
@@ -2040,6 +2047,8 @@ const DSTATS=[
   ['Strokes gained',SGT.map(([k,l])=>['sg.'+k,l])],
   ['Stats vs benchmark',MET.map(m=>['m.'+m.id,m.l])],
   ['Other numbers',[['x.avg','Scoring average to par / 18'],['x.hcp','Handicap estimate (number)'],['x.drive','Average drive'],['x.bb','Bounce-back %'],['x.mis','Mishit rate'],['x.n','Rounds and holes']]]];
+// Shorter tile titles where the catalogue name would not fit on one line of a phone-width tile.
+const DSHORT={'x.hcp':'Handicap (est.)','x.avg':'Avg to par / 18','sg.pen':'SG · penalties','sg.lay':'SG · layups & recovery','sg.arg':'SG · short game','x.n':'Rounds & holes'};
 const DTITLE=Object.fromEntries([...DPANELS,...DSTATS].flatMap(([,a])=>a));
 const DASH_DEF=[{id:'sg.tot',w:'h'},{id:'x.hcp',w:'h'},{id:'sgbars',w:'f'},{id:'m.fir',w:'h'},{id:'m.gir',w:'h'},{id:'m.scr',w:'h'},{id:'m.putts18',w:'h'},{id:'patterns',w:'f'}];
 const dashList=()=>(Array.isArray(state.dash)?state.dash:DASH_DEF).filter(d=>d&&DTITLE[d.id]);
@@ -2061,14 +2070,14 @@ function statTile(id,x){
     v=a.length?Math.round(a.filter(q=>q.score<=q.par).length/a.length*100)+'%':'–';sub=`par or better after bogey+ · n ${a.length}`}
   else if(f==='mis'){const r=c.sh.filter(q=>q.st),m=r.filter(q=>q.st==='M').length;v=r.length?Math.round(m/r.length*100)+'%':'–';sub=r.length?`${m} of ${r.length} rated shots`:'rate strikes during hole entry'}
   else if(f==='n'){v=String(x.rs.length);sub=`round${x.rs.length===1?'':'s'} · ${c.n} holes`}
-  return `<div class="sub">${DTITLE[id]}</div><b class="dtv ${cl}">${v}</b><div class="sub">${sub}</div>`;
+  return `<div class="sub dlab" title="${esc(DTITLE[id])}">${DSHORT[id]||DTITLE[id]}</div><b class="dtv ${cl}">${v}</b><div class="sub dsub">${sub||'&nbsp;'}</div>`;
 }
 function dashView(x){
   const L=dashList(),ed=!!state.dashEdit;x=Object.assign({},x,{dash:true});
   let s=`<div class="acts" style="justify-content:space-between;align-items:center;margin:4px 0 8px"><b>My dashboard</b><button data-a="dedit" style="${ed?'background:var(--green);color:#fff;border-color:var(--green);font-weight:600;padding:0 18px':''}">${ed?'Done':'Edit dashboard'}</button></div>`;
   if(ed){
-    s+='<div class="sub">Reorder with ↑ ↓, choose half or full width, remove with ×. Add anything from the lists below. Your layout syncs with your account.</div><div class="dlist">';
-    L.forEach((d,i)=>{s+=`<div class="drow"><div class="dname">${DTITLE[d.id]}</div><button class="tog" data-a="dsize" data-v="${i}" aria-label="Width">${d.w==='h'?'½':'Full'}</button><button class="tog" data-a="dup" data-v="${i}" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="tog" data-a="ddn" data-v="${i}" ${i<L.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="tog" data-a="ddel" data-v="${i}" aria-label="Remove ${esc(DTITLE[d.id])}">×</button></div>`});
+    s+='<div class="sub">Reorder with ↑ ↓, choose half or full width for sections (number tiles are always one cell, all the same size), remove with ×. Add anything from the lists below. Your layout syncs with your account.</div><div class="dlist">';
+    L.forEach((d,i)=>{s+=`<div class="drow"><div class="dname">${DTITLE[d.id]}</div>${/^(sg|m|x)\./.test(d.id)?'<span class="tog dfix" title="Number tiles are always one cell">Tile</span>':`<button class="tog" data-a="dsize" data-v="${i}" aria-label="Width">${d.w==='h'?'½':'Full'}</button>`}<button class="tog" data-a="dup" data-v="${i}" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="tog" data-a="ddn" data-v="${i}" ${i<L.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="tog" data-a="ddel" data-v="${i}" aria-label="Remove ${esc(DTITLE[d.id])}">×</button></div>`});
     if(!L.length)s+='<div class="sub">Nothing on the dashboard yet.</div>';
     s+='</div>';
     const on=new Set(L.map(d=>d.id)),grp=(t,items)=>`<div class="pdl" style="margin-top:10px"><b>${t}</b></div><div class="dadd">${items.map(([id,l])=>`<button class="tog${on.has(id)?' on':''}" data-a="dadd" data-v="${id}">${on.has(id)?'✓ ':'+ '}${esc(l)}</button>`).join('')}</div>`;
@@ -2500,10 +2509,16 @@ function act(a,v){
 /* ---------- Render ---------- */
 // Dashboard on wide screens: pack cells like masonry. The grid has 4px rows; each cell spans enough rows for its own height,
 // so short stat tiles tuck under each other next to tall sections instead of stretching to their height. No effect on phones.
+// Dashboard layout module: a number tile is 112px tall plus an 8px gap = 120px. Every section is grown to a whole number of
+// modules (k x 120 - 8), so a stack of k tiles beside it starts at its top edge and ends exactly at its bottom edge. The grid
+// has 4px rows (one module = 30 rows) and packs densely, on phones and desktop alike.
+const DMOD=120,DGAP=8;
 function packDash(){
   const g=document.querySelector('.dgrid');if(!g)return;
-  const wide=window.matchMedia('(min-width:1100px)').matches;
-  g.querySelectorAll('.dcell').forEach(c=>{c.style.gridRowEnd='';if(wide)c.style.gridRowEnd='span '+Math.ceil((c.getBoundingClientRect().height+10)/4)});
+  const cs=[...g.querySelectorAll('.dcell')];
+  cs.forEach(c=>{c.style.gridRowEnd='';c.style.minHeight=''});
+  const hs=cs.map(c=>c.getBoundingClientRect().height); // measure all first: one layout pass
+  cs.forEach((c,i)=>{const k=Math.max(1,Math.ceil((hs[i]+DGAP)/DMOD));if(!c.classList.contains('dstat'))c.style.minHeight=(k*DMOD-DGAP)+'px';c.style.gridRowEnd='span '+(k*DMOD/4)});
 }
 window.addEventListener('resize',()=>{clearTimeout(packDash.t);packDash.t=setTimeout(packDash,120)});
 function render(){
