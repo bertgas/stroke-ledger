@@ -1,0 +1,103 @@
+"""Tests for the custom Analysis dashboard (needs: pip install playwright && playwright install chromium).
+Usage from the repo root: python3 tests/dashboard/run_tests.py ."""
+import json, subprocess, sys, time, pathlib
+from playwright.sync_api import sync_playwright
+
+REPO = pathlib.Path(sys.argv[1]).resolve()
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8713', '--bind', '127.0.0.1', '-d', str(REPO)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1)
+results = []
+def check(name, ok, detail=''):
+    results.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if not ok else ''))
+
+SETUP = """() => { const T = window.__SL_TEST, s = T.state;
+  const mk = o => Object.assign(T.newHole(o.par || 4), {done: true, putts: 2, pd: ['c', 'a'], fw: 'H', lie: 'F', pen: 0, gir: 'Y', ap: 'c'}, o);
+  const R = (id, date, off) => ({id, date, course: 'C', nHoles: 18, rating: 71.5, slope: 128, cond: {w: off % 2 ? 'W' : 'C', f: 'N'},
+    si: [...Array(18).keys()].map(i => i + 1), yds: Array.from({length: 18}, (_, i) => i % 6 === 2 ? 165 : i % 6 === 5 ? 520 : 390),
+    holes: Array.from({length: 18}, (_, i) => { const par = i % 6 === 2 ? 3 : i % 6 === 5 ? 5 : 4, bad = (i + off) % 5 === 0;
+      return mk({par, score: par + (bad ? 2 : (i + off) % 3 === 0 ? 1 : 0), putts: bad ? 3 : 2, pd: bad ? ['f', 'c', 'a'] : ['d', 'a'], fw: par === 3 ? null : (i % 2 ? 'H' : 'L'),
+        dl: par === 4 ? 150 : par === 5 ? 250 : undefined, an: par === 5 ? 3 : undefined, ap: par === 3 ? 'd' : par === 5 ? 'b' : 'd', gir: bad ? 'L' : 'Y', gd: 'b', gl: 'R', gc: 1,
+        pen: (i + off) % 7 === 0 ? 1 : 0, ps: (i + off) % 14 === 0 ? 'T' : null, tc: 'D', ac: '7i', ss: bad ? 1 : null}) }), cur: 18, finished: true});
+  s.rounds = [R('a', '2026-11-01', 0), R('b', '2026-11-08', 1), R('c', '2026-11-15', 2), R('d', '2026-11-22', 3)];
+  s.activeId = null; s.viewId = 'd'; s.view = 'summary'; s.scope = 'all'; s.tier = 'tour'; s.sub = 'dash'; T.render(); }"""
+
+with sync_playwright() as pw:
+    br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844})
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.add_init_script('window.__SL_TEST=true')
+    pg.goto('http://127.0.0.1:8713/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.evaluate(SETUP)
+    st = lambda: pg.evaluate("window.__SL_TEST.state.dash")
+
+    body = pg.inner_text('body')
+    check('Dashboard tab exists and shows the default layout', 'My dashboard' in body and 'Strokes gained by component' in body and 'Fairways hit' in body)
+    check('Default: 8 cells, stats half width, sections full width',
+          pg.locator('.dgrid .dcell').count() == 8 and pg.locator('.dcell.dh').count() == 6 and pg.locator('.dcell.df').count() == 2)
+    w = pg.evaluate("[...document.querySelectorAll('.dcell')].slice(0, 3).map(e => Math.round(e.getBoundingClientRect().width))")
+    check('Half-width tiles sit side by side; full width spans both', abs(w[0] - w[1]) <= 1 and w[2] > w[0] * 1.8, w)
+    check('Untouched dashboard is not stored (follows the default)', st() is None)
+
+    # Edit: add, reorder, resize, remove
+    pg.click('button[data-a=dedit]')
+    check('Edit mode lists the current widgets', pg.locator('.drow').count() == 8)
+    pg.click('button[data-a=dadd][data-v=appclub]'); pg.click('button[data-a=dadd][data-v="m.three"]')
+    d = st(); check('Add: section full width, number half width, appended in order', d[-2] == {'id': 'appclub', 'w': 'f'} and d[-1] == {'id': 'm.three', 'w': 'h'}, d)
+    pg.click('button[data-a=dadd][data-v="m.three"]')
+    check('Tapping an added item again removes it', all(x['id'] != 'm.three' for x in st()))
+    pg.click('button[data-a=dup][data-v="8"]')
+    check('Move up swaps with the item above', st()[7]['id'] == 'appclub' and st()[8]['id'] == 'patterns', st())
+    pg.click('button[data-a=ddn][data-v="0"]')
+    check('Move down swaps with the item below', st()[0]['id'] == 'x.hcp' and st()[1]['id'] == 'sg.tot', st())
+    pg.click('button[data-a=dsize][data-v="0"]')
+    check('Width toggle: half -> full', st()[0]['w'] == 'f')
+    pg.click('button[data-a=ddel][data-v="1"]')
+    check('Remove deletes just that item', len(st()) == 8 and all(x['id'] != 'sg.tot' for x in st()), st())
+    pg.click('button[data-a=dedit]')
+    check('Done shows the dashboard in the new order', pg.locator('.dgrid .dcell').count() == 8 and 'Handicap estimate' in pg.inner_text('.dgrid .dcell >> nth=0'))
+
+    # Persistence: local, export, cloud meta
+    pg.reload()
+    check('Layout survives a reload', len(st() or []) == 8 and st()[0] == {'id': 'x.hcp', 'w': 'f'}, st())
+    check('Edit mode itself is not saved', not pg.evaluate("window.__SL_TEST.state.dashEdit"))
+
+    # Every widget in the catalogue renders, in both scopes and two benchmarks, with no errors
+    ids = pg.evaluate("[...document.querySelectorAll('button[data-a=dadd]')].length") or 0
+    pg.evaluate(SETUP)
+    pg.click('button[data-a=dedit]')
+    all_ids = pg.evaluate("[...document.querySelectorAll('button[data-a=dadd]')].map(b => b.dataset.v)")
+    pg.evaluate("(ids) => { const T = window.__SL_TEST; T.state.dash = ids.map(id => ({id, w: 'f'})); T.state.dashEdit = false; T.render() }", all_ids)
+    bad = []
+    for scope in ('round', 'all', 'last5'):
+        for tier in ('tour', '15'):
+            pg.evaluate(f"() => {{ const T = window.__SL_TEST; T.state.scope = '{scope}'; T.state.tier = '{tier}'; T.render() }}")
+            n = pg.locator('.dgrid .dcell').count()
+            fl = pg.evaluate("[...document.querySelectorAll('.dcell .flag')].map(e => e.textContent).filter(t => t.startsWith('Could not draw'))")
+            if n != len(all_ids) or fl: bad.append((scope, tier, n, fl))
+    check(f'All {len(all_ids)} catalogue items render in every scope and benchmark', len(all_ids) >= 40 and not bad, bad)
+    pg.evaluate("() => { const T = window.__SL_TEST; T.state.scope = 'all'; T.render() }")
+    pg.screenshot(path='/tmp/dash_all.png', full_page=True)
+
+    # A dashboard number matches the tab it comes from
+    v = pg.evaluate("""() => { const T = window.__SL_TEST; T.state.dash = [{id: 'sg.app', w: 'h'}, {id: 'm.gir', w: 'h'}]; T.render();
+        const tiles = [...document.querySelectorAll('.dtv')].map(e => e.textContent); T.state.sub = 'over'; T.render();
+        const row = [...document.querySelectorAll('.brow')].find(r => r.firstElementChild.textContent === 'Approach');
+        const ov = row.querySelector('.bv').firstChild.textContent; T.state.sub = 'dash'; T.render(); return {tiles, ov} }""")
+    check('SG approach tile equals the Overview bar', v['tiles'][0] == v['ov'], v)
+
+    # Remove all / reset; unknown ids ignored
+    pg.click('button[data-a=dedit]'); pg.click('button[data-a=dclear]')
+    check('Remove all leaves an empty, stored dashboard', st() == [])
+    pg.click('button[data-a=dedit]')
+    check('Empty dashboard explains how to add', 'Your dashboard is empty' in pg.inner_text('body'))
+    pg.click('button[data-a=dedit]'); pg.click('button[data-a=dreset]')
+    check('Reset returns to the default', st() is None and pg.locator('.drow').count() == 8)
+    pg.evaluate("() => { const T = window.__SL_TEST; T.state.dash = [{id: 'gone.widget', w: 'h'}, {id: 'm.gir', w: 'h'}]; T.state.dashEdit = false; T.render() }")
+    check('Unknown widget ids are skipped', pg.locator('.dgrid .dcell').count() == 1)
+    pg.evaluate("() => { const T = window.__SL_TEST; T.state.dash = []; T.state.rounds = []; T.render() }")
+    check('No rounds: no crash', 'Save at least one hole' in pg.inner_text('body'))
+    check('no uncaught errors', not errs, '; '.join(errs))
+    br.close()
+
+srv.terminate()
+print(f"\n{sum(results)}/{len(results)} passed"); sys.exit(0 if all(results) else 1)
