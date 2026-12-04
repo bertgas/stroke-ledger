@@ -142,7 +142,7 @@ table.dense th,table.dense td{padding:2px 3px;font-size:11.5px;line-height:1.25}
 .dcell.df{grid-column:1/-1}.dcell h3:first-child{margin-top:4px}.dstat{padding:10px}
 /* Number tiles: one fixed size everywhere (title 1 line, detail up to 2 lines), always one grid cell; the grid backfills gaps
    with later tiles (dense), so a full-width section never leaves a hole next to it. */
-.dgrid{grid-auto-flow:row dense}
+.dgrid{grid-auto-flow:row dense;grid-auto-rows:4px;row-gap:0;align-items:start}.dgrid .dcell{margin-bottom:8px}
 .dcell.dstat,.dcell.dstat.df{grid-column:auto;height:112px;overflow:hidden;display:flex;flex-direction:column}
 .dstat .dlab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dstat .dsub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
@@ -294,7 +294,7 @@ nav button{min-height:50px}
   .wcell>h3:first-child,.wcell>:first-child>h3:first-child{margin-top:6px}
   /* Dashboard: dense grid; half = one tile, full = half the row, very wide sections = whole row */
   .dgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-flow:row dense;grid-auto-rows:4px;gap:0 10px;align-items:start}
-  .dgrid .dcell{margin-bottom:10px}
+  .dgrid .dcell{margin-bottom:8px}
   .dcell.df{grid-column:span 3}.dcell.dwide{grid-column:1/-1}.dcell.dstat,.dcell.dstat.df{grid-column:auto}
   /* Tables: room to breathe; first column no longer cut off */
   .cardg th:first-child,.cardg td:first-child{max-width:none}
@@ -2509,10 +2509,16 @@ function act(a,v){
 /* ---------- Render ---------- */
 // Dashboard on wide screens: pack cells like masonry. The grid has 4px rows; each cell spans enough rows for its own height,
 // so short stat tiles tuck under each other next to tall sections instead of stretching to their height. No effect on phones.
+// Dashboard layout module: a number tile is 112px tall plus an 8px gap = 120px. Every section is grown to a whole number of
+// modules (k x 120 - 8), so a stack of k tiles beside it starts at its top edge and ends exactly at its bottom edge. The grid
+// has 4px rows (one module = 30 rows) and packs densely, on phones and desktop alike.
+const DMOD=120,DGAP=8;
 function packDash(){
   const g=document.querySelector('.dgrid');if(!g)return;
-  const wide=window.matchMedia('(min-width:1100px)').matches;
-  g.querySelectorAll('.dcell').forEach(c=>{c.style.gridRowEnd='';if(wide)c.style.gridRowEnd='span '+Math.ceil((c.getBoundingClientRect().height+10)/4)});
+  const cs=[...g.querySelectorAll('.dcell')];
+  cs.forEach(c=>{c.style.gridRowEnd='';c.style.minHeight=''});
+  const hs=cs.map(c=>c.getBoundingClientRect().height); // measure all first: one layout pass
+  cs.forEach((c,i)=>{const k=Math.max(1,Math.ceil((hs[i]+DGAP)/DMOD));if(!c.classList.contains('dstat'))c.style.minHeight=(k*DMOD-DGAP)+'px';c.style.gridRowEnd='span '+(k*DMOD/4)});
 }
 window.addEventListener('resize',()=>{clearTimeout(packDash.t);packDash.t=setTimeout(packDash,120)});
 function render(){
