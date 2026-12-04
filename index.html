@@ -98,6 +98,7 @@ textarea{min-height:110px;font-size:12px;font-family:ui-monospace,Menlo,monospac
 .head .score{font:700 44px/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
 .head .score small{font-size:20px;color:var(--muted);font-weight:500;margin-left:6px}
 .head .gap{text-align:right}
+details.tots{font-size:12.5px;color:var(--muted);margin-top:2px}details.tots summary{cursor:pointer;min-height:24px}
 .head .gap b{display:block;font:700 30px/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
 .good{color:var(--green)}.bad{color:var(--red)}.neu{color:var(--muted)}
 
@@ -2062,7 +2063,10 @@ function viewSummary(){
   const B=bench(tier),T=bench('tour');
   const single=rs.length===1?rs[0]:null;
   const P=personalStats(rs,tier),hasP=!!P;
-  s+=`<div class="head"><div><div class="sub">${single?esc(single.course)+' · '+single.date:rs.length+' rounds'}</div><div class="score">${c.sc}<small>${relStr(c.rel)}${c.n<18&&single?' thru '+c.n:''}</small></div></div>
+  // Several rounds: lead with the average (per round when every round is a complete 18; otherwise per 18 holes played, so
+  // 9-hole and unfinished rounds don't drag it down). Totals stay one tap away.
+  const all18=rs.every(r=>r.nHoles===18&&doneCount(r)===18),aSc=c.sc*18/c.n,aRel=c.rel*18/c.n,rel1=v=>Math.abs(v)<0.05?'E':(v>0?'+':'−')+Math.abs(v).toFixed(1);
+  s+=`<div class="head"><div><div class="sub">${single?esc(single.course)+' · '+single.date:rs.length+' rounds · average '+(all18?'per round':'per 18 holes')}</div><div class="score">${single?c.sc:aSc.toFixed(1)}<small>${single?relStr(c.rel):rel1(aRel)}${c.n<18&&single?' thru '+c.n:''}</small></div>${single?'':`<details class="tots"><summary>Totals</summary>${c.sc} strokes, ${relStr(c.rel)} to par, over ${c.n} holes in ${rs.length} rounds</details>`}</div>
   <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18 ${cite('broadie2012')}</div><b class="${cls(c.sg.tot)}">${sg(c.sg.tot,1)}</b></div></div>
   <div class="sub">${c.n} holes${rs.length>1?' across '+rs.length+' rounds':''}${hasP?'. Pers = your rounds before this one.':''}. Green + = gained vs benchmark, red − = strokes lost.</div>`;
   const x={c,rs,tier,B,T,single,P,hasP,togBtn};
