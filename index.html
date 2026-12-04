@@ -1772,6 +1772,8 @@ function finish(r){
 const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,clubNames:state.clubNames||{}});
 function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
+  // Where the person is: screen, round and hole. When any of these changes (Start round, Save hole, Finish, ...), start at the top.
+  const where=()=>{const q=activeRound();return state.view+'|'+(state.sub||'')+'|'+(q?q.id+':'+q.cur:'')},w0=where();
   switch(a){
     case 'acct':acct(v);return;
     case 'sub':state.sub=v;window.scrollTo(0,0);break;
@@ -1900,7 +1902,7 @@ function act(a,v){
       }catch(e){state.io='Import failed: paste the exported text exactly.'}
       break}
   }
-  save();render();
+  const moved=where()!==w0;save();render();if(moved)window.scrollTo(0,0);
 }
 
 /* ---------- Render ---------- */
