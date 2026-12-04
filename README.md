@@ -30,5 +30,5 @@ How it works:
 - **Delete account** (History → Account & cloud sync) asks for the password again, deletes every document under `users/{uid}/`, then the Firebase Auth user. It optionally erases the device copy too. If the connection drops partway, it signs out so local rounds don't re-upload, and the person can sign in and finish.
 
 ## Privacy, terms and licensing
-- [privacy.html](privacy.html) and [terms.html](terms.html) are linked from the sign-in panel and Reference → Sources & legal. Replace `[CONTACT EMAIL]` in both before going live, and update them if the data collected or the services used change.
+- [privacy.html](privacy.html) and [terms.html](terms.html) are linked from the sign-in panel and Reference → Sources & legal. Update them if the data collected or the services used change.
 - Sources and licenses: [NOTICE.md](NOTICE.md) and the in-app **Reference → Sources** tab.
