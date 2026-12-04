@@ -29,4 +29,4 @@ How it works:
 - Signing out keeps the rounds on the device. Signing in to a different account on the same device asks before replacing them.
 
 ## Sources and licensing
-See [NOTICE.md](NOTICE.md) and the in-app **Sources** tab.
+See [NOTICE.md](NOTICE.md) and the in-app **Reference → Sources** tab.

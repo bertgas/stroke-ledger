@@ -136,6 +136,11 @@ table.dense th,table.dense td{padding:2px 3px;font-size:11.5px;line-height:1.25}
 .dense tr.grp td{padding-top:8px;font-size:11px}
 .dim{opacity:.5}
 .pblk{border:1px solid var(--line);border-radius:10px;padding:4px 8px 8px;margin:8px 0;background:var(--surface)}.pk{font-size:11px;color:var(--muted);margin:7px 0 3px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}.seg.mis button.on{background:var(--amber);border-color:var(--amber)}
+.seg.sub5 button{flex:1 1 18%;min-height:40px;font-size:12.5px}
+.sectog button[data-v=shot].on{background:var(--blue);border-color:var(--blue);color:#fff}
+.calc{border:2px solid var(--blue);border-radius:14px;padding:10px 12px 4px;margin-top:4px}
+.calc .seg button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.calcbar{display:flex;align-items:center;gap:8px;background:var(--blue);color:#fff;border-radius:9px;padding:7px 10px;font-size:13px;font-weight:600;margin-bottom:8px}
 .seg.g3{display:grid;grid-template-columns:repeat(3,1fr)}.seg.g3 button{min-height:42px;font-size:13.5px}
 .qg select,.qg input{min-height:34px;width:100%;font-size:14px;padding:2px 4px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
 .src{display:inline-block;min-width:16px;text-align:center;font-size:10px;font-weight:700;border-radius:4px;padding:1px 3px;margin-left:5px;vertical-align:middle;line-height:1.3}
@@ -197,11 +202,9 @@ body{overflow-x:hidden}
 <div id="sync" role="status" aria-live="polite"></div>
 <nav>
   <button data-a="nav" data-v="play">Play</button>
-  <button data-a="nav" data-v="summary">Summary</button>
-  <button data-a="nav" data-v="shot">Shot SG</button>
-  <button data-a="nav" data-v="bench">Bench</button>
+  <button data-a="nav" data-v="summary">Analysis</button>
   <button data-a="nav" data-v="hist">History</button>
-  <button data-a="nav" data-v="about">Sources</button>
+  <button data-a="nav" data-v="bench">Reference</button>
 </nav>
 <script src="firebase-config.js"></script>
 <script>
@@ -475,7 +478,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['shot','woOpen','acctMsg','acctBusy','srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -779,7 +782,7 @@ function calc(rs,tier){
     // Explorer shot log: every logged shot is recorded, one per category per hole (every putt for putting).
     // A shot missing the data strokes gained needs keeps sg:null and still counts; one with no distance gets d:'?' (counted under Any).
     for(let k=0;k<h.putts;k++){const d=pd[k],v=!d?null:k===h.putts-1?B['ep'+d]-1:pd[k+1]?B['ep'+d]-1-B['ep'+pd[k+1]]:null;sh.push({c:'putt',d:d||'?',l:'G',sg:v,p:h.par})}
-    {// Approach = the shot at the green. Par 3/4 without penalty: the same split as the Summary. Par 5 without penalty: shot-level,
+    {// Approach = the shot at the green. Par 3/4 without penalty: the same split as Analysis → Overview. Par 5 without penalty: shot-level,
      // expected strokes from the approach point minus 1 minus expected strokes from where it finished (green, or a logged around-the-green spot).
      let asg=null;
      if(isSplit)asg=app;
@@ -1285,6 +1288,7 @@ const driveCard=c=>(c.dd.n||Object.keys(c.cl).length)?`<div class="panel"><div c
 /* ---------- Work on: every logged shot sliced every way, ranked by strokes recoverable ----------
    Slices partition each category by one dimension at a time. Rank = strokes lost per 18 after shrinking toward the benchmark
    by WK phantom zero-SG shots (sum x n/(n+WK)), so a 2-shot fluke can't top the list. This ranking method is the app's own. */
+const SUBS=[['work','Work on'],['over','Overview'],['break','Breakdown'],['expl','Explorer'],['holes','Holes']];
 const WK=5;
 const WD={ott:[['d','Hole length',()=>QD.ott],['dv','Drive distance',()=>QB],['l','Tee result',()=>[['F','Fairway'],['L','Missed left'],['R','Missed right']]],['tc','Tee club',null],['p','Par',()=>[[4,'Par 4'],[5,'Par 5']]]],
   app:[['d','Distance',()=>QD.app],['l','Lie',()=>LK.map((k,i)=>[k,LS[i]])],['p','Par',()=>[[3,'Par 3'],[4,'Par 4'],[5,'Par 5']]]],
@@ -1454,7 +1458,7 @@ function queryPanel(tier,single){
   DD.forEach(([k,l])=>{s+=row(l,m.filter(x=>kf(x)===k),q.d===k)});
   if(noD)s+=row(q.c==='ott'&&q.b==='drive'?'No drive length':q.c==='ott'?'No hole length':'No distance',m.filter(x=>kf(x)==='?'),false);
   const N={ott:'Driving strokes gained = Tour expected strokes from the tee at the hole\'s length (Broadie Table B.1), minus 1, minus expected strokes from where the drive finished. Needs tee yardage on file and yards left; no penalty. Par 4s without tee yardage fall back to the par 4 average. Drive length = your slider entry, else tee yardage minus yards left.',
-    app:'Approach = the shot at the green, every hole. Par 3/4 use the same split as the Summary; where around-the-green data is missing it also includes the short game. Par 5 is shot-level: expected strokes from the approach point, minus 1, minus expected strokes from where it finished (this app\'s own method). Holes with a penalty are counted but get no strokes gained, since the penalty can\'t be placed.',
+    app:'Approach = the shot at the green, every hole. Par 3/4 use the same split as Analysis → Overview; where around-the-green data is missing it also includes the short game. Par 5 is shot-level: expected strokes from the approach point, minus 1, minus expected strokes from where it finished (this app\'s own method). Holes with a penalty are counted but get no strokes gained, since the penalty can\'t be placed.',
     arg:'Around the green = the chip or pitch on every missed green. Strokes gained = expected strokes from that distance and lie, minus shots before the first putt, minus expected putts from the first-putt distance. Up-and-down = holed in 2 or fewer from off the green.',
     putt:'Putting = every putt. A putt without a distance is counted under Any but gets no strokes gained.'};
   const unv=q.c==='putt'?'Tour putting is derived from Broadie\'s published table'+cite('broadie2014')+'; handicap tiers are estimates informed by'+cite('sherman','shotscope'):q.c==='arg'?'Tour around-the-green is derived from Broadie Table A-23'+cite('broadie2014')+'; handicap tiers are scaled estimates':'Tour driving and approach expected strokes come from Broadie Table B.1'+cite('broadie2012')+'; handicap tiers are offsets estimated by this app (GIR shaped by'+cite('arccos50','arccosgir')+')';
@@ -1466,10 +1470,11 @@ function queryPanel(tier,single){
 }
 function viewSummary(){
   const rs=scopeRounds(),tier=state.tier;
-  let s=chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope');
+  const sub=state.sub||'work';
+  let s='<h1 style="font-size:26px;margin:4px 0 8px">Analysis</h1>'+seg(SUBS,sub,'sub','tight sub5')+'<div style="height:8px"></div>'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope');
   s+='<div class="sub" style="margin:-2px 0 4px">Compare against</div>'+chips(TIERS.map(t=>[t,TS[t]]),tier,'tier');
   const togBtn=`<button class="tog" data-a="cnt" aria-expanded="${!!state.showCnt}">${state.showCnt?'Hide counts ▾':'Show counts ▸'}</button>`;
-  s+=`<div style="margin:0 0 6px">${togBtn}</div>`;
+  if(sub==='break')s+=`<div style="margin:0 0 6px">${togBtn}</div>`;
   const c=rs.length?calc(rs,tier):null;
   if(!c)return s+'<div class="empty">Save at least one hole to see your comparison.</div>';
   const B=bench(tier),T=bench('tour');
@@ -1478,6 +1483,7 @@ function viewSummary(){
   s+=`<div class="head"><div><div class="sub">${single?esc(single.course)+' · '+single.date:rs.length+' rounds'}</div><div class="score">${c.sc}<small>${relStr(c.rel)}${c.n<18&&single?' thru '+c.n:''}</small></div></div>
   <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18 ${cite('broadie2012')}</div><b class="${cls(c.sg.tot)}">${sg(c.sg.tot,1)}</b></div></div>
   <div class="sub">${c.n} holes${rs.length>1?' across '+rs.length+' rounds':''}${hasP?'. Pers = your rounds before this one.':''}. Green + = gained vs benchmark, red − = strokes lost.</div>`;
+  if(sub==='over'){
   if(state.scope==='round')s+=whsCard(single);
   s+=driveCard(c)+lvPanel(rs);
   const items=[['Off the tee',c.sg.ott],['Approach',c.sg.app],['Around the green',c.sg.arg],['Putting',c.sg.putt],['Penalties',c.sg.pen]];
@@ -1489,7 +1495,11 @@ function viewSummary(){
     return `<div class="brow"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos" style="left:50%;width:${w}%"></div>`:`<div class="bar neg" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${cls(v)}">${sg(v,1)}</div></div>`}).join('');
   const worst=items.filter(x=>!x[0].startsWith('Course vs')).sort((a,b)=>a[1]-b[1])[0];
   s+=`<div class="note">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`} The off-tee and approach split covers ${c.split} of ${c.n} holes (par 3 and 4, no penalties, approach distance logged). Driving is measured against each hole's length (Broadie Table B.1)${cite('broadie2012')} on ${c.ottL} par 4s and ${c.ott5} par 5s with tee yardage and yards left on file; ${c.apX} approaches use exact yardage rather than the distance bucket.${Math.abs(c.sg.crs)>0.05?` Course vs hole length = how much harder (−) or easier (+) your rating- and slope-adjusted par averages were than the length-based baseline; it is kept out of every skill row and still counts in the total.`:''} Around-the-green data covers ${c.argN} of ${c.miss} missed greens; missed greens without it stay in the unsplit row. Putting uses the first-putt distance on ${c.sgn} of ${c.n} holes.${Math.abs(c.adj18)>=0.05?` Baselines include a course-difficulty adjustment of ${sg(c.adj18,1)} expected strokes per 18 from rating and slope.`:''}</div>`;
-  s+=workPanel(c,tier)+focusPanel(tier)+t5Panel(c)+queryPanel(tier,single)+holePanel(c,single,tier);
+  }
+  if(sub==='work')s+=workPanel(c,tier)+focusPanel(tier)+t5Panel(c);
+  if(sub==='expl')s+=queryPanel(tier,single)+trend(tier);
+  if(sub==='holes')s+=single?holePanel(c,single,tier):'<div class="empty">Holes shows one round at a time: pick <b>This round</b> above, or open a round from History.</div>';
+  if(sub==='break'){
   s+=distTable(c,tier,'Putting by distance',PK.map((x,i)=>{const b=c.pb[x],pb=P&&P.pb[x];return{l:PL[i],n:b.n,k:b.made,you:b.n?b.made/b.n*100:null,pers:pb&&pb.n?pb.made/pb.n*100:null,base:B['mk'+x],tour:T['mk'+x],sg:b.sg}}),'Putts','Make',hasP);
   s+='<div class="sub">Every putt counts at its own distance; the last is holed, earlier ones missed. SG needs the next putt distance too. Rows under 5 are dimmed. Baseline: '+SRC_L[srcOf(tier,'mkc')].toLowerCase()+'.</div>';
   s+=distTable(c,tier,'Approach by distance',AK.map((x,i)=>{const a=c.ab[x],pa=P&&P.ab[x];return{l:AL[i],n:a.n,k:a.gir,you:a.n?a.gir/a.n*100:null,pers:pa&&pa.n?pa.gir/pa.n*100:null,base:a.n?a.exp/a.n:B['ap'+x],tour:a.n?a.expT/a.n:T['ap'+x],sg:a.sg}}),'Holes','GIR',hasP);
@@ -1519,8 +1529,8 @@ function viewSummary(){
   s+='</tbody></table><div class="sub">Edge: green + means better than the benchmark, red − means worse, whether the metric is higher-is-better or lower-is-better. On % rows it is the gap in percentage points (You − benchmark), not a relative change.</div>';
   s+='<h3>Miss pattern</h3><div class="sub">Fairways (par 4 and 5)</div>'+stack([['Hit',c.fw.H,'var(--green)'],['Left',c.fw.L,'var(--amber)'],['Right',c.fw.R,'var(--blue)']]);
   s+='<div class="sub">Greens</div>'+stack([['Hit',c.gm.Y,'var(--green)'],['Left',c.gm.L,'var(--amber)'],['Right',c.gm.R,'var(--blue)'],['Short',c.gm.S,'var(--red)'],['Long',c.gm.O,'var(--muted)'],['Short-L',c.gm.SL,'var(--violet)'],['Short-R',c.gm.SR,'var(--violet)'],['Long-L',c.gm.OL,'var(--line)'],['Long-R',c.gm.OR,'var(--line)']]);s+=missTables(c);
-  s+=trend(tier);
-  s+='<div class="note">Bucket-based strokes gained is an approximation: distances are ranges and green speed is not captured. Baselines are estimates; edit them in Benchmarks.</div>';
+  }
+  if(sub==='break')s+='<div class="note">Bucket-based strokes gained is an approximation: distances are ranges and green speed is not captured. Baselines are estimates; edit them in Reference → Benchmarks.</div>';
   return s;
 }
 const CMP_TIERS=['tour','0','10','20'];
@@ -1541,7 +1551,7 @@ function compareTable(){
   return s;
 }
 function citations(){
-  return `<h3>Sources</h3><div class="sub">Benchmarks draw on: strokes-gained method ${cite('broadie2012','broadie2008')}; Tour putting and around-the-green tables ${cite('broadie2014')}; Tour putts and 3-putts ${cite('pgatour','gmputts')}; scratch putting ${cite('sherman')}; approach GIR by handicap ${cite('arccos50','arccosgir')}; putting by handicap ${cite('shotscope')}. Values marked E are this app's own unverified estimates. Full list, links and legal notices on the <button class="cite" style="font-size:12px;vertical-align:baseline" data-a="nav" data-v="about">Sources tab</button>.</div>`;
+  return `<h3>Sources</h3><div class="sub">Benchmarks draw on: strokes-gained method ${cite('broadie2012','broadie2008')}; Tour putting and around-the-green tables ${cite('broadie2014')}; Tour putts and 3-putts ${cite('pgatour','gmputts')}; scratch putting ${cite('sherman')}; approach GIR by handicap ${cite('arccos50','arccosgir')}; putting by handicap ${cite('shotscope')}. Values marked E are this app's own unverified estimates. Full list, links and legal notices on the <button class="cite" style="font-size:12px;vertical-align:baseline" data-a="nav" data-v="about">Reference → Sources</button>.</div>`;
 }
 function viewBench(){
   const t=state.benchTier,B=bench(t),T=bench('tour'),ov=state.bench[t]||{},isT=t==='tour';
@@ -1594,7 +1604,7 @@ function whsPanel(){
 }
 function viewHist(){
   const list=state.rounds.filter(r=>doneCount(r)>0).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
-  let s='<h1 style="font-size:26px;margin:4px 0 4px">History</h1><div class="sub">SG is per 18 vs '+TL[state.tier]+' (change it in Summary).</div>';
+  let s='<h1 style="font-size:26px;margin:4px 0 4px">History</h1><div class="sub">SG is per 18 vs '+TL[state.tier]+' (change it in Analysis).</div>';
   if(!list.length)s+='<div class="empty">No rounds yet.</div>';
   list.forEach(r=>{
     const c=calc([r],state.tier),armed=state.delArm===r.id;
@@ -1657,7 +1667,7 @@ function ssOut(){
 }
 function viewShot(){
   const q=state.shot||(state.shot={sl:'T',sd:'',el:'F',ed:'',pen:0});
-  let s='<h1 style="font-size:26px;margin:4px 0 4px">Single-shot strokes gained</h1><div class="sub">Where the shot started, where it finished, and what that shot was worth against the PGA TOUR average.</div><div class="panel" style="margin-top:10px">';
+  let s='<div class="calcbar">🧮 Calculator only · separate from your round · nothing here is saved</div><h1 style="font-size:26px;margin:4px 0 4px">Single-shot strokes gained</h1><div class="sub">Where the shot started, where it finished, and what that shot was worth against the PGA TOUR average.</div><div class="panel calc" style="margin-top:10px">';
   s+=`<div class="field"><label>Start lie</label>${seg(SSL,q.sl,'ssl','tight')}</div>`;
   s+=`<div class="field"><label for="f-ssd">Start distance to hole <em>${ssUnit(q.sl)}</em></label><input id="f-ssd" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.sd)}" placeholder="${q.sl==='G'?'feet':'yards'}"></div>`;
   s+=`<div class="field"><label>Finished</label>${seg(SSL.concat([['H','Holed']]),q.el,'sel','tight')}</div>`;
@@ -1713,7 +1723,7 @@ function saveHole(r){
   if(r.cur<r.nHoles-1)r.cur++;
 }
 function finish(r){
-  if(!doneCount(r)){state.rounds=state.rounds.filter(x=>x.id!==r.id)}else{r.finished=true;state.viewId=r.id;state.scope='round';state.view='summary'}
+  if(!doneCount(r)){state.rounds=state.rounds.filter(x=>x.id!==r.id)}else{r.finished=true;state.viewId=r.id;state.scope='round';state.view='summary';state.sub='over'}
   state.activeId=null;
 }
 const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,clubNames:state.clubNames||{}});
@@ -1721,6 +1731,7 @@ function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
   switch(a){
     case 'acct':acct(v);return;
+    case 'sub':state.sub=v;window.scrollTo(0,0);break;
     case 'ssl':state.shot.sl=v;break;
     case 'sel':state.shot.el=v;break;
     case 'spen':state.shot.pen=+v;break;
@@ -1817,7 +1828,7 @@ function act(a,v){
     case 'cnt':state.showCnt=!state.showCnt;break;
     case 'btier':state.benchTier=v;break;
     case 'resetb':delete state.bench[v];break;
-    case 'view':state.viewId=v;state.scope='round';state.view='summary';window.scrollTo(0,0);break;
+    case 'view':state.viewId=v;state.scope='round';state.view='summary';state.sub='over';window.scrollTo(0,0);break;
     case 'reopen':{const x=state.rounds.find(q=>q.id===v);if(x){x.finished=false;state.activeId=x.id;const i=x.holes.findIndex(q=>!q.done);x.cur=i<0?x.nHoles-1:i;state.view='play';window.scrollTo(0,0)}break}
     case 'del':if(state.delArm===v){state.rounds=state.rounds.filter(x=>x.id!==v);(state.deleted=state.deleted||[]).push(v);(state.delAt=state.delAt||{})[v]=Date.now();if(state.activeId===v)state.activeId=null;if(state.viewId===v)state.viewId=null;state.delArm=null}else state.delArm=v;break;
     case 'export':state.io=exportText();
@@ -1854,9 +1865,11 @@ function render(){
   const app=document.getElementById('app');if(!app)return;
   const hgt=app.offsetHeight;app.style.minHeight=hgt+'px';
   const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='hist'?viewHist():viewPlay();
-  app.innerHTML=(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
+  const sec=state.view==='play'||state.view==='shot'?seg([['play','Round entry'],['shot','Shot SG calculator']],state.view,'nav','sm sectog')+'<div style="height:10px"></div>'
+    :state.view==='bench'||state.view==='about'?seg([['bench','Benchmarks'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
+  app.innerHTML=sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
   app.style.minHeight='';
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.view));
+  const nv={shot:'play',quick:'play',about:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
 document.addEventListener('change',e=>{

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Stroke Ledger is independent and is not affiliated with, sponsored by, or endorsed by any organization or person named below. Names are used only to identify the source of a fact, method or dataset. The in-app **Sources** tab carries the same list with links.
+Stroke Ledger is independent and is not affiliated with, sponsored by, or endorsed by any organization or person named below. Names are used only to identify the source of a fact, method or dataset. The in-app **Reference → Sources** tab carries the same list with links.
 
 ## Methods and published data
 1. Mark Broadie (2012). "Assessing Golfer Performance on the PGA TOUR." *Interfaces* 42(2): 146–165. https://doi.org/10.1287/inte.1120.0626 (strokes-gained method)
@@ -16,7 +16,7 @@ Stroke Ledger is independent and is not affiliated with, sponsored by, or endors
 11. USGA, Rules of Handicapping Rule 1.2 (trademarks; authorization).
 12. DECADE Golf (Scott Fawcett), "Five Stats Every Golfer Should Be Tracking" (vendor material). Shown in the app as "Big 5 scoring mistakes".
 
-Values marked **E** in Benchmarks, and the methods listed under "This app's own methods" in the Sources tab, are this app's own estimates.
+Values marked **E** in Reference → Benchmarks, and the methods listed under "This app's own methods" in Reference → Sources, are this app's own estimates.
 
 ## Data licenses
 - Course data: **OpenGolf (OpenGolfAPI)**, https://courses.opengolfapi.org, built on **© OpenStreetMap contributors** (https://www.openstreetmap.org/copyright). Available under the **Open Database License (ODbL) v1.0**: https://opendatacommons.org/licenses/odbl/1-0/
