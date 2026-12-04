@@ -179,6 +179,10 @@ summary{cursor:pointer}
 .bagrow{padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:6px}.tog.use{min-height:36px;padding:0 12px}.tog.use.on{background:var(--green);color:#fff;border-color:var(--green)}
 select.clubsel{width:100%;min-height:46px;font-size:16px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 tr.grp2 td{border-top:1px solid var(--line)}
+.gmx{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:340px;margin:4px 0 6px}
+.gmc{border:1px solid var(--line);border-radius:8px;min-height:62px;padding:5px 6px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1.15}
+.gmc span{font-size:11px;color:var(--muted)}.gmc b{font:700 18px/1.1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}.gmc i{font-style:normal;font-size:11px;color:var(--muted)}
+.gmc.hit{border-color:var(--green)}
 .cn{margin-left:4px;font-size:10.5px;color:var(--muted);font-weight:400}
 .sebrow{grid-template-columns:112px 1fr 70px}
 .tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tiles3 .panel{min-width:0}
@@ -277,7 +281,7 @@ nav button{min-height:50px}
   .wg-break .w-miss .mblk{break-inside:avoid}
   .cmpgrid{columns:3 330px;column-gap:20px}.cmpg{break-inside:avoid;margin-bottom:10px}
   .cmph{font-weight:700;font-size:13px;margin:2px 0 1px}
-  .cmpg table.dense th,.cmpg table.dense td{padding:2px 4px}.cmpg table.dense td:first-child{white-space:normal}
+  .cmpg table.dense th,.cmpg table.dense td{padding:2px 4px}.cmpg tr.cntr td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0}.cmpg table.dense td:first-child{white-space:normal}
   .wcell>h3:first-child,.wcell>:first-child>h3:first-child{margin-top:6px}
   /* Dashboard: dense grid; half = one tile, full = half the row, very wide sections = whole row */
   .dgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-flow:row dense;grid-auto-rows:4px;gap:0 10px;align-items:start}
@@ -1498,6 +1502,17 @@ function viewPlay(){
   else if(!okArg)s+=`<div class="hint">Missed green: add ${need.join(', ')} to capture short-game strokes gained.</div><div class="acts" style="justify-content:center"><button data-a="argskip">Save without short-game detail</button></div>`;
   return s;
 }
+// Approach result as a 3x3 grid laid out like the green from the fairway: long misses on top, short at the bottom, hit in
+// the middle. Each cell: count and share of approaches; shading scales with that share (green for hits, red for misses).
+function greenMatrix(g){
+  const K=[['OL','Long-left'],['O','Long'],['OR','Long-right'],['L','Left'],['Y','Hit'],['R','Right'],['SL','Short-left'],['S','Short'],['SR','Short-right']];
+  const t=K.reduce((a,[k])=>a+(g[k]||0),0);if(!t)return '<div class="sub">No data yet.</div>';
+  const mx=Math.max(...K.filter(([k])=>k!=='Y').map(([k])=>g[k]||0),1);
+  return '<div class="gmx" role="table" aria-label="Approach results: misses around the green">'+K.map(([k,l])=>{const n=g[k]||0,p=n/t*100,hit=k==='Y';
+    const a=n?(hit?12+p*0.38:10+n/mx*38):0; // capped near 50% so the text keeps contrast in light and dark mode
+    return `<div class="gmc${hit?' hit':''}" role="cell" style="background:${n?`color-mix(in srgb, var(--${hit?'green':'red'}) ${a.toFixed(0)}%, var(--surface))`:'var(--surface)'}"><span>${l}</span><b>${Math.round(p)}%</b><i>${n}</i></div>`}).join('')+
+    `</div><div class="sub">${t} approaches · long misses on top, short at the bottom, as seen from the fairway. Shading = share of approaches (hits in green; misses in red, darkest = most common miss).</div>`;
+}
 function stack(parts){
   const t=parts.reduce((a,p)=>a+p[1],0);if(!t)return '<div class="sub">No data yet.</div>';
   return '<div class="stack">'+parts.map(p=>p[1]?`<span style="flex:${p[1]};background:${p[2]}">${Math.round(p[1]/t*100)}%</span>`:'').join('')+'</div><div class="legend">'+parts.map(p=>`<span><i style="background:${p[2]}"></i>${p[0]} ${p[1]}</span>`).join('')+'</div>';
@@ -1971,9 +1986,11 @@ const WR={
     const v=c.m[m.id],b=B[m.id],pv=P&&P.m[m.id],f=x=>x==null?'–':x.toFixed(m.dec)+m.u;
     let dl='–',cl='neu';
     if(v!=null){const e=m.d==='hi'?v-b:b-v,r=+e.toFixed(m.dec);dl=sg(e,m.dec)+m.u;if(r!==0)cl=e>0?'good':'bad'}
-    const cn=state.showCnt&&c.cnt[m.id]&&c.cnt[m.id][1]?c.cnt[m.id]:null;
+    // With counts on, every metric gets exactly one count line (an empty-state line when there is nothing to count yet),
+    // so the grouped tables on wide screens keep matching row heights.
+    const cn=state.showCnt?(c.cnt[m.id]||[0,0]):null;
     let t=`<tr${cn?' class="hc"':''}><td>${m.l}</td><td><b>${f(v)}</b></td>${hasP?`<td>${f(pv)}</td>`:''}<td>${f(b)}</td><td class="${cl}">${dl}</td>${isT?'':`<td>${f(T[m.id])}</td>`}</tr>`;
-    if(cn){const L=CNTL[m.id];t+=`<tr class="cntr"><td colspan="${ncol}">${cn[0]} ${L[0]} ${L[1]} ${cn[1]} ${L[2]}</td></tr>`}
+    if(cn){const L=CNTL[m.id]||['','of','logged'];t+=`<tr class="cntr"><td colspan="${ncol}">${cn[1]?`${cn[0]} ${L[0]} ${L[1]} ${cn[1]} ${L[2]}`:`no ${L[2]} yet`}</td></tr>`}
     return t};
   const groups=[];MET.forEach(m=>{let g=groups.find(x=>x[0]===m.g);if(!g)groups.push(g=[m.g,[]]);g[1].push(m)});
   s+='<h3 style="display:flex;justify-content:space-between;align-items:center">Comparison '+togBtn+'</h3>';
@@ -1985,7 +2002,7 @@ const WR={
   miss:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   // .mblk = plain blocks on phones; on wide screens each stays whole when Miss pattern flows into columns.
   s+='<div class="mblk"><h3>Miss pattern</h3><div class="sub">Fairways (par 4 and 5)</div>'+stack([['Hit',c.fw.H,'var(--green)'],['Left',c.fw.L,'var(--amber)'],['Right',c.fw.R,'var(--blue)']].concat(c.fw.G?[['Drove green',c.fw.G,'var(--violet)']]:[]))+(c.fw.G?'<div class="sub">Driven greens are left out of fairways hit % (this app\'s own convention).</div>':'')+'</div>';
-  s+='<div class="mblk"><div class="sub">Greens</div>'+stack([['Hit',c.gm.Y,'var(--green)'],['Left',c.gm.L,'var(--amber)'],['Right',c.gm.R,'var(--blue)'],['Short',c.gm.S,'var(--red)'],['Long',c.gm.O,'var(--muted)'],['Short-L',c.gm.SL,'var(--violet)'],['Short-R',c.gm.SR,'var(--violet)'],['Long-L',c.gm.OL,'var(--line)'],['Long-R',c.gm.OR,'var(--line)']])+'</div>';s+='<div class="mblk">'+missTables(c)+'</div>';
+  s+='<div class="mblk"><div class="sub">Greens</div>'+greenMatrix(c.gm)+'</div>';s+='<div class="mblk">'+missTables(c)+'</div>';
   return s},
   appclub:x=>acTable(x.c),
   clubsg:x=>clubSgTable(x.c),
