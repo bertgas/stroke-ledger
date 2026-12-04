@@ -272,6 +272,12 @@ nav button{min-height:50px}
   .wgrid{columns:2 520px;column-gap:22px}
   .wcell{break-inside:avoid;margin-bottom:6px;min-width:0}
   .wcell.wwide{column-span:all}
+  .wg-break{columns:3 330px;column-gap:20px}
+  .wg-break .w-miss{column-span:all;columns:3 330px;column-gap:20px}
+  .wg-break .w-miss .mblk{break-inside:avoid}
+  .cmpgrid{columns:3 330px;column-gap:20px}.cmpg{break-inside:avoid;margin-bottom:10px}
+  .cmph{font-weight:700;font-size:13px;margin:2px 0 1px}
+  .cmpg table.dense th,.cmpg table.dense td{padding:2px 4px}.cmpg table.dense td:first-child{white-space:normal}
   .wcell>h3:first-child,.wcell>:first-child>h3:first-child{margin-top:6px}
   /* Dashboard: dense grid; half = one tile, full = half the row, very wide sections = whole row */
   .dgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-flow:row dense;grid-auto-rows:4px;gap:0 10px;align-items:start}
@@ -1959,23 +1965,27 @@ const WR={
   s+='<div class="sub">Distance from hole after the chip or pitch on a missed green (0 for a chip-in). Tour values are informed by leaderboard proximity stats scaled toward a field average, not the field average itself — treat as directional.</div>';
   return s},
   compare:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
-  const isT=tier==='tour';
-  s+='<h3 style="display:flex;justify-content:space-between;align-items:center">Comparison '+togBtn+'</h3><table><thead><tr><th>Metric</th><th>You</th>'+(hasP?'<th>Pers</th>':'')+(isT?'<th>Tour</th>':`<th>${TS[tier]}</th>`)+'<th>Edge</th>'+(isT?'':'<th>Tour</th>')+'</tr></thead><tbody>';
-  let grp='';
-  MET.forEach(m=>{
-    if(m.g!==grp){grp=m.g;s+=`<tr class="grp"><td colspan="${(isT?4:5)+(hasP?1:0)}">${grp}</td></tr>`}
+  const isT=tier==='tour',ncol=(isT?4:5)+(hasP?1:0);
+  const hdr='<thead><tr><th>Metric</th><th>You</th>'+(hasP?'<th>Pers</th>':'')+(isT?'<th>Tour</th>':`<th>${TS[tier]}</th>`)+'<th>Edge</th>'+(isT?'':'<th>Tour</th>')+'</tr></thead>';
+  const rowOf=m=>{
     const v=c.m[m.id],b=B[m.id],pv=P&&P.m[m.id],f=x=>x==null?'–':x.toFixed(m.dec)+m.u;
     let dl='–',cl='neu';
     if(v!=null){const e=m.d==='hi'?v-b:b-v,r=+e.toFixed(m.dec);dl=sg(e,m.dec)+m.u;if(r!==0)cl=e>0?'good':'bad'}
     const cn=state.showCnt&&c.cnt[m.id]&&c.cnt[m.id][1]?c.cnt[m.id]:null;
-    s+=`<tr${cn?' class="hc"':''}><td>${m.l}</td><td><b>${f(v)}</b></td>${hasP?`<td>${f(pv)}</td>`:''}<td>${f(b)}</td><td class="${cl}">${dl}</td>${isT?'':`<td>${f(T[m.id])}</td>`}</tr>`;
-    if(cn){const L=CNTL[m.id];s+=`<tr class="cntr"><td colspan="${(isT?4:5)+(hasP?1:0)}">${cn[0]} ${L[0]} ${L[1]} ${cn[1]} ${L[2]}</td></tr>`}
-  });
-  s+='</tbody></table><div class="sub">Edge: green + means better than the benchmark, red − means worse, whether the metric is higher-is-better or lower-is-better. On % rows it is the gap in percentage points (You − benchmark), not a relative change.</div>';
+    let t=`<tr${cn?' class="hc"':''}><td>${m.l}</td><td><b>${f(v)}</b></td>${hasP?`<td>${f(pv)}</td>`:''}<td>${f(b)}</td><td class="${cl}">${dl}</td>${isT?'':`<td>${f(T[m.id])}</td>`}</tr>`;
+    if(cn){const L=CNTL[m.id];t+=`<tr class="cntr"><td colspan="${ncol}">${cn[0]} ${L[0]} ${L[1]} ${cn[1]} ${L[2]}</td></tr>`}
+    return t};
+  const groups=[];MET.forEach(m=>{let g=groups.find(x=>x[0]===m.g);if(!g)groups.push(g=[m.g,[]]);g[1].push(m)});
+  s+='<h3 style="display:flex;justify-content:space-between;align-items:center">Comparison '+togBtn+'</h3>';
+  // Phones: one table with group rows (unchanged). Wide screens: one compact table per group, flowing into columns.
+  s+='<div class="m-only"><table>'+hdr+'<tbody>'+groups.map(([g,ms])=>`<tr class="grp"><td colspan="${ncol}">${g}</td></tr>`+ms.map(rowOf).join('')).join('')+'</tbody></table></div>';
+  s+='<div class="d-only cmpgrid">'+groups.map(([g,ms])=>`<div class="cmpg"><div class="cmph">${g}</div><table class="dense">${hdr}<tbody>${ms.map(rowOf).join('')}</tbody></table></div>`).join('')+'</div>';
+  s+='<div class="sub">Edge: green + means better than the benchmark, red − means worse, whether the metric is higher-is-better or lower-is-better. On % rows it is the gap in percentage points (You − benchmark), not a relative change.</div>';
   return s},
   miss:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
-  s+='<h3>Miss pattern</h3><div class="sub">Fairways (par 4 and 5)</div>'+stack([['Hit',c.fw.H,'var(--green)'],['Left',c.fw.L,'var(--amber)'],['Right',c.fw.R,'var(--blue)']].concat(c.fw.G?[['Drove green',c.fw.G,'var(--violet)']]:[]))+(c.fw.G?'<div class="sub">Driven greens are left out of fairways hit % (this app\'s own convention).</div>':'');
-  s+='<div class="sub">Greens</div>'+stack([['Hit',c.gm.Y,'var(--green)'],['Left',c.gm.L,'var(--amber)'],['Right',c.gm.R,'var(--blue)'],['Short',c.gm.S,'var(--red)'],['Long',c.gm.O,'var(--muted)'],['Short-L',c.gm.SL,'var(--violet)'],['Short-R',c.gm.SR,'var(--violet)'],['Long-L',c.gm.OL,'var(--line)'],['Long-R',c.gm.OR,'var(--line)']]);s+=missTables(c);
+  // .mblk = plain blocks on phones; on wide screens each stays whole when Miss pattern flows into columns.
+  s+='<div class="mblk"><h3>Miss pattern</h3><div class="sub">Fairways (par 4 and 5)</div>'+stack([['Hit',c.fw.H,'var(--green)'],['Left',c.fw.L,'var(--amber)'],['Right',c.fw.R,'var(--blue)']].concat(c.fw.G?[['Drove green',c.fw.G,'var(--violet)']]:[]))+(c.fw.G?'<div class="sub">Driven greens are left out of fairways hit % (this app\'s own convention).</div>':'')+'</div>';
+  s+='<div class="mblk"><div class="sub">Greens</div>'+stack([['Hit',c.gm.Y,'var(--green)'],['Left',c.gm.L,'var(--amber)'],['Right',c.gm.R,'var(--blue)'],['Short',c.gm.S,'var(--red)'],['Long',c.gm.O,'var(--muted)'],['Short-L',c.gm.SL,'var(--violet)'],['Short-R',c.gm.SR,'var(--violet)'],['Long-L',c.gm.OL,'var(--line)'],['Long-R',c.gm.OR,'var(--line)']])+'</div>';s+='<div class="mblk">'+missTables(c)+'</div>';
   return s},
   appclub:x=>acTable(x.c),
   clubsg:x=>clubSgTable(x.c),
@@ -2072,7 +2082,7 @@ function viewSummary(){
   const x={c,rs,tier,B,T,single,P,hasP,togBtn};
   if(sub==='dash')s+=dashView(x);
   // Each section in its own cell: invisible on phones (plain blocks), flowed into columns on wide screens.
-  else s+='<div class="wgrid">'+TABW[sub].filter(id=>id!=='whs'||state.scope==='round').map(id=>{const h=WR[id](x);return h?`<div class="wcell${WIDE.has(id)?' wwide':''}">${h}</div>`:''}).join('')+'</div>';
+  else s+='<div class="wgrid wg-'+sub+'">'+TABW[sub].filter(id=>id!=='whs'||state.scope==='round').map(id=>{const h=WR[id](x);return h?`<div class="wcell w-${id}${WIDE.has(id)?' wwide':''}">${h}</div>`:''}).join('')+'</div>';
   if(sub==='break')s+='<div class="note">Bucket-based strokes gained is an approximation: distances are ranges and green speed is not captured. Baselines are estimates; edit them in Reference → Benchmarks.</div>';
   return s;
 }
