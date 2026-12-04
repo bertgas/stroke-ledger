@@ -555,7 +555,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-04.26';
+const BUILD='2026-12-04.27';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -729,7 +729,7 @@ function mergeRound(rr){
 }
 function mergeMeta(m){
   if(!m)return;
-  state.courses=Object.assign({},clone(m.courses||{}),state.courses||{});
+  state.courses=Object.assign({},clone(m.courses||{}),state.courses||{});repairHoles(state);
   const rb=clone(m.bench||{});Object.keys(rb).forEach(t=>{state.bench[t]=Object.assign({},rb[t],state.bench[t]||{})});
   if((state.whsIndex==null||state.whsIndex==='')&&m.whsIndex!=null)state.whsIndex=m.whsIndex;
   if(!(state.focus&&state.focus.length)&&Array.isArray(m.focus))state.focus=m.focus;
@@ -918,6 +918,17 @@ function accountPanel(){
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ckey=n=>String(n).trim().toLowerCase();
+const UNNAMED='Unnamed course';
+// Repair data left by the hole-count bug (Dec 2026): drop the learned "Unnamed course" card, and give any round still in
+// progress with an impossible hole count (not 9 or 18) its full 18 holes back. Finished rounds are left as they are.
+function repairHoles(st){
+  if(!st)return;
+  if(st.courses){const u=st.courses[ckey(UNNAMED)];if(u&&!u.tees&&!u.si)delete st.courses[ckey(UNNAMED)]}
+  (st.rounds||[]).forEach(r=>{if(r&&!r.finished&&Array.isArray(r.holes)&&r.nHoles!==9&&r.nHoles!==18){
+    while(r.holes.length<18)r.holes.push(newHole(4));r.nHoles=18;
+    if(Array.isArray(r.yds))while(r.yds.length<18)r.yds.push(null);if(Array.isArray(r.si))while(r.si.length<18)r.si.push(null);
+    if(r.cur<r.nHoles-1&&r.holes[r.cur]&&r.holes[r.cur].done){const i=r.holes.findIndex(h=>!h.done);if(i>=0)r.cur=i}}});
+}
 const sg=(v,dec)=>{const r=+v.toFixed(dec);return (r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(dec)};
 const cls=(v,t)=>v>(t===undefined?0.05:t)?'good':v<-(t===undefined?0.05:t)?'bad':'neu';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -2310,18 +2321,26 @@ function capSetup(){
   [['f-course','course'],['f-date','date'],['f-rating','rating'],['f-slope','slope'],['f-sc','sc'],['f-scq','scQ']].forEach(([id,k])=>{const v=g(id);if(v!==undefined)s[k]=v});
 }
 function startRound(){
-  capSetup();const s=state.setup,name=(s.course||'').trim()||'Unnamed course',c=state.courses[ckey(name)];
-  let nh=s.nh||18;if(c&&c.pars&&c.pars.length&&c.pars.length<nh)nh=c.pars.length;
+  capSetup();const s=state.setup,name=(s.course||'').trim()||'Unnamed course',c=name===UNNAMED?null:state.courses[ckey(name)];
+  // The round always has the holes you picked (18 or 9). A scorecard never shortens it: pars learned from an unfinished
+  // round used to cut the next round down to the holes saved so far (e.g. 1 hole), so Save had no next hole to go to.
+  // A complete 9-hole scorecard played as 18 repeats the nine for holes 10-18.
+  const nh=s.nh===9?9:18;
+  // Tee: the one picked, else the course's first tee (Start can be tapped before the tee chips have appeared).
+  if(c&&c.tees&&!(s.tee&&c.tees[s.tee])){const t0=Object.keys(c.tees)[0];if(t0)s.tee=t0}
   const tee=c&&c.tees&&s.tee&&c.tees[s.tee]?c.tees[s.tee]:null;
+  const nine=a=>Array.isArray(a)&&a.length===9&&a.every(Boolean);
+  const at=(a,i)=>!Array.isArray(a)?null:a.length===9&&nine(a)&&i>=9?a[i-9]:a[i];
   const holes=[];
   for(let i=0;i<nh;i++){
-    const h=newHole((c&&c.pars&&c.pars[i])||4);
-    if(h.par===3){h.lie='T';if(tee&&tee.yds&&tee.yds[i])h.ap=bucketOf(tee.yds[i])}
+    const h=newHole(at(c&&c.pars,i)||4);
+    if(h.par===3){h.lie='T';const y=at(tee&&tee.yds,i);if(y)h.ap=bucketOf(y)}
     holes.push(h);
   }
+  const ext=a=>Array.isArray(a)&&a.length?Array.from({length:nh},(_,i)=>at(a,i)??null):null;
   const r={id:'r'+Date.now().toString(36),date:s.date||today(),course:name,nHoles:nh,
     rating:(tee&&tee.rating)||num(s.rating)||null,slope:(tee&&tee.slope)||num(s.slope)||null,
-    tee:tee?s.tee:null,cond:(s.cw||s.cf)?{w:s.cw||null,f:s.cf||null}:null,yds:tee&&tee.yds?tee.yds.slice(0,nh):null,si:c&&c.si?c.si.slice(0,nh):null,holes,cur:0,finished:false};
+    tee:tee?s.tee:null,cond:(s.cw||s.cf)?{w:s.cw||null,f:s.cf||null}:null,yds:ext(tee&&tee.yds),si:ext(c&&c.si),holes,cur:0,finished:false};
   state.rounds.push(r);state.activeId=r.id;
 }
 // What still blocks saving, in screen order, each with the anchor of its field: [[anchor id, label], ...]
@@ -2333,9 +2352,10 @@ function saveMissing(h){
 function saveHole(r){
   const h=r.holes[r.cur];if(!h.gir||(h.par>=4&&!h.fw))return;if(argNeeds(h).length&&!h.argSkip)return;
   h.done=true;
-  const k=ckey(r.course),c=state.courses[k]||(state.courses[k]={name:r.course,pars:[]});
-  if(!c.pars)c.pars=[];c.pars[r.cur]=h.par;
-  if(r.rating&&!c.tees)c.rating=r.rating;if(r.slope&&!c.tees)c.slope=r.slope;
+  // Learn pars for a named course as you go (not for "Unnamed course": unrelated rounds would share one card).
+  if(r.course!==UNNAMED){const k=ckey(r.course),c=state.courses[k]||(state.courses[k]={name:r.course,pars:[]});
+    if(!c.pars)c.pars=[];c.pars[r.cur]=h.par;
+    if(r.rating&&!c.tees)c.rating=r.rating;if(r.slope&&!c.tees)c.slope=r.slope;}
   if(r.cur<r.nHoles-1)r.cur++;
 }
 function finish(r){
@@ -2583,7 +2603,7 @@ document.addEventListener('change',e=>{
     if(h.done){const k=ckey(r.course),c=state.courses[k]||(state.courses[k]={name:r.course,pars:[]});(c.pars=c.pars||[])[+i]=h.par}
     save();render()}}
 });
-render();window.scrollTo(0,0);
+repairHoles(state);save();render();window.scrollTo(0,0); // repair runs once everything is defined (newHole is a const)
 // Claude-only capabilities: present inside a Claude artifact, absent (and skipped) in a normal browser.
 const hasClaude=typeof window!=='undefined'&&window.claude&&window.claude.use;
 if(hasClaude){
@@ -2610,7 +2630,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
