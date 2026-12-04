@@ -81,6 +81,21 @@ with sync_playwright() as pw:
     # next hole's tee club defaults to the last one used, among the tee-enabled clubs
     pg.evaluate("() => { const T = window.__SL_TEST, r = T.state.rounds[0]; r.holes[0].tc = '3W'; r.holes[0].done = true; r.cur = 1; T.render() }")
     check('Next par 4/5 pre-selects the previous tee club', pg.evaluate("document.querySelector('select[data-sel=tc]').value") == '3W')
+    # New round screen: layout order, and the bag editor keeps typed values
+    pg.evaluate("() => { const T = window.__SL_TEST; T.state.rounds = []; T.state.activeId = null; T.state.bagOpen = false; T.act('nav', 'play') }")
+    top = pg.evaluate("""() => { const q = s => Math.round(document.querySelector(s).getBoundingClientRect().top);
+        return [q('button[data-a=bagopen]'), q('#f-course'), q('#f-rating'), q('button[data-a=scopen]'), q('button[data-a=srchopen]'), q('#f-date'), q('button[data-a=start]')] }""")
+    check('New round: bag at top, then course, rating/slope, scorecard + search, then date', top[0] < top[1] < top[2] < top[3] and top[3] == top[4] and top[4] < top[5] < top[6], top)
+    pg.fill('#f-course', 'Test CC'); pg.fill('#f-rating', '71.2'); pg.fill('#f-slope', '131')
+    pg.click('button[data-a=bagopen]'); pg.click('button[data-a=baguse][data-v="t:7i"]'); pg.click('button[data-a=bagopen]')
+    check('Using the bag editor keeps course, rating and slope typed on New round',
+          (pg.input_value('#f-course'), pg.input_value('#f-rating'), pg.input_value('#f-slope')) == ('Test CC', '71.2', '131'))
+    # Saved scorecard: leaving the course box re-draws (tees appear) and focus returns to the field tapped next
+    pg.evaluate("() => { const T = window.__SL_TEST; T.state.courses = {}; T.state.setup = {nh: 18}; T.render() }")
+    pg.click('#f-course'); pg.keyboard.type('New Course'); pg.click('#f-rating')
+    check('Typing a new course then tapping Rating keeps focus on Rating', pg.evaluate("document.activeElement.id") == 'f-rating')
+    pg.keyboard.type('70.5')
+    check('...and what is typed lands in Rating', pg.input_value('#f-rating') == '70.5')
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()
 srv.terminate()
