@@ -27,6 +27,8 @@ How it works:
 - Each round is one document at `users/{uid}/rounds/{roundId}`; settings (bag, courses, benchmark edits, deletions) are at `users/{uid}/meta/main`. The rules let each account read and write only its own data.
 - The local copy is kept, so the app opens and records holes with no signal. Firestore's on-device queue sends the changes when the phone is back online. If the same round is edited on two devices, the newest edit wins.
 - Signing out keeps the rounds on the device. Signing in to a different account on the same device asks before replacing them.
+- **Delete account** (History → Account & cloud sync) asks for the password again, deletes every document under `users/{uid}/`, then the Firebase Auth user. It optionally erases the device copy too. If the connection drops partway, it signs out so local rounds don't re-upload, and the person can sign in and finish.
 
-## Sources and licensing
-See [NOTICE.md](NOTICE.md) and the in-app **Reference → Sources** tab.
+## Privacy, terms and licensing
+- [privacy.html](privacy.html) and [terms.html](terms.html) are linked from the sign-in panel and Reference → Sources & legal. Update them if the data collected or the services used change.
+- Sources and licenses: [NOTICE.md](NOTICE.md) and the in-app **Reference → Sources** tab.

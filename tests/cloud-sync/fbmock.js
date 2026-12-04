@@ -44,7 +44,7 @@
       delete: () => write({ kind: 'delete', path })
     }),
     collection: col => ({
-      get: () => new Promise(res => setTimeout(() => res({ docs: Object.keys(store).filter(k => parentOf(k) === col).map(k => snap(k)) }), 10)),
+      get: () => new Promise((res, rej) => M.online ? setTimeout(() => res({ docs: Object.keys(store).filter(k => parentOf(k) === col).map(k => snap(k)) }), 10) : setTimeout(() => rej({ code: 'unavailable' }), 10)),
       onSnapshot: (cb, err) => {
         const l = { col, cb }; listeners.push(l);
         setTimeout(() => cb({ docChanges: () => Object.keys(store).filter(k => parentOf(k) === col).map(k => ({ type: 'added', doc: snap(k) })) }), 5);
@@ -53,10 +53,17 @@
     })
   };
   const authCbs = [];
-  const setUser = u => { M.auth.currentUser = u; localStorage.setItem('__mockSession', u ? JSON.stringify(u) : ''); authCbs.forEach(cb => cb(u)); };
+  // User objects carry the methods the app calls on them (reauthenticate, delete).
+  const decorate = u => u && Object.assign(u, {
+    providerData: [{ providerId: 'password' }],
+    reauthenticateWithCredential: c => new Promise((res, rej) => { const r = users[u.email]; (r && c && c.email === u.email && c.p === r.p) ? res() : rej({ code: 'auth/invalid-credential' }); }),
+    reauthenticateWithPopup: () => Promise.reject({ code: 'auth/popup-blocked' }),
+    delete: () => { M.log.push('deleteUser ' + u.uid); delete users[u.email]; persist(); setUser(null); return Promise.resolve(); }
+  });
+  const setUser = u => { u = decorate(u); M.auth.currentUser = u; localStorage.setItem('__mockSession', u ? JSON.stringify(u) : ''); authCbs.forEach(cb => cb(u)); };
   M.auth = {
     currentUser: null,
-    onAuthStateChanged: cb => { authCbs.push(cb); const s = localStorage.getItem('__mockSession'); M.auth.currentUser = s ? JSON.parse(s) : null; setTimeout(() => cb(M.auth.currentUser), 5); },
+    onAuthStateChanged: cb => { authCbs.push(cb); const s = localStorage.getItem('__mockSession'); M.auth.currentUser = s ? decorate(JSON.parse(s)) : null; setTimeout(() => cb(M.auth.currentUser), 5); },
     signInWithEmailAndPassword: (e, p) => new Promise((res, rej) => { const u = users[e]; if (!u || u.p !== p) return rej({ code: 'auth/invalid-credential' }); setUser({ uid: u.uid, email: e }); res({ user: M.auth.currentUser }); }),
     createUserWithEmailAndPassword: (e, p) => new Promise((res, rej) => {
       if (!/@/.test(e)) return rej({ code: 'auth/invalid-email' }); if ((p || '').length < 6) return rej({ code: 'auth/weak-password' });
@@ -68,5 +75,6 @@
   };
   function GoogleAuthProvider(){}
   const authFn = () => M.auth; authFn.GoogleAuthProvider = GoogleAuthProvider;
+  authFn.EmailAuthProvider = { credential: (email, p) => ({ email, p }) };
   window.firebase = { initializeApp: cfg => { M.config = cfg; }, firestore: () => fs, auth: authFn };
 })();
