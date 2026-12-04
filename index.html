@@ -1354,8 +1354,18 @@ function viewSetup(){
   const card=state.courses[ckey(s.course||'')],tees=card&&card.tees?Object.keys(card.tees):[];
   if(tees.length&&!tees.includes(s.tee))s.tee=tees[0];
   const tee=tees.length?card.tees[s.tee]:null;
-  let h=`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px"><h1 style="font-size:28px;margin:0">New round</h1><button class="ghost" data-a="clearsetup" aria-label="Clear all fields on this screen">Clear all</button></div>
-  <div class="fl"><label for="f-course">Course</label><input id="f-course" type="text" list="courses" value="${esc(s.course||'')}" placeholder="Course name" autocomplete="off"><datalist id="courses">${names}</datalist></div>`;
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px"><h1 style="font-size:28px;margin:0">New round</h1><button class="ghost" data-a="clearsetup" aria-label="Clear all fields on this screen">Clear all</button></div>`;
+  h+=`<div class="acts" style="margin:0 0 10px"><button data-a="bagopen">${state.bagOpen?'Close bag editor':'Edit my bag'}</button></div>`+(state.bagOpen?bagPanel():'');
+  h+=`<div class="fl"><label for="f-course">Course</label><input id="f-course" type="text" list="courses" value="${esc(s.course||'')}" placeholder="Course name" autocomplete="off"><datalist id="courses">${names}</datalist></div>`;
+  if(tees.length){
+    h+='<div class="lab">Tees</div>'+chips(tees.map(t=>[t,esc(t)]),s.tee,'tee');
+    if(tee)h+=`<div class="sub" style="margin-bottom:12px">Rating ${tee.rating||'–'} · Slope ${tee.slope||'–'}${tee.yds?' · '+tee.yds.reduce((a,b)=>a+b,0).toLocaleString()+' yds':''}</div>`;
+  }
+  if(!tee)h+=`<div class="two"><div class="fl"><label for="f-rating">Course rating (optional)</label><input id="f-rating" type="number" step="0.1" inputmode="decimal" value="${esc(s.rating||'')}"></div>
+  <div class="fl"><label for="f-slope">Slope (optional)</label><input id="f-slope" type="number" step="1" inputmode="numeric" value="${esc(s.slope||'')}"></div></div>`;
+  h+=`<div class="two"><button class="ghost" data-a="scopen">${s.scOpen?'Hide scorecard import':card?'Update scorecard':'Add scorecard'}</button><button class="ghost" data-a="srchopen">${s.srchOpen?'Hide course search':'Search for a course'}</button></div>`;
+  if(s.scOpen)h+=scPanel();
+  if(s.srchOpen)h+=searchPanel();
   const full=!!(card&&card.pars&&(card.pars.length===9||card.pars.length===18)&&card.pars.every(Boolean));
   const editing=!!(state.scDraft&&state.scDraftSrc==='edit');
   if(card&&card.pars&&card.pars.length&&card.pars.every(Boolean))h+=`<div class="note" style="margin-top:0">Scorecard on file: ${card.pars.length} holes, par ${parTotal(card)}${card.si?', stroke index':''}${tees.length?'':'. No tee data yet.'}${card.srcAi?' · <b>AI-recalled, unverified</b> — confirm against the real card':card.srcOg?' · from OpenGolfAPI':''}${card.edited?' · numbers edited by you':''}</div>`;
@@ -1363,20 +1373,10 @@ function viewSetup(){
   if(editing){
     h+='<div class="panel">'+cardPreview(state.scDraft,'edit')+(state.scMsg?`<div class="flag">${esc(state.scMsg)}</div>`:'')+'</div>';
   }
-  if(tees.length){
-    h+='<div class="lab">Tees</div>'+chips(tees.map(t=>[t,esc(t)]),s.tee,'tee');
-    if(tee)h+=`<div class="sub" style="margin-bottom:12px">Rating ${tee.rating||'–'} · Slope ${tee.slope||'–'}${tee.yds?' · '+tee.yds.reduce((a,b)=>a+b,0).toLocaleString()+' yds':''}</div>`;
-  }
   if(!editing&&card&&card.pars&&card.pars.length&&card.pars.every(Boolean))h+=cardGrid(card,tee&&s.tee?[s.tee]:[])+(tee&&!tee.yds?'<div class="sub" style="margin:-4px 0 10px">No hole-by-hole yardages for this tee; rating and slope still apply.</div>':'')+(full?'<div class="acts" style="margin:-2px 0 12px"><button data-a="sceditsaved">Edit rating, slope &amp; yardages</button></div>':'');
   h+=`<div class="two"><div class="fl"><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(s.date||today())}"></div>
   <div class="fl"><label>Holes</label>${seg([[18,'18'],[9,'9']],s.nh||18,'nh')}</div></div>
   <div class="fl"><label>Conditions <em>optional · tap again to clear</em></label>${condSeg(s.cw,s.cf,'scond','')}</div>`;
-  if(!tee)h+=`<div class="two"><div class="fl"><label for="f-rating">Course rating (optional)</label><input id="f-rating" type="number" step="0.1" inputmode="decimal" value="${esc(s.rating||'')}"></div>
-  <div class="fl"><label for="f-slope">Slope (optional)</label><input id="f-slope" type="number" step="1" inputmode="numeric" value="${esc(s.slope||'')}"></div></div>`;
-  h+=`<div class="two"><button class="ghost" data-a="scopen">${s.scOpen?'Hide scorecard import':card?'Update scorecard':'Add scorecard'}</button><button class="ghost" data-a="srchopen">${s.srchOpen?'Hide course search':'Search for a course'}</button></div>`;
-  if(s.scOpen)h+=scPanel();
-  if(s.srchOpen)h+=searchPanel();
-  h+=`<div class="acts" style="margin:4px 0 0"><button data-a="bagopen">${state.bagOpen?'Close bag editor':'Edit my bag'}</button></div>`+(state.bagOpen?bagPanel():'');
   h+=`<button class="cta" data-a="start">Start round</button>
   <div class="note">With a scorecard, pars, yardages and stroke index fill in, par 3 tee distance is pre-filled as the approach, and baselines adjust for the course's rating and slope.</div>`;
   return h;
@@ -2223,6 +2223,8 @@ function finish(r){
 const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,bagV:2,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{}});
 function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
+  // Bag editor actions re-render the New round screen: keep what was typed there (course, rating, slope, ...).
+  if(/^bag/.test(a)&&document.getElementById('f-course'))capSetup();
   // Where the person is: screen, round and hole. When any of these changes (Start round, Save hole, Finish, ...), start at the top.
   const where=()=>{const q=activeRound();return state.view+'|'+(state.sub||'')+'|'+(q?q.id+':'+q.cur:'')},w0=where();
   switch(a){
@@ -2423,7 +2425,12 @@ document.addEventListener('change',e=>{
   }else if(t.id==='io-file'){
     const f=t.files&&t.files[0];t.value='';if(!f)return;
     f.text().then(x=>{const el=document.getElementById('io');if(el)el.value=x;act('import')}).catch(()=>{state.io='Could not read that file.';render()});
-  }else if(t.id==='f-course'){state.scNote='';capSetup();render()}
+  }else if(t.id==='f-course'){
+    // Re-draw only when the screen would change (a saved scorecard for the old or new name), and give focus back to the field
+    // the person moved to, so typing course then tapping Rating does not lose the Rating box.
+    const prev=state.setup.course||'';state.scNote='';capSetup();
+    if(state.courses[ckey(prev)]||state.courses[ckey(state.setup.course||'')])setTimeout(()=>{const f=document.activeElement,id=f&&f.id;capSetup();render();if(id){const e=document.getElementById(id);if(e&&e!==f)e.focus()}},0);
+  }
   else if(t.id==='f-whs'){state.whsIndex=t.value;save();render()}
   else if(t.dataset&&t.dataset.hf){const r=activeRound();if(r){const h=r.holes[r.cur],v=num(t.value);if(t.dataset.hf==='dd')h.dd=v>0?Math.round(v):null;else{h.dl=v;if(v!=null&&h.par===4&&!(h.an>=3)){h.ap=bucketOf(v);h.at=1}if(h.par===5){if(v>0&&h.an===2&&!h.at)h.ap=bucketOf(v);autoGc(h);clampPutts(h)}}save();render()}}
   else if(t.dataset&&t.dataset.q){const r=activeRound();if(r){const[i,f]=t.dataset.q.split(':'),h=r.holes[+i],v=t.value,n=parseInt(v,10);
