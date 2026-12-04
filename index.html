@@ -198,7 +198,8 @@ body{overflow-x:hidden}
 <nav>
   <button data-a="nav" data-v="play">Play</button>
   <button data-a="nav" data-v="summary">Summary</button>
-  <button data-a="nav" data-v="bench">Benchmarks</button>
+  <button data-a="nav" data-v="shot">Shot SG</button>
+  <button data-a="nav" data-v="bench">Bench</button>
   <button data-a="nav" data-v="hist">History</button>
   <button data-a="nav" data-v="about">Sources</button>
 </nav>
@@ -298,9 +299,10 @@ const SRC_L={S:'Sourced (secondary)',D:'Derived from sourced points',I:'Estimate
 /* ---------- Sources & citations ----------
    Every third-party fact, method, dataset, trademark and asset the app relies on. Inline markers [n] link to the Sources tab. */
 const SOURCES=[
- {id:'broadie2012',t:'Mark Broadie (2012). “Assessing Golfer Performance on the PGA TOUR.” Interfaces 42(2): 146–165. INFORMS.',u:'https://doi.org/10.1287/inte.1120.0626',u2:'https://business.columbia.edu/sites/default/files-efs/pubfiles/4996/assessing_golfer_performance.full.pdf',use:'The strokes-gained method this app is built on; Tour baseline concept.',kind:'Primary (peer-reviewed)'},
+ {id:'broadie2012',t:'Mark Broadie (2012). “Assessing Golfer Performance on the PGA TOUR.” Interfaces 42(2): 146–165. INFORMS.',u:'https://doi.org/10.1287/inte.1120.0626',u2:'https://business.columbia.edu/sites/default/files-efs/pubfiles/4996/assessing_golfer_performance.full.pdf',use:'The strokes-gained method this app is built on; Tour baseline concept. Table B.1 (Tour strokes to hole out by yards from tee, fairway, rough, sand and recovery, 10–600 yds) is the off-green baseline for the single-shot calculator, entered as printed.',kind:'Primary (peer-reviewed)'},
  {id:'broadie2008',t:'Mark Broadie (2008). “Assessing Golfer Performance Using Golfmetrics.” Science and Golf V: Proceedings of the 2008 World Scientific Congress of Golf, 253–262.',u:'https://business.columbia.edu/sites/default/files-efs/pubfiles/2851/broadie_wscg_v_200802.pdf',use:'Original introduction of strokes gained; amateur vs pro shot-value framework.',kind:'Primary'},
  {id:'broadie2014',t:'Mark Broadie (2014). Every Shot Counts: Using the Revolutionary Strokes Gained Approach to Improve Your Golf Performance and Strategy. Gotham Books.',u:'https://business.columbia.edu/insights/chazen-global-insights/insights-gained',use:'Tour per-foot putting table and Table A-23 (strokes to hole out and up-and-down by distance and lie). Values were entered by hand and bucket-averaged by this app; they are derived figures, not the published table.',kind:'Primary (book; no full text online)'},
+ {id:'pgaputt',t:'PGA TOUR (2010). “Strokes Gained – Putting: 2010 Baseline Probabilities” (expected putts by distance, 1–100 ft), pgatour.com. Page no longer online; table read from a verbatim copy on TheSandTrap.com.',u:'https://thesandtrap.com/t/51757/pga-tour-putts-gained-make-percentage-stats',u2:'https://www.golfmagic.com/pga-tour/putting-probabilities-how-does-your-putting-stack-against-pga-tour-players',use:'Green baseline for the single-shot strokes-gained calculator. Cross-checked against ShotLink expected putts on GolfMagic (within about 0.01 at shared distances).',kind:'Primary (archived copy) + secondary check'},
  {id:'pgatour',t:'PGA TOUR, Inc. Official statistics: Putts Per Round (stat 119) and 3-Putt Avoidance (stat 426).',u:'https://www.pgatour.com/stats/stat.119.html',u2:'https://www.pgatour.com/stats/stat.426.html',use:'Tour putts per round and 3-putt rate (Tour column). Statistics are collected by the PGA TOUR’s ShotLink system.',kind:'Primary'},
  {id:'gmputts',t:'Golf Monthly. “How Many Putts Does The Average PGA Tour Player Take Per Round?”',u:'https://www.golfmonthly.com/features/how-many-putts-does-the-average-pga-tour-player-take-per-round',use:'Season-average Tour putts per round (secondary check on the PGA TOUR figure).',kind:'Secondary'},
  {id:'sherman',t:'GOLF.com. “5 key stats about scratch golfers,” citing Jon Sherman (Practical Golf).',u:'https://golf.com/instruction/5-key-stats-scratch-golfers-manage-expectations/',use:'Scratch make rates from 5, 8 and 10 ft (66%, 41%, 33%), used for the Scratch putting tier.',kind:'Secondary'},
@@ -345,6 +347,49 @@ const ARG={E:[[2.17,2.34,2.47],[2.37,2.57,2.53],[2.50,2.69,2.65],[2.61,2.80,2.87
 // Handicap tiers (estimate): scale up-and-down by the tier scrambling baseline; each point lost costs about 1.1 strokes.
 const argU=(B,T,b,l)=>ARG.U[b][l]*(T.scr?B.scr/T.scr:1);
 const argE=(B,T,b,l)=>ARG.E[b][l]+1.1*(ARG.U[b][l]-argU(B,T,b,l))/100;
+/* ---------- Single-shot strokes gained (Tour baseline only) ----------
+   Off the green: Broadie (2012) Table B.1, PGA TOUR average strokes to hole out by yards and lie (ShotLink 2003-2010, 8M+ shots).
+   Rows 10-90 yds have no tee value; tee starts at 100. Values entered as printed; linear interpolation between rows. */
+const SSB_D=[10,20,30,40,50,60,70,80,90,100,120,140,160,180,200,220,240,260,280,300,320,340,360,380,400,420,440,460,480,500,520,540,560,580,600];
+const SSB={
+  T:[null,null,null,null,null,null,null,null,null,2.92,2.99,2.97,2.99,3.05,3.12,3.17,3.25,3.45,3.65,3.71,3.79,3.86,3.92,3.96,3.99,4.02,4.08,4.17,4.28,4.41,4.54,4.65,4.74,4.79,4.82],
+  F:[2.18,2.40,2.52,2.60,2.66,2.70,2.72,2.75,2.77,2.80,2.85,2.91,2.98,3.08,3.19,3.32,3.45,3.58,3.69,3.78,3.84,3.88,3.95,4.03,4.11,4.19,4.27,4.34,4.42,4.50,4.58,4.66,4.74,4.82,4.89],
+  R:[2.34,2.59,2.70,2.78,2.87,2.91,2.93,2.96,2.99,3.02,3.08,3.15,3.23,3.31,3.42,3.53,3.64,3.74,3.83,3.90,3.95,4.02,4.11,4.21,4.30,4.40,4.49,4.58,4.68,4.77,4.87,4.96,5.06,5.15,5.25],
+  S:[2.43,2.53,2.66,2.82,2.92,3.15,3.21,3.24,3.24,3.23,3.21,3.22,3.28,3.40,3.55,3.70,3.84,3.93,4.00,4.04,4.12,4.26,4.41,4.55,4.69,4.83,4.97,5.11,5.25,5.40,5.54,5.68,5.82,5.96,6.10],
+  X:[3.45,3.51,3.57,3.71,3.79,3.83,3.84,3.84,3.82,3.80,3.78,3.80,3.81,3.82,3.87,3.92,3.97,4.03,4.10,4.20,4.31,4.44,4.56,4.66,4.75,4.84,4.94,5.03,5.13,5.22,5.32,5.41,5.51,5.60,5.70]};
+// Green: PGA TOUR Strokes Gained-Putting 2010 baseline, expected putts at 1-100 ft (index = feet - 1).
+// 31 ft is printed as 1.993 (same as 32 ft, an apparent typo); 1.985 is used. Past 93 ft the published curve flattens and dips; held at its 2.384 peak.
+const SSG=[1.001,1.009,1.053,1.147,1.256,1.357,1.443,1.515,1.575,1.626,1.669,1.705,1.737,1.765,1.790,1.811,1.830,1.848,1.863,1.878,
+  1.891,1.903,1.914,1.924,1.934,1.944,1.953,1.961,1.970,1.978,1.985,1.993,2.001,2.009,2.016,2.024,2.032,2.039,2.047,2.055,
+  2.062,2.070,2.078,2.086,2.094,2.102,2.110,2.118,2.127,2.135,2.143,2.152,2.160,2.168,2.177,2.185,2.193,2.202,2.210,2.218,
+  2.226,2.234,2.242,2.250,2.257,2.265,2.272,2.279,2.286,2.293,2.299,2.306,2.312,2.318,2.324,2.329,2.334,2.339,2.344,2.349,
+  2.353,2.357,2.361,2.364,2.367,2.370,2.373,2.375,2.377,2.379,2.381,2.382,2.383,2.384,2.384,2.384,2.384,2.384,2.384,2.384];
+const SSL=[['T','Tee'],['F','Fairway'],['R','Rough'],['S','Sand'],['X','Recovery'],['G','Green']];
+const SSLN=Object.fromEntries(SSL);
+const ssUnit=l=>l==='G'?'ft':'yds';
+const ssMax=l=>l==='G'?100:600;
+function ssGreen(ft){if(ft<=1)return 1+0.001*Math.max(0,ft);const i=Math.floor(ft),f=ft-i;return i>=100?SSG[99]:SSG[i-1]+f*(SSG[i]-SSG[i-1])}
+function ssRow(l,y){let i=SSB_D.findIndex(d=>d>=y);if(i<=0)return SSB[l][0];const d0=SSB_D[i-1],d1=SSB_D[i],a=SSB[l][i-1],b=SSB[l][i];return a+(b-a)*(y-d0)/(d1-d0)}
+// Expected Tour strokes to hole out. Returns {e, est:[notes on anything that is this app's own estimate]} or {err}.
+function ssExp(l,d){
+  if(!(d>0))return{err:'Enter a distance.'};
+  if(d>ssMax(l))return{err:`${SSLN[l]} baseline stops at ${ssMax(l)} ${ssUnit(l)}.`};
+  if(l==='G'){const est=[];if(d>93)est.push('green over 93 ft: held at the 93 ft value');return{e:ssGreen(d),est}}
+  const est=[];let lie=l;
+  if(l==='T'&&d<100){lie='F';est.push('tee under 100 yds uses the fairway row (no Tour tee data below 100)')}
+  if(d<10){// below the table: putting value from the same distance plus the lie's premium over the green at 10 yds
+    est.push(SSLN[lie].toLowerCase()+' under 10 yds: green value at that distance plus the '+SSLN[lie].toLowerCase()+' premium at 10 yds');
+    return{e:ssGreen(d*3)+SSB[lie][0]-ssGreen(30),est}}
+  return{e:ssRow(lie,d),est};
+}
+// Strokes gained for one shot = E(start) - E(finish) - 1 - penalty strokes. Holed: E(finish) = 0.
+function ssCalc(q){
+  const sd=parseFloat(q.sd),a=ssExp(q.sl,sd);if(a.err)return{err:'Start: '+a.err};
+  let b={e:0,est:[]};
+  if(q.el!=='H'){b=ssExp(q.el,parseFloat(q.ed));if(b.err)return{err:'Finish: '+b.err}}
+  const pen=+q.pen||0;
+  return{e0:a.e,e1:b.e,pen,sg:a.e-b.e-1-pen,est:a.est.concat(b.est.filter(x=>!a.est.includes(x)))};
+}
 const PMID={a:1.5,b:3,c:5,d:7.5,e:10.5,f:14,g:19,h:26,i:40};
 // Tee clubs for par 4/5 tee shots. A new hole pre-selects the club used on the previous par 4/5 of the round (Driver on the first).
 // The bag (editable): an ordered list of club ids. Names live in state.clubNames and are never deleted, so past rounds keep their labels.
@@ -416,7 +461,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['acctMsg','acctBusy','srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['shot','acctMsg','acctBusy','srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -1535,6 +1580,32 @@ function backupHelp(){
   return s;
 }
 
+function ssOut(){
+  const q=state.shot,r=ssCalc(q);
+  if(r.err)return`<div class="sub" style="padding:10px 0">${esc(r.err)}</div>`;
+  const f=v=>v.toFixed(2);
+  let s=`<div class="head" style="margin:10px 0 4px"><div><div class="sub">Strokes gained vs Tour</div><div class="score ${cls(r.sg,0.02)}" style="font-size:44px">${sg(r.sg,2)}</div></div></div>`;
+  s+=`<table class="dense" style="width:100%"><tbody>
+    <tr><td>Tour expected from start (${SSLN[q.sl].toLowerCase()}, ${esc(q.sd)} ${ssUnit(q.sl)})</td><td style="text-align:right">${f(r.e0)}</td></tr>
+    <tr><td>− expected from finish (${q.el==='H'?'holed':SSLN[q.el].toLowerCase()+', '+esc(q.ed)+' '+ssUnit(q.el)})</td><td style="text-align:right">${r.e1?'−'+f(r.e1):'0.00'}</td></tr>
+    <tr><td>− the stroke itself</td><td style="text-align:right">−1.00</td></tr>
+    ${r.pen?`<tr><td>− penalty strokes</td><td style="text-align:right">−${r.pen.toFixed(2)}</td></tr>`:''}
+    <tr><td><b>Strokes gained</b></td><td style="text-align:right"><b>${sg(r.sg,2)}</b></td></tr></tbody></table>`;
+  if(r.est.length)s+=`<div class="flag">${badge('E')} Estimate, not in the source table: ${r.est.map(esc).join('; ')}.</div>`;
+  return s;
+}
+function viewShot(){
+  const q=state.shot||(state.shot={sl:'T',sd:'',el:'F',ed:'',pen:0});
+  let s='<h1 style="font-size:26px;margin:4px 0 4px">Single-shot strokes gained</h1><div class="sub">Where the shot started, where it finished, and what that shot was worth against the PGA TOUR average.</div><div class="panel" style="margin-top:10px">';
+  s+=`<div class="field"><label>Start lie</label>${seg(SSL,q.sl,'ssl','tight')}</div>`;
+  s+=`<div class="field"><label for="f-ssd">Start distance to hole <em>${ssUnit(q.sl)}</em></label><input id="f-ssd" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.sd)}" placeholder="${q.sl==='G'?'feet':'yards'}"></div>`;
+  s+=`<div class="field"><label>Finished</label>${seg(SSL.concat([['H','Holed']]),q.el,'sel','tight')}</div>`;
+  if(q.el!=='H')s+=`<div class="field"><label for="f-sed">Distance to hole after <em>${ssUnit(q.el)}</em></label><input id="f-sed" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.ed)}" placeholder="${q.el==='G'?'feet':'yards'}"></div>`;
+  s+=`<div class="field"><label>Penalty strokes <em>water, OB, unplayable</em></label>${seg([[0,'0'],[1,'1'],[2,'2']],q.pen,'spen','sm')}</div>`;
+  s+=`<div id="ssout">${ssOut()}</div></div>`;
+  s+=`<div class="note"><b>How it works.</b> Strokes gained = Tour expected strokes from the start − Tour expected strokes from where it finished − 1 − penalty strokes${cite('broadie2012')}. Positive = better than the Tour average for that shot. Off-green values come from Broadie's Table B.1 (Tour, 10–600 yds by lie)${cite('broadie2012')}; green values from the PGA TOUR 2010 putting baseline (1–100 ft)${cite('pgaputt')}. Distances in between are interpolated linearly. Tour only: the app's handicap-tier baselines are bucketed estimates, so they are not used for single shots.<br><b>Lies.</b> Recovery = the path to the hole is blocked (trees, punch-out). Fringe: use Fairway in yards, or Green in feet if you putted. Out of bounds or lost ball (stroke and distance): finish = the spot you replay from, penalty 1, e.g. tee to tee = −2.00. Water or unplayable: finish = where you drop, plus the penalty.</div>`;
+  return s;
+}
 function viewAbout(){
   const L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t||u.replace(/^https?:\/\//,'')}</a>`;
   let s='<h1 style="font-size:26px;margin:4px 0 4px">Sources &amp; legal</h1><div class="sub">Every outside source, dataset, method and trademark this app relies on. Numbers match the [n] markers throughout the app.</div>';
@@ -1589,6 +1660,9 @@ function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
   switch(a){
     case 'acct':acct(v);return;
+    case 'ssl':state.shot.sl=v;break;
+    case 'sel':state.shot.el=v;break;
+    case 'spen':state.shot.pen=+v;break;
     case 'nav':state.view=v;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
     case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
     case 'nh':capSetup();state.setup.nh=+v;break;
@@ -1718,7 +1792,7 @@ function act(a,v){
 function render(){
   const app=document.getElementById('app');if(!app)return;
   const hgt=app.offsetHeight;app.style.minHeight=hgt+'px';
-  const body=state.view==='about'?viewAbout():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='hist'?viewHist():viewPlay();
+  const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='hist'?viewHist():viewPlay();
   app.innerHTML=(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
   app.style.minHeight='';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.view));
@@ -1774,11 +1848,11 @@ if(hasClaude){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.hf==='dd'){const o=document.getElementById('ddv');if(o)o.textContent=+t.value>0?t.value+' yds':'not set'}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='f-ssd'||t.id==='f-sed'){state.shot[t.id==='f-ssd'?'sd':'ed']=t.value;const o=document.getElementById('ssout');if(o)o.innerHTML=ssOut();return}if(t.dataset&&t.dataset.hf==='dd'){const o=document.getElementById('ddv');if(o)o.textContent=+t.value>0?t.value+' yds':'not set'}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='f-scq'&&!state.scSearchBusy){e.preventDefault();act('ogsearch')}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushAll()});
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
