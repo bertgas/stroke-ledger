@@ -87,6 +87,21 @@ with sync_playwright() as pw:
     pg.click('button[data-a=an][data-v="2"]')
     check('UI: tapping it again returns to auto', pg.evaluate("window.__SL_TEST.state.rounds[0].holes[0].an") is None)
 
+    # GIR is never pre-selected on a new hole; tapping Hit is what limits the putt options
+    pg.evaluate("""() => { const T = window.__SL_TEST, s = T.state;
+        s.rounds = [{id: 'g', date: '2026-12-04', course: 'Gir', nHoles: 18, holes: Array.from({length: 18}, () => T.newHole(4)), cur: 0, finished: false}];
+        s.activeId = 'g'; T.act('nav', 'play'); }""")
+    pg.click('button[data-a=fw][data-v=H]')
+    on = pg.evaluate("[...document.querySelectorAll('button[data-a=gir].on')].map(b => b.textContent)")
+    check('GIR: no button selected on a fresh hole (par score, 2 putts)', on == [], on)
+    check('GIR: Save stays disabled until GIR is chosen', pg.is_disabled('button[data-a=save]'))
+    pg.click('button[data-a=step][data-v="-1"]'); pg.click('button[data-a=putts][data-v="1"]')
+    on = pg.evaluate("[...document.querySelectorAll('button[data-a=gir].on')].map(b => b.textContent)")
+    check('GIR: still not selected after changing score and putts', on == [], on)
+    pg.click('button[data-a=gir][data-v=Y]')
+    opts = pg.evaluate("[...document.querySelectorAll('button[data-a=putts]')].map(b => b.textContent)")
+    check('GIR: tapping Hit selects it and limits putts (birdie on a par 4 = 1 putt)', opts == ['1'] and not pg.is_disabled('button[data-a=save]'), opts)
+
     # Holes tab: both nines keep equal column widths with half a round played
     pg.evaluate("""() => { const T = window.__SL_TEST, s = T.state;
         const holes = Array.from({length: 18}, (_, i) => Object.assign(T.newHole(4), {done: i < 5, score: i < 5 ? 5 : 4, putts: 2, fw: 'H', gir: 'M'}));
