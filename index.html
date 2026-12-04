@@ -475,7 +475,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['shot','acctMsg','acctBusy','srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['shot','woOpen','acctMsg','acctBusy','srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -1282,19 +1282,54 @@ function clubTable(c){
   return t+'</tbody></table><div class="sub">Distance averages use holes with a drive distance (n shown when fewer than all). Par 4 and 5 tee shots.</div>';
 }
 const driveCard=c=>(c.dd.n||Object.keys(c.cl).length)?`<div class="panel"><div class="sub">Average distance off the tee, all clubs</div><div class="head" style="margin:2px 0"><div class="score" style="font-size:36px">${c.dd.n?Math.round(c.dd.sum/c.dd.n):'–'}<small>yds</small></div><div class="gap"><div class="sub">Longest</div><b>${c.dd.n?Math.round(c.dd.max):'–'}</b></div></div><div class="sub">${c.dd.p4?'Par 4: '+Math.round(c.dd.p4.sum/c.dd.p4.n)+' yds ('+c.dd.p4.n+')':''}${c.dd.p4&&c.dd.p5?' · ':''}${c.dd.p5?'Par 5: '+Math.round(c.dd.p5.sum/c.dd.p5.n)+' yds ('+c.dd.p5.n+')':''}${c.dd.n?`<br>${c.dd.m||0} of ${c.dd.n} from your slider entry; the rest are tee yardage minus yards left (along the measured line, so doglegs distort them). Your data only; no baseline.`:'No drive distances logged yet.'}</div>${clubTable(c)}</div>`:'';
-const TIP_UNUSED={pS:'short putts: start-line gate drill, then a 3–6 ft circle drill.',pL:'lag putts: ladder drill for speed, finishing inside 3 ft.',a:'this yardage: check carry distances for the clubs you hit here and aim at the middle of the green.',g:'short game: landing-spot drill from this distance.'};
-function leaks(c){const L=[];
-  PK.forEach((x,i)=>{const b=c.pb[x];if(b.n)L.push(['pb:'+x,'Putts '+PL[i],b.sg*c.k,b.n,i<4?'pS':'pL'])});
-  AK.forEach((x,i)=>{const b=c.ab[x];if(b.n)L.push(['ab:'+x,'Approach '+AL[i],b.sg*c.k,b.n,'a'])});
-  GK.forEach((x,i)=>{const b=c.gb[x];if(b.n)L.push(['gb:'+x,'Short game '+GL[i],b.sg*c.k,b.n,'g'])});
-  return L.filter(x=>x[2]<-0.1).sort((a,b)=>a[2]-b[2]).slice(0,5);
+/* ---------- Work on: every logged shot sliced every way, ranked by strokes recoverable ----------
+   Slices partition each category by one dimension at a time. Rank = strokes lost per 18 after shrinking toward the benchmark
+   by WK phantom zero-SG shots (sum x n/(n+WK)), so a 2-shot fluke can't top the list. This ranking method is the app's own. */
+const WK=5;
+const WD={ott:[['d','Hole length',()=>QD.ott],['dv','Drive distance',()=>QB],['l','Tee result',()=>[['F','Fairway'],['L','Missed left'],['R','Missed right']]],['tc','Tee club',null],['p','Par',()=>[[4,'Par 4'],[5,'Par 5']]]],
+  app:[['d','Distance',()=>QD.app],['l','Lie',()=>LK.map((k,i)=>[k,LS[i]])],['p','Par',()=>[[3,'Par 3'],[4,'Par 4'],[5,'Par 5']]]],
+  arg:[['d','Distance',()=>QD.arg],['l','Lie',()=>GLK.map((k,i)=>[k,GLS[i]])]],
+  putt:[['d','Distance',()=>QD.putt]]};
+const WC={ott:'Driving',app:'Approach',arg:'Around the green',putt:'Putting',pen:'Penalties'};
+const wv=(x,f)=>f==='dv'?(x.dv==null?null:dvb(x.dv)):x[f];
+function workSlices(c){const S=[];
+  Object.keys(WD).forEach(cat=>{const sh=[];c.sh.forEach((x,i)=>{if(x.c===cat&&x.sg!=null)sh.push(i)});
+    WD[cat].forEach(([f,dim,its])=>{const g={};sh.forEach(i=>{const v=wv(c.sh[i],f);if(v!=null&&v!=='?')(g[v]=g[v]||[]).push(i)});
+      const order=its?its().filter(([k])=>g[k]):clubOrder(g).map(k=>[k,esc(clubName(k))]);
+      order.forEach(([k,l])=>{const ids=g[k],n=ids.length,sum=ids.reduce((a,i)=>a+c.sh[i].sg,0);
+        S.push({cat,dim,f,key:'w:'+cat+':'+f+':'+k,label:WC[cat]+' · '+(f==='d'?(cat==='ott'?l+' yd hole':l+(cat==='putt'?' ft':' yds')):f==='dv'?l+' yd drive':l),ids,n,per:sum/n,p18:sum*c.k,adj:sum*c.k*n/(n+WK)})})})});
+  return S;
 }
-function leaksPanel(c){const L=leaks(c);if(!L.length)return '';
-  let s='<h3>Biggest leaks, by distance</h3>';
-  L.forEach(([k,l,v,n])=>{s+=`<div class="hrow"><div><b>${l}</b><div class="sub">${n} shots${n<5?' · small sample':''}</div></div><div class="r"><div class="bad">${sg(v,1)} /18</div><div class="acts" style="margin-top:4px;justify-content:flex-end"><button data-a="focus" data-v="${k}|${esc(l)}">Track</button></div></div></div>`});
-  return s;
+// Top fixes: largest shrunk loss first, skipping a slice when over half its shots are already covered by a pick above it.
+function workTop(c,S){const used=new Set(),T=[];
+  const pen=c.sg.pen,pn=c.cnt.pen18[0];
+  const cand=S.concat(pen<0?[{cat:'pen',key:'pen',label:'Penalties · all',ids:[],n:pn,per:null,p18:pen,adj:pen}]:[]).filter(x=>x.adj<-0.05).sort((a,b)=>a.adj-b.adj);
+  for(const x of cand){if(T.length>=5)break;const ov=x.ids.filter(i=>used.has(i)).length;if(x.ids.length&&ov>x.ids.length/2)continue;T.push(x);x.ids.forEach(i=>used.add(i))}
+  return T;
 }
-function fm(c,key){if(!c)return null;const[t,x]=key.split(':'),b=c[t]&&c[t][x];return b&&b.n?{v:b.sg*c.k,n:b.n}:null}
+function workPanel(c,tier){
+  const S=workSlices(c),T=workTop(c,S);
+  let s=`<h3>Work on: where the strokes are vs ${TL[tier]}</h3>`;
+  if(!T.length)s+='<div class="note">No area loses more than 0.05 strokes per 18 after allowing for sample size.</div>';
+  else{const tot=T.slice(0,3).reduce((a,x)=>a-x.adj,0);
+    s+=`<div class="note">Playing ${T.length===1?'this area':'your top '+Math.min(3,T.length)} at ${TL[tier]} level is worth about <b>${sg(tot,1)} strokes per 18</b>, sample-adjusted. Each line counts different shots.</div>`;
+    T.forEach((x,r)=>{s+=`<div class="hrow"><div><b>${r+1}. ${x.label}</b><div class="sub">${x.cat==='pen'?x.n+' penalty stroke'+(x.n===1?'':'s'):x.n+' shots · '+(x.n*c.k).toFixed(1)+' per 18 · '+sg(x.per,2)+' per shot'}${x.n<5?' · small sample':''}</div></div><div class="r"><div class="bad">${sg(x.p18,1)} /18</div><div class="sub">fix ≈ ${sg(-x.adj,1)}</div><div class="acts" style="margin-top:4px;justify-content:flex-end"><button data-a="focus" data-v="${esc(x.key)}|${esc(x.label)}">Track</button></div></div></div>`});}
+  // Every slice, grouped by category then dimension. Worst row in each dimension is bolded.
+  const cov=cat=>{const a=c.sh.filter(x=>x.c===cat);return[a.filter(x=>x.sg!=null).length,a.length]};
+  const catV={};Object.keys(WD).forEach(cat=>{catV[cat]=c.sh.reduce((a,x)=>a+(x.c===cat&&x.sg!=null?x.sg:0),0)*c.k});
+  s+='<div class="sub" style="margin:10px 0 4px"><b>Every slice</b> · per 18 = strokes in that slice scaled to 18 holes (adds up within a dimension); per shot = skill gap on that shot type.</div>';
+  Object.keys(WD).sort((a,b)=>catV[a]-catV[b]).forEach(cat=>{const[k,n]=cov(cat),rows=S.filter(x=>x.cat===cat),op=(state.woOpen||{})[cat];
+    s+=`<details class="panel" data-wo="${cat}" style="padding:8px 10px;margin-bottom:6px"${op?' open':''}><summary style="display:flex;justify-content:space-between"><b>${WC[cat]}</b><span class="${cls(catV[cat])}"><b>${sg(catV[cat],1)}</b> /18 <span class="cn">${k}/${n} shots</span></span></summary>`;
+    if(!rows.length)s+=`<div class="sub">No shots with strokes gained yet: needs ${QMISS[cat]}.</div>`;
+    WD[cat].forEach(([f,dim])=>{const R=rows.filter(x=>x.f===f);if(!R.length)return;const w=R.slice().sort((a,b)=>a.adj-b.adj)[0];
+      s+=`<table class="dense" style="width:100%;margin-top:6px;table-layout:fixed"><colgroup><col style="width:46%"><col><col><col></colgroup><thead><tr><th>${dim}</th><th>n</th><th>/shot</th><th>/18</th></tr></thead><tbody>`+R.map(x=>`<tr class="${x.n<5?'dim':''}"><td>${x===w&&x.adj<-0.05?'<b>'+x.label.split(' · ')[1]+'</b>':x.label.split(' · ')[1]}</td><td>${x.n}</td><td class="${cls(x.per,0.02)}">${sg(x.per,2)}</td><td class="${cls(x.p18)}">${sg(x.p18,1)}</td></tr>`).join('')+'</tbody></table>'});
+    s+='</details>'});
+  return s+`<div class="sub">Ranking: strokes lost per 18, shrunk toward the benchmark by ${WK} average shots so small samples rank lower (this app's own method). Rows under 5 shots are dimmed. Each category total here is the sum of its shot-level rows, so it can differ from the component chart above, which also counts holes that can't be split shot by shot (and treats par 5 approaches at hole level). Tap <b>Track</b> to follow a line in Practice tracking.</div>`;
+}
+function fm(c,key){if(!c)return null;
+  if(key==='pen')return{v:c.sg.pen,n:c.cnt.pen18[1]};
+  if(key.startsWith('w:')){const[,cat,f,v]=key.split(':'),xs=c.sh.filter(x=>x.c===cat&&x.sg!=null&&String(wv(x,f))===v);return xs.length?{v:xs.reduce((a,x)=>a+x.sg,0)*c.k,n:xs.length}:null}
+  const[t,x]=key.split(':'),b=c[t]&&c[t][x];return b&&b.n?{v:b.sg*c.k,n:b.n}:null}
 function focusPanel(tier){const F=state.focus||[];if(!F.length)return '';
   const all=sortedRounds(),fmt=x=>x?sg(x.v,1)+'<span class="cn">n'+x.n+'</span>':'–';
   let s='<h3>Practice tracking</h3><table class="dense"><thead><tr><th>Focus</th><th>Before</th><th>Since</th><th>Change</th><th></th></tr></thead><tbody>';
@@ -1454,7 +1489,7 @@ function viewSummary(){
     return `<div class="brow"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos" style="left:50%;width:${w}%"></div>`:`<div class="bar neg" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${cls(v)}">${sg(v,1)}</div></div>`}).join('');
   const worst=items.filter(x=>!x[0].startsWith('Course vs')).sort((a,b)=>a[1]-b[1])[0];
   s+=`<div class="note">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`} The off-tee and approach split covers ${c.split} of ${c.n} holes (par 3 and 4, no penalties, approach distance logged). Driving is measured against each hole's length (Broadie Table B.1)${cite('broadie2012')} on ${c.ottL} par 4s and ${c.ott5} par 5s with tee yardage and yards left on file; ${c.apX} approaches use exact yardage rather than the distance bucket.${Math.abs(c.sg.crs)>0.05?` Course vs hole length = how much harder (−) or easier (+) your rating- and slope-adjusted par averages were than the length-based baseline; it is kept out of every skill row and still counts in the total.`:''} Around-the-green data covers ${c.argN} of ${c.miss} missed greens; missed greens without it stay in the unsplit row. Putting uses the first-putt distance on ${c.sgn} of ${c.n} holes.${Math.abs(c.adj18)>=0.05?` Baselines include a course-difficulty adjustment of ${sg(c.adj18,1)} expected strokes per 18 from rating and slope.`:''}</div>`;
-  s+=queryPanel(tier,single)+leaksPanel(c)+t5Panel(c)+focusPanel(tier)+holePanel(c,single,tier);
+  s+=workPanel(c,tier)+focusPanel(tier)+t5Panel(c)+queryPanel(tier,single)+holePanel(c,single,tier);
   s+=distTable(c,tier,'Putting by distance',PK.map((x,i)=>{const b=c.pb[x],pb=P&&P.pb[x];return{l:PL[i],n:b.n,k:b.made,you:b.n?b.made/b.n*100:null,pers:pb&&pb.n?pb.made/pb.n*100:null,base:B['mk'+x],tour:T['mk'+x],sg:b.sg}}),'Putts','Make',hasP);
   s+='<div class="sub">Every putt counts at its own distance; the last is holed, earlier ones missed. SG needs the next putt distance too. Rows under 5 are dimmed. Baseline: '+SRC_L[srcOf(tier,'mkc')].toLowerCase()+'.</div>';
   s+=distTable(c,tier,'Approach by distance',AK.map((x,i)=>{const a=c.ab[x],pa=P&&P.ab[x];return{l:AL[i],n:a.n,k:a.gir,you:a.n?a.gir/a.n*100:null,pers:pa&&pa.n?pa.gir/pa.n*100:null,base:a.n?a.exp/a.n:B['ap'+x],tour:a.n?a.expT/a.n:T['ap'+x],sg:a.sg}}),'Holes','GIR',hasP);
@@ -1876,6 +1911,7 @@ if(hasClaude){
 }
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='f-ssd'||t.id==='f-sed'){state.shot[t.id==='f-ssd'?'sd':'ed']=t.value;const o=document.getElementById('ssout');if(o)o.innerHTML=ssOut();return}if(t.dataset&&t.dataset.hf==='dd'){const o=document.getElementById('ddv');if(o)o.textContent=+t.value>0?t.value+' yds':'not set'}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='f-scq'&&!state.scSearchBusy){e.preventDefault();act('ogsearch')}});
+document.addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.wo)(state.woOpen=state.woOpen||{})[t.dataset.wo]=t.open},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushAll()});
 window.addEventListener('pagehide',()=>{pushAll()});
 if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
