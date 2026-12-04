@@ -115,7 +115,7 @@ with sync_playwright() as pw:
     check('UI: penalty source set', pg.evaluate("window.__SL_TEST.state.rounds[0].holes[0].ps") == 'T')
     pg.click('button[data-a=pen][data-v="0"]')
     check('UI: clearing the penalty clears its source', pg.evaluate("window.__SL_TEST.state.rounds[0].holes[0].ps") is None)
-    pg.click('button[data-a=ap][data-v=c]'); pg.click('button[data-a=ac][data-v="7i"]')
+    pg.click('button[data-a=ap][data-v=c]'); pg.select_option('select[data-sel=acs]', '7i')
     check('UI: approach club set', pg.evaluate("window.__SL_TEST.state.rounds[0].holes[0].ac") == '7i')
     pg.locator('button[data-a=bagopen]').first.click(); pg.fill('#f-bagnew', 'Driving iron'); pg.click('button[data-a=bagadd]')
     tb = pg.evaluate("window.__SL_TEST.state.bag")
