@@ -519,7 +519,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -676,11 +676,45 @@ function authErr(e){
   if(/popup|redirect|environment|cancelled/.test(c))return 'Google sign-in did not finish here. Use email and password instead: it works everywhere, including the Home Screen app.';
   return 'Sign-in failed ('+(c||(e&&e.message)||'error')+').';
 }
+// Reject if p has not settled within ms: Firestore waits forever for a server reply when there is no signal.
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'deadline'}),ms||20000))]);
+// Delete the account: confirm identity, delete every cloud document, then the sign-in record. Order matters:
+// Firebase only deletes a sign-in after a recent login, and the data goes before the account so nothing is orphaned.
+async function deleteAccount(pw,wipe){
+  const u=fbAuth.currentUser;if(!u)return;
+  const viaPw=(u.providerData||[]).some(x=>x&&x.providerId==='password');
+  if(viaPw&&!pw){state.acctMsg='Enter your password to confirm.';return}
+  if(navigator.onLine===false){state.acctMsg='No connection. Deleting needs signal so the copy in your account is really removed.';return}
+  let stage='auth';
+  try{
+    if(viaPw)await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));
+    else await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+    stage='data';stopSync();// nothing may re-upload while the cloud copy is being removed
+    const fs=firebase.firestore(),base='users/'+u.uid+'/';
+    const q=await withTimeout(fs.collection(base+'rounds').get({source:'server'}));
+    await withTimeout(Promise.all(q.docs.map(d=>fs.doc(base+'rounds/'+d.id).delete())));
+    await withTimeout(fs.doc(base+'meta/main').delete());
+    stage='account';await withTimeout(u.delete());
+  }catch(e){
+    const c=(e&&e.code)||'';
+    if(stage==='auth'){state.acctMsg=c==='deadline'?'No connection. Try again when you have signal.':authErr(e).replace('Sign-in failed','Could not confirm it is you');return}
+    // Stopped partway: sign out so the rounds on this device do not quietly re-upload to a half-deleted account.
+    try{await fbAuth.signOut()}catch(_){}
+    state.acctDel=false;
+    state.acctMsg='Deletion stopped partway ('+(c==='deadline'?'no connection':c||'error')+'). Nothing on this device was erased. Sign in again and tap Delete account to finish.';return;
+  }
+  state.owner=null;state.acctDel=false;state.acctEmail='';
+  if(wipe){Object.assign(state,{rounds:[],deleted:[],delAt:{},courses:{},bench:{},bag:null,clubNames:{},whsIndex:null,focus:[],activeId:null,viewId:null,setup:{nh:18}})}
+  state.acctMsg='Account deleted. Its rounds and settings were removed from the cloud'+(wipe?' and from this device.':'. Rounds on this device were kept; delete them in History or clear this site\'s data to remove them.');
+  saveLocal();
+}
 async function acct(kind){
   if(!fbAuth||state.acctBusy)return;
+  if(kind==='delopen'||kind==='delcancel'){state.acctDel=kind==='delopen';state.acctMsg='';render();return}
   const val=id=>{const el=document.getElementById(id);return el?el.value:''};
   const em=val('a-email').trim(),pw=val('a-pass');
-  if(kind!=='signout'&&kind!=='google')state.acctEmail=em;
+  const dpw=val('a-delpass'),wipe=!!(document.getElementById('a-dellocal')||{}).checked;// read before render() rebuilds the form
+  if(kind==='signin'||kind==='signup'||kind==='reset')state.acctEmail=em;
   state.acctBusy=true;state.acctMsg='';render();
   try{
     if(kind==='signin')await fbAuth.signInWithEmailAndPassword(em,pw);
@@ -688,6 +722,7 @@ async function acct(kind){
     else if(kind==='reset'){await fbAuth.sendPasswordResetEmail(em);state.acctMsg='Password reset email sent to '+em+'.'}
     else if(kind==='google')await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
     else if(kind==='signout')await fbAuth.signOut();
+    else if(kind==='delete')await deleteAccount(dpw,wipe);
   }catch(e){state.acctMsg=authErr(e)}
   state.acctBusy=false;render();
 }
@@ -698,14 +733,23 @@ function accountPanel(){
   if(fbUser===undefined&&!state.acctMsg)return s+'<div class="sub">Connecting…</div>';
   if(fbUser){
     s+=`<div class="sub" style="margin-bottom:8px">Signed in as <b>${esc(fbUser.email||'your account')}</b>. Every saved hole syncs to your account. Rounds also stay on this device, so the app works with no signal.</div>
-    <div class="acts"><button data-a="acct" data-v="signout"${dis}>Sign out</button></div>`;
+    <div class="acts"><button data-a="acct" data-v="signout"${dis}>Sign out</button>${state.acctDel?'':`<button data-a="acct" data-v="delopen"${dis}>Delete account</button>`}</div>`;
+    if(state.acctDel){
+      const viaPw=(fbUser.providerData||[]).some(x=>x&&x.providerId==='password');
+      s+=`<div class="panel" style="margin-top:10px"><b>Delete account permanently?</b>
+      <div class="sub" style="margin:6px 0 8px">This deletes your sign-in and every round and setting saved to your account in the cloud, on all devices. It cannot be undone. Export a backup first (below) if you might want your rounds later.</div>
+      ${viaPw?'<input id="a-delpass" type="password" autocomplete="current-password" placeholder="Your password, to confirm" aria-label="Password to confirm deletion">':'<div class="sub">You will be asked to sign in with Google again to confirm.</div>'}
+      <label class="sub" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="a-dellocal" type="checkbox" style="width:auto"> Also erase rounds and settings on this device</label>
+      <div class="acts"><button data-a="acct" data-v="delete"${dis}>Delete my account</button><button data-a="acct" data-v="delcancel"${dis}>Cancel</button></div></div>`;
+    }
   }else if(fbAuth){
     s+=`<div class="sub" style="margin-bottom:8px">Sign in to keep your rounds in the cloud, so clearing website data, deleting the Home Screen icon or changing phones does not lose them. Rounds already on this device are uploaded the first time you sign in.</div>
     <input id="a-email" type="email" autocomplete="username" inputmode="email" placeholder="Email" aria-label="Email" value="${esc(state.acctEmail||'')}">
     <input id="a-pass" type="password" autocomplete="current-password" placeholder="Password (6+ characters)" aria-label="Password" style="margin-top:8px">
     <div class="acts"><button data-a="acct" data-v="signin"${dis}>Sign in</button><button data-a="acct" data-v="signup"${dis}>Create account</button><button data-a="acct" data-v="reset"${dis}>Forgot password</button></div>
     <div class="acts"><button data-a="acct" data-v="google"${dis}>Continue with Google</button></div>
-    <div class="sub">Google sign-in can fail inside the Home Screen app on iPhone. If it does, use email and password.</div>`;
+    <div class="sub">Google sign-in can fail inside the Home Screen app on iPhone. If it does, use email and password.</div>
+    <div class="sub" style="margin-top:6px">By creating an account you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a>. The <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> explains what is stored and how to delete it.</div>`;
   }
   if(state.acctMsg)s+=`<div class="sub" role="status" style="margin-top:8px"><b>${esc(state.acctMsg)}</b></div>`;
   return s;
@@ -1730,6 +1774,7 @@ function viewShot(){
 function viewAbout(){
   const L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t||u.replace(/^https?:\/\//,'')}</a>`;
   let s='<h1 style="font-size:26px;margin:4px 0 4px">Sources &amp; legal</h1><div class="sub">Every outside source, dataset, method and trademark this app relies on. Numbers match the [n] markers throughout the app.</div>';
+  s+=`<h3>Privacy &amp; terms</h3><div class="lg sub"><p>${L('privacy.html','Privacy Policy')} · ${L('terms.html','Terms of Use')}. To delete your account and everything saved to it, sign in and go to History → Account &amp; cloud sync → Delete account.</p></div>`;
   s+='<h3>Sources</h3>';
   SOURCES.forEach((x,i)=>{s+=`<div class="srcl${state.srcHl===x.id?' hl':''}" id="src-${x.id}"><b>[${i+1}]</b>${esc(x.t)}<div class="sub" style="margin-top:3px">${esc(x.kind)} · Used for: ${esc(x.use)}</div><div class="sub">${L(x.u)}${x.u2?' · '+L(x.u2):''}</div></div>`});
   s+=`<h3>This app's own methods</h3><div class="lg sub">
