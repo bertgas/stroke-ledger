@@ -1,4 +1,4 @@
-"""Tests for strike quality (Mishit / Solid / Pure + mishit type) and putt miss reasons (speed / read / stroke + detail),
+"""Tests for strike quality (Mishit / Solid + mishit type; older Pure ratings count as Solid) and putt miss reasons (speed / read / stroke + detail),
 in hole entry and in every place strokes gained can be sliced: shot log, Work on, Explorer (+ saved series), Breakdown, Dashboard.
 Needs: pip install playwright && playwright install chromium. Usage from the repo root: python3 tests/strike/run_tests.py ."""
 import subprocess, sys, time, pathlib
@@ -49,12 +49,13 @@ with sync_playwright() as pw:
     pg.click('button[data-a=stk][data-v="A:M"]')
     check('Tapping the selected strike again clears it (back to not rated)', H().get('sA') is None and H().get('mA') is None)
     pg.click('button[data-a=gir][data-v=L]')
-    check('Around the green: strike row shown on a missed green', pg.locator('button[data-a=stk][data-v="G:P"]').count() == 1)
-    pg.click('button[data-a=stk][data-v="G:P"]')
-    check('Around the green: strike saved', H().get('sG') == 'P')
+    check('Around the green: strike row shown on a missed green', pg.locator('button[data-a=stk][data-v="G:S"]').count() == 1)
+    check('Strike offers Mishit and Solid only (no Pure)', pg.locator('button[data-a=stk][data-v$=":P"]').count() == 0 and pg.locator('button[data-a=stk][data-v="G:M"]').count() == 1)
+    pg.click('button[data-a=stk][data-v="G:S"]')
+    check('Around the green: strike saved', H().get('sG') == 'S')
     pg.click('button[data-a=putts][data-v="2"]') if pg.locator('button[data-a=putts][data-v="2"]').count() else None
     pg.evaluate("() => { const T = window.__SL_TEST, h = T.state.rounds[0].holes[0]; h.score = 6; T.act('putts', '3') }")
-    check('Putts: a strike row on every putt', pg.locator('button[data-a=pk][data-v="0:M"]').count() == 1 and pg.locator('button[data-a=pk][data-v="2:P"]').count() == 1)
+    check('Putts: a strike row on every putt', pg.locator('button[data-a=pk][data-v="0:M"]').count() == 1 and pg.locator('button[data-a=pk][data-v="2:S"]').count() == 1 and pg.locator('button[data-a=pk][data-v="0:P"]').count() == 0)
     check('Putts: miss reason on missed putts only', pg.locator('button[data-a=pwc][data-v="0:sp"]').count() == 1 and pg.locator('button[data-a=pwc][data-v="1:sp"]').count() == 1
           and pg.locator('button[data-a=pwc][data-v="2:sp"]').count() == 0)
     check('Putts: old short/long/left/right row is gone', pg.locator('button[data-a=pm]').count() == 0)
@@ -78,11 +79,12 @@ with sync_playwright() as pw:
     pg.evaluate(SETUP)
     r = pg.evaluate("""() => { const T = window.__SL_TEST, c = T.calc(T.state.rounds, 'tour'), sh = c.sh;
         const n = (f) => sh.filter(f).length;
-        return {appM: n(x => x.c === 'app' && x.st === 'M' && x.mt === 'fat'), appP: n(x => x.c === 'app' && x.st === 'P'), ottS: n(x => x.c === 'ott' && x.st === 'S'),
+        return {appM: n(x => x.c === 'app' && x.st === 'M' && x.mt === 'fat'), appS: n(x => x.c === 'app' && x.st === 'S'), appP: n(x => x.c === 'app' && x.st === 'P'), ottS: n(x => x.c === 'ott' && x.st === 'S'),
           argM: n(x => x.c === 'arg' && x.st === 'M' && x.mt === 'chunk'), pM: n(x => x.c === 'putt' && x.st === 'M'),
           hard: n(x => x.c === 'putt' && (x.why || []).includes('sp:H')), sp: n(x => x.c === 'putt' && (x.why || []).includes('sp')),
           legacy: n(x => x.c === 'putt' && (x.why || []).includes('sp:S')), holed: n(x => x.c === 'putt' && !x.miss && x.why !== null)} }""")
-    check('Shot log carries strike and mishit type for every category', r['appM'] == 27 and r['appP'] == 15 and r['ottS'] == 54 and r['argM'] == 12 and r['pM'] == 27, r)
+    check('Older Pure ratings count as Solid (none left as Pure)', r['appS'] == 27 and r['appP'] == 0, r)
+    check('Shot log carries strike and mishit type for every category', r['appM'] == 27 and r['ottS'] == 54 and r['argM'] == 12 and r['pM'] == 27, r)
     check('Shot log carries putt reasons as cause and cause:detail tags', r['hard'] == 27 and r['sp'] == 39 and r['legacy'] == 12, r)
     check('Holed putts carry no reason', r['holed'] == 0, r)
 

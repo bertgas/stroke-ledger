@@ -28,7 +28,7 @@ with sync_playwright() as pw:
             check('Wide: Breakdown sections flow into 3 columns', len(set(lefts)) >= 3, sorted(set(lefts)))
             g = pg.evaluate("[...document.querySelectorAll('.cmpgrid .cmpg')].map(c => Math.round(c.getBoundingClientRect().left))")
             check('Wide: comparison split into one table per group, side by side', len(g) >= 4 and len(set(g)) >= 3 and not pg.locator('.w-compare .m-only').is_visible(), g)
-            pg.evaluate("() => { const T = window.__SL_TEST; T.state.showCnt = true; T.state.rounds[0].holes.forEach(h => { h.gir = 'Y' }); T.state.scope = 'round'; T.state.viewId = 'a'; T.render() }")
+            pg.evaluate("() => { const T = window.__SL_TEST; T.state.showCnt = true; T.state.rounds[0].holes.forEach(h => { h.gir = 'Y'; h.score = 4; h.putts = 2 }); T.state.scope = 'round'; T.state.viewId = 'a'; T.render() }")
             hs = pg.evaluate("[...document.querySelectorAll('.cmpg tbody tr')].map(r => Math.round(r.getBoundingClientRect().height))")
             check('Wide, counts on: every comparison row the same height (incl. scrambling with no missed greens)', len(set(hs)) == 1 and len(hs) >= 20, sorted(set(hs)))
             check('Scrambling with no missed greens shows an empty-state count', 'no missed greens yet' in pg.inner_text('.cmpgrid'))
