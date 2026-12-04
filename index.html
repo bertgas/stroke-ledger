@@ -198,7 +198,8 @@ body{overflow-x:hidden}
 <nav>
   <button data-a="nav" data-v="play">Play</button>
   <button data-a="nav" data-v="summary">Summary</button>
-  <button data-a="nav" data-v="bench">Benchmarks</button>
+  <button data-a="nav" data-v="shot">Shot SG</button>
+  <button data-a="nav" data-v="bench">Bench</button>
   <button data-a="nav" data-v="hist">History</button>
   <button data-a="nav" data-v="about">Sources</button>
 </nav>
@@ -261,12 +262,13 @@ const DEF={
   eac:[2.87,3.05,3.20,3.38,3.56,3.74,3.92],
   ead:[3.06,3.30,3.52,3.76,4.00,4.24,4.48],
   eae:[3.35,3.70,4.00,4.32,4.64,4.96,5.28],
-  // lie: strokes added to expected strokes (lrs/lss inside 100 yds, lr/ls at 100+ yds), and multiplier on GIR %
+  // lie: strokes added to expected strokes (lrs/lss inside 100 yds, lr/ls at 100+ yds), and multiplier on GIR %.
+  // Tour lrs/lss = Broadie Table B.1 average premium over fairway, 10-100 yds; lr/ls/lx = same, 100-200 yds. Tiers keep their original steps above Tour (estimate).
   lrs:[0.20,0.22,0.24,0.26,0.28,0.30,0.32],
-  lss:[0.28,0.31,0.34,0.38,0.42,0.46,0.50],
-  lr:[0.22,0.24,0.26,0.28,0.30,0.32,0.34],
-  ls:[0.45,0.48,0.51,0.55,0.59,0.63,0.67],
-  lx:[0.70,0.75,0.80,0.85,0.90,0.95,1.00],
+  lss:[0.33,0.36,0.39,0.43,0.47,0.51,0.55],
+  lr:[0.23,0.25,0.27,0.29,0.31,0.33,0.35],
+  ls:[0.34,0.37,0.40,0.44,0.48,0.52,0.56],
+  lx:[0.85,0.90,0.95,1.00,1.05,1.10,1.15],
   gfr:[0.80,0.80,0.78,0.76,0.74,0.72,0.70],
   gfs:[0.50,0.48,0.46,0.44,0.42,0.40,0.38],
   gfx:[0.35,0.35,0.33,0.31,0.29,0.27,0.25],
@@ -289,7 +291,7 @@ const DEF={
 };
 // Source status. Tour column: S sourced (secondary), D derived from sourced points, I constrained by a sourced aggregate, E estimate.
 // Handicap tiers: I informed by published amateur data (Arccos, Shot Scope via secondary articles), E estimate. U = your override.
-const SRC_T={putts18:'S',gir:'S',three:'S',mka:'D',mkb:'D',mkc:'D',mkd:'D',mke:'D',mkf:'D',mkg:'D',mkh:'D',mki:'D',epa:'D',epb:'D',epc:'D',epd:'D',epe:'D',epf:'D',epg:'D',eph:'D',epi:'D',apc:'D',apd:'D',ape:'D',apa:'I',apb:'I',eaa:'D',eab:'D',lrs:'D',lss:'D',lr:'I',pfc:'D',pfe:'S',prc:'D',pre:'S',pfa:'I',pfb:'I',pfd:'I',pra:'I',prb:'I',prd:'I'};
+const SRC_T={putts18:'S',gir:'S',three:'S',mka:'D',mkb:'D',mkc:'D',mkd:'D',mke:'D',mkf:'D',mkg:'D',mkh:'D',mki:'D',epa:'D',epb:'D',epc:'D',epd:'D',epe:'D',epf:'D',epg:'D',eph:'D',epi:'D',apc:'D',apd:'D',ape:'D',apa:'I',apb:'I',eaa:'D',eab:'D',eac:'D',ead:'D',eae:'D',lrs:'D',lss:'D',lr:'D',ls:'D',lx:'D',pfc:'D',pfe:'S',prc:'D',pre:'S',pfa:'I',pfb:'I',pfd:'I',pra:'I',prb:'I',prd:'I'};
 const SRC_I=new Set(['gir','ppg','three','apa','apb','apc','apd','ape','pfa','pfb','pfc','pfd','pfe','pra','prb','prc','prd','pre']);
 // Scratch putting at c/d/e is sourced (golf.com/Sherman); flag it explicitly in srcOf below.
 const SRC_SCR_PUTT=new Set(['mkc','mkd','mke']);
@@ -298,9 +300,10 @@ const SRC_L={S:'Sourced (secondary)',D:'Derived from sourced points',I:'Estimate
 /* ---------- Sources & citations ----------
    Every third-party fact, method, dataset, trademark and asset the app relies on. Inline markers [n] link to the Sources tab. */
 const SOURCES=[
- {id:'broadie2012',t:'Mark Broadie (2012). “Assessing Golfer Performance on the PGA TOUR.” Interfaces 42(2): 146–165. INFORMS.',u:'https://doi.org/10.1287/inte.1120.0626',u2:'https://business.columbia.edu/sites/default/files-efs/pubfiles/4996/assessing_golfer_performance.full.pdf',use:'The strokes-gained method this app is built on; Tour baseline concept.',kind:'Primary (peer-reviewed)'},
+ {id:'broadie2012',t:'Mark Broadie (2012). “Assessing Golfer Performance on the PGA TOUR.” Interfaces 42(2): 146–165. INFORMS.',u:'https://doi.org/10.1287/inte.1120.0626',u2:'https://business.columbia.edu/sites/default/files-efs/pubfiles/4996/assessing_golfer_performance.full.pdf',use:'The strokes-gained method this app is built on; Tour baseline concept. Table B.1 (Tour strokes to hole out by yards from tee, fairway, rough, sand and recovery, 10–600 yds) is the off-green baseline for the single-shot calculator, entered as printed.',kind:'Primary (peer-reviewed)'},
  {id:'broadie2008',t:'Mark Broadie (2008). “Assessing Golfer Performance Using Golfmetrics.” Science and Golf V: Proceedings of the 2008 World Scientific Congress of Golf, 253–262.',u:'https://business.columbia.edu/sites/default/files-efs/pubfiles/2851/broadie_wscg_v_200802.pdf',use:'Original introduction of strokes gained; amateur vs pro shot-value framework.',kind:'Primary'},
  {id:'broadie2014',t:'Mark Broadie (2014). Every Shot Counts: Using the Revolutionary Strokes Gained Approach to Improve Your Golf Performance and Strategy. Gotham Books.',u:'https://business.columbia.edu/insights/chazen-global-insights/insights-gained',use:'Tour per-foot putting table and Table A-23 (strokes to hole out and up-and-down by distance and lie). Values were entered by hand and bucket-averaged by this app; they are derived figures, not the published table.',kind:'Primary (book; no full text online)'},
+ {id:'pgaputt',t:'PGA TOUR (2010). “Strokes Gained – Putting: 2010 Baseline Probabilities” (expected putts by distance, 1–100 ft), pgatour.com. Page no longer online; table read from a verbatim copy on TheSandTrap.com.',u:'https://thesandtrap.com/t/51757/pga-tour-putts-gained-make-percentage-stats',u2:'https://www.golfmagic.com/pga-tour/putting-probabilities-how-does-your-putting-stack-against-pga-tour-players',use:'Green baseline for the single-shot strokes-gained calculator. Cross-checked against ShotLink expected putts on GolfMagic (within about 0.01 at shared distances).',kind:'Primary (archived copy) + secondary check'},
  {id:'pgatour',t:'PGA TOUR, Inc. Official statistics: Putts Per Round (stat 119) and 3-Putt Avoidance (stat 426).',u:'https://www.pgatour.com/stats/stat.119.html',u2:'https://www.pgatour.com/stats/stat.426.html',use:'Tour putts per round and 3-putt rate (Tour column). Statistics are collected by the PGA TOUR’s ShotLink system.',kind:'Primary'},
  {id:'gmputts',t:'Golf Monthly. “How Many Putts Does The Average PGA Tour Player Take Per Round?”',u:'https://www.golfmonthly.com/features/how-many-putts-does-the-average-pga-tour-player-take-per-round',use:'Season-average Tour putts per round (secondary check on the PGA TOUR figure).',kind:'Secondary'},
  {id:'sherman',t:'GOLF.com. “5 key stats about scratch golfers,” citing Jon Sherman (Practical Golf).',u:'https://golf.com/instruction/5-key-stats-scratch-golfers-manage-expectations/',use:'Scratch make rates from 5, 8 and 10 ft (66%, 41%, 33%), used for the Scratch putting tier.',kind:'Secondary'},
@@ -345,6 +348,62 @@ const ARG={E:[[2.17,2.34,2.47],[2.37,2.57,2.53],[2.50,2.69,2.65],[2.61,2.80,2.87
 // Handicap tiers (estimate): scale up-and-down by the tier scrambling baseline; each point lost costs about 1.1 strokes.
 const argU=(B,T,b,l)=>ARG.U[b][l]*(T.scr?B.scr/T.scr:1);
 const argE=(B,T,b,l)=>ARG.E[b][l]+1.1*(ARG.U[b][l]-argU(B,T,b,l))/100;
+/* ---------- Single-shot strokes gained (Tour baseline only) ----------
+   Off the green: Broadie (2012) Table B.1, PGA TOUR average strokes to hole out by yards and lie (ShotLink 2003-2010, 8M+ shots).
+   Rows 10-90 yds have no tee value; tee starts at 100. Values entered as printed; linear interpolation between rows. */
+const SSB_D=[10,20,30,40,50,60,70,80,90,100,120,140,160,180,200,220,240,260,280,300,320,340,360,380,400,420,440,460,480,500,520,540,560,580,600];
+const SSB={
+  T:[null,null,null,null,null,null,null,null,null,2.92,2.99,2.97,2.99,3.05,3.12,3.17,3.25,3.45,3.65,3.71,3.79,3.86,3.92,3.96,3.99,4.02,4.08,4.17,4.28,4.41,4.54,4.65,4.74,4.79,4.82],
+  F:[2.18,2.40,2.52,2.60,2.66,2.70,2.72,2.75,2.77,2.80,2.85,2.91,2.98,3.08,3.19,3.32,3.45,3.58,3.69,3.78,3.84,3.88,3.95,4.03,4.11,4.19,4.27,4.34,4.42,4.50,4.58,4.66,4.74,4.82,4.89],
+  R:[2.34,2.59,2.70,2.78,2.87,2.91,2.93,2.96,2.99,3.02,3.08,3.15,3.23,3.31,3.42,3.53,3.64,3.74,3.83,3.90,3.95,4.02,4.11,4.21,4.30,4.40,4.49,4.58,4.68,4.77,4.87,4.96,5.06,5.15,5.25],
+  S:[2.43,2.53,2.66,2.82,2.92,3.15,3.21,3.24,3.24,3.23,3.21,3.22,3.28,3.40,3.55,3.70,3.84,3.93,4.00,4.04,4.12,4.26,4.41,4.55,4.69,4.83,4.97,5.11,5.25,5.40,5.54,5.68,5.82,5.96,6.10],
+  X:[3.45,3.51,3.57,3.71,3.79,3.83,3.84,3.84,3.82,3.80,3.78,3.80,3.81,3.82,3.87,3.92,3.97,4.03,4.10,4.20,4.31,4.44,4.56,4.66,4.75,4.84,4.94,5.03,5.13,5.22,5.32,5.41,5.51,5.60,5.70]};
+// Green: PGA TOUR Strokes Gained-Putting 2010 baseline, expected putts at 1-100 ft (index = feet - 1).
+// 31 ft is printed as 1.993 (same as 32 ft, an apparent typo); 1.985 is used. Past 93 ft the published curve flattens and dips; held at its 2.384 peak.
+const SSG=[1.001,1.009,1.053,1.147,1.256,1.357,1.443,1.515,1.575,1.626,1.669,1.705,1.737,1.765,1.790,1.811,1.830,1.848,1.863,1.878,
+  1.891,1.903,1.914,1.924,1.934,1.944,1.953,1.961,1.970,1.978,1.985,1.993,2.001,2.009,2.016,2.024,2.032,2.039,2.047,2.055,
+  2.062,2.070,2.078,2.086,2.094,2.102,2.110,2.118,2.127,2.135,2.143,2.152,2.160,2.168,2.177,2.185,2.193,2.202,2.210,2.218,
+  2.226,2.234,2.242,2.250,2.257,2.265,2.272,2.279,2.286,2.293,2.299,2.306,2.312,2.318,2.324,2.329,2.334,2.339,2.344,2.349,
+  2.353,2.357,2.361,2.364,2.367,2.370,2.373,2.375,2.377,2.379,2.381,2.382,2.383,2.384,2.384,2.384,2.384,2.384,2.384,2.384];
+const SSL=[['T','Tee'],['F','Fairway'],['R','Rough'],['S','Sand'],['X','Recovery'],['G','Green']];
+const SSLN=Object.fromEntries(SSL);
+const ssUnit=l=>l==='G'?'ft':'yds';
+const ssMax=l=>l==='G'?100:600;
+function ssGreen(ft){if(ft<=1)return 1+0.001*Math.max(0,ft);const i=Math.floor(ft),f=ft-i;return i>=100?SSG[99]:SSG[i-1]+f*(SSG[i]-SSG[i-1])}
+function ssRow(l,y){let i=SSB_D.findIndex(d=>d>=y);if(i<=0)return SSB[l][0];const d0=SSB_D[i-1],d1=SSB_D[i],a=SSB[l][i-1],b=SSB[l][i];return a+(b-a)*(y-d0)/(d1-d0)}
+// Expected Tour strokes to hole out. Returns {e, est:[notes on anything that is this app's own estimate]} or {err}.
+function ssExp(l,d){
+  if(!(d>0))return{err:'Enter a distance.'};
+  if(d>ssMax(l))return{err:`${SSLN[l]} baseline stops at ${ssMax(l)} ${ssUnit(l)}.`};
+  if(l==='G'){const est=[];if(d>93)est.push('green over 93 ft: held at the 93 ft value');return{e:ssGreen(d),est}}
+  const est=[];let lie=l;
+  if(l==='T'&&d<100){lie='F';est.push('tee under 100 yds uses the fairway row (no Tour tee data below 100)')}
+  if(d<10){// below the table: putting value from the same distance plus the lie's premium over the green at 10 yds
+    est.push(SSLN[lie].toLowerCase()+' under 10 yds: green value at that distance plus the '+SSLN[lie].toLowerCase()+' premium at 10 yds');
+    return{e:ssGreen(d*3)+SSB[lie][0]-ssGreen(30),est}}
+  return{e:ssRow(lie,d),est};
+}
+// Strokes gained for one shot = E(start) - E(finish) - 1 - penalty strokes. Holed: E(finish) = 0.
+function ssCalc(q){
+  const sd=parseFloat(q.sd),a=ssExp(q.sl,sd);if(a.err)return{err:'Start: '+a.err};
+  let b={e:0,est:[]};
+  if(q.el!=='H'){b=ssExp(q.el,parseFloat(q.ed));if(b.err)return{err:'Finish: '+b.err}}
+  const pen=+q.pen||0;
+  return{e0:a.e,e1:b.e,pen,sg:a.e-b.e-1-pen,est:a.est.concat(b.est.filter(x=>!a.est.includes(x)))};
+}
+/* ---------- Exact-yardage expected strokes for round analytics ----------
+   Tour = Broadie Table B.1 at the exact yardage. Handicap tiers and Benchmark overrides are applied as offsets:
+   approach = (tier ea value - Tour default) interpolated between bucket midpoints; lie = (tier lie premium - Tour default);
+   tee shot on a par 4/5 = (tier par average - Tour par average). Offsets are this app's own estimates. */
+const AMID=[25,75,125,175,225];
+function tierOffA(B,y){const o=AK.map(k=>B['ea'+k]-DEF['ea'+k][0]);if(y<=AMID[0])return o[0];if(y>=AMID[4])return o[4];
+  const i=AMID.findIndex(m=>m>=y);return o[i-1]+(o[i]-o[i-1])*(y-AMID[i-1])/(AMID[i]-AMID[i-1])}
+const LIEK={R:['lrs','lr'],S:['lss','ls'],X:['lx','lx']};
+function lieOffT(B,l,y){const k=LIEK[l];if(!k)return 0;const c=k[y<100?0:1];return B[c]-DEF[c][0]}
+// Expected strokes from an approach point at y yards in lie l (T, F, R, S, X).
+function eApp(B,l,y){const L=(LIEK[l]||l==='T')?l:'F',x=ssExp(L,Math.min(Math.max(y,1),600));return x.e+tierOffA(B,y)+lieOffT(B,L,y)}
+// Expected strokes for a whole par 4 or 5 from the tee at its length.
+function eTee(B,par,y){return ssExp('T',Math.min(Math.max(y,1),600)).e+(B['s'+par]-DEF['s'+par][0])}
 const PMID={a:1.5,b:3,c:5,d:7.5,e:10.5,f:14,g:19,h:26,i:40};
 // Tee clubs for par 4/5 tee shots. A new hole pre-selects the club used on the previous par 4/5 of the round (Driver on the first).
 // The bag (editable): an ordered list of club ids. Names live in state.clubNames and are never deleted, so past rounds keep their labels.
@@ -416,7 +475,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['acctMsg','acctBusy','srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['shot','acctMsg','acctBusy','srcHl','bagOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -641,7 +700,7 @@ function calc(rs,tier){
   const n=H.length;if(!n)return null;
   let sc=0,par=0,pt=0,pen=0,fwA=0,fwH=0,fwL=0,fwR=0,girH=0,gp=0,gputts=0,scA=0,scS=0,one=0,three=0,bird=0,pr=0,bog=0,dbl=0;
   const gm={L:0,R:0,S:0,O:0,SL:0,SR:0,OL:0,OR:0},pa={3:[0,0],4:[0,0],5:[0,0]};
-  let gTot=0,gPutt=0,gPen=0,gOtt=0,gApp=0,gAppArg=0,gArg=0,gOth=0,sgn=0,split=0,apn=0,adjS=0,argN=0;
+  let gTot=0,gPutt=0,gPen=0,gOtt=0,gApp=0,gAppArg=0,gArg=0,gOth=0,gCrs=0,sgn=0,split=0,apn=0,adjS=0,argN=0,ottL=0,ott5=0,apX=0;
   const pb={},ab={},al={},gb={},gz={},gpx={},npx={};
   AK.forEach(k=>{gpx[k]={f:{n:0,sum:0},r:{n:0,sum:0}}});
   GK.forEach(k=>npx[k]={n:0,sum:0});
@@ -680,13 +739,24 @@ function calc(rs,tier){
       }
     }
     gTot+=totG;gPutt+=putG;gPen+=penG;gArg+=argG;
-    const lie=h.lie||(h.par===3?'T':null);
-    let isSplit=false,app=0;
+    const lie=h.lie||(h.par===3?'T':null),ty=r.yds&&r.yds[i];
+    // Exact approach yardage when it is known and agrees with the logged bucket: par 3 = tee yardage, par 4 = yards left after the drive.
+    const ay=h.par===3?(ty&&bucketOf(ty)===h.ap?ty:null):h.par===4&&h.dl>0&&bucketOf(h.dl)===h.ap?h.dl:null;
+    const Eap=h.ap?(ay?eApp(B,lie||'F',ay):B['ea'+h.ap]+lieAdd(B,lie,h.ap)):null;if(ay)apX++;
+    // Shot categories are measured against hole length where the tee yardage is on file; the hole total stays against the
+    // rating/slope-adjusted par average. The difference goes to its own "course vs hole length" row (crs), not to any skill.
+    let isSplit=false,app=0,ottV=null;
     if(h.ap&&h.pen===0&&(h.par===3||h.par===4)){
-      const E=B['ea'+h.ap]+lieAdd(B,lie,h.ap),ott=h.par===4?B.s4+adj-1-E:0;
-      app=totG-putG-penG-ott-argG;gOtt+=ott;split++;isSplit=true;
+      let ott=0,crs=0;
+      if(h.par===4){if(ty){const Lt=eTee(B,4,ty);crs=B.s4+adj-Lt;ott=Lt-1-Eap;ottL++}else ott=B.s4+adj-1-Eap;ottV=ott}
+      else if(ay)crs=B.s3+adj-Eap;
+      app=totG-putG-penG-ott-argG-crs;gOtt+=ott;gCrs+=crs;split++;isSplit=true;
       if(h.gir==='Y'||hasArg)gApp+=app;else gAppArg+=app;
       ab[h.ap].sg+=app;
+    }else if(h.par===5&&h.pen===0&&ty&&h.dl>0&&h.dl<ty&&h.fw){
+      // Par 5 drive: Tour expected from the tee at the hole's length - 1 - expected from where the drive finished.
+      const Lt=eTee(B,5,ty),crs=B.s5+adj-Lt;ottV=Lt-1-eApp(B,h.fw==='H'?'F':'R',h.dl);
+      gOtt+=ottV;gCrs+=crs;ott5++;gOth+=totG-putG-penG-argG-ottV-crs;
     }else gOth+=totG-putG-penG-argG;
     if(h.ap){
       apn++;const a=ab[h.ap];a.n++;if(h.gir==='Y')a.gir++;a.exp+=B['ap'+h.ap]*gfac(B,lie);a.expT+=T['ap'+h.ap]*gfac(T,lie);
@@ -702,7 +772,7 @@ function calc(rs,tier){
     if(h.putts>=3)t5.three.push(-putG);
     if(rel>=1&&(h.ap==='a'||h.ap==='b'||h.ap==='c'))t5.b150.push(lost);
     if(h.gir!=='Y'&&(h.gc||1)>=2)t5.ud.push(hasArg?-argG:lost);
-    const ty=r.yds&&r.yds[i],dv=h.par>=4?(h.dd>0?h.dd:(ty&&h.dl!=null&&h.dl<ty?ty-h.dl:null)):null;
+    const dv=h.par>=4?(h.dd>0?h.dd:(ty&&h.dl!=null&&h.dl<ty?ty-h.dl:null)):null;
     if(h.par>=4&&h.tc){const q=cl[h.tc]||(cl[h.tc]={n:0,dn:0,sum:0,max:0,fwH:0,fwA:0});q.n++;if(h.fw){q.fwA++;if(h.fw==='H')q.fwH++}if(dv!=null){q.dn++;q.sum+=dv;q.max=Math.max(q.max,dv)}}
     if(dv!=null){dd.n++;dd.sum+=dv;dd.max=Math.max(dd.max||0,dv);dd.m=(dd.m||0)+(h.dd>0?1:0);const pp=dd['p'+h.par]||(dd['p'+h.par]={n:0,sum:0});pp.n++;pp.sum+=dv}
     hs.push({r,i,sg:totG});
@@ -715,12 +785,12 @@ function calc(rs,tier){
      if(isSplit)asg=app;
      else if(h.ap&&h.par===5&&h.pen===0){
        const after=h.gir==='Y'?(h.putts===0?0:pd[0]?B['ep'+pd[0]]:null):(eArg!=null?eArg:null);
-       if(after!=null)asg=B['ea'+h.ap]+lieAdd(B,lie,h.ap)-1-after;
+       if(after!=null)asg=Eap-1-after;
      }
      sh.push({c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0});}
     if(h.gir&&h.gir!=='Y'){const gc=h.gc||1;sh.push({c:'arg',d:h.gd||'?',l:h.gl||'?',sg:hasArg?argG:null,ud:gc+h.putts<=2?1:0,p:h.par})}
-    if(h.par>=4){const hl=ty?(ty<350?'a':ty<400?'b':ty<450?'c':'d'):'?',ok4=isSplit&&h.par===4;
-      sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ok4?B.s4+adj-1-B['ea'+h.ap]-lieAdd(B,lie,h.ap):null,dv,p:h.par,tc:h.tc||'?'})}
+    if(h.par>=4){const hl=ty?(ty<350?'a':ty<400?'b':ty<450?'c':'d'):'?';
+      sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ottV,dv,p:h.par,tc:h.tc||'?'})}
   });
   const p=(a,b)=>b?a/b*100:null,k=18/n;
   return{
@@ -728,9 +798,9 @@ function calc(rs,tier){
     m:{fir:p(fwH,fwA),gir:p(girH,n),scr:p(scS,scA),pen18:pen*k,putts18:pt*k,ppg:gp?gputts/gp:null,
        one:p(one,n),three:p(three,n),bird:p(bird,n),pars:p(pr,n),bog:p(bog,n),dbl:p(dbl,n),
        s3:pa[3][1]?pa[3][0]/pa[3][1]:null,s4:pa[4][1]?pa[4][0]/pa[4][1]:null,s5:pa[5][1]?pa[5][0]/pa[5][1]:null},
-    sg:{tot:gTot*k,putt:gPutt*k,pen:gPen*k,ott:gOtt*k,app:gApp*k,appArg:gAppArg*k,arg:gArg*k,other:gOth*k},
+    sg:{tot:gTot*k,putt:gPutt*k,pen:gPen*k,ott:gOtt*k,app:gApp*k,appArg:gAppArg*k,arg:gArg*k,other:gOth*k,crs:gCrs*k},
     cnt:{fir:[fwH,fwA],gir:[girH,n],scr:[scS,scA],pen18:[pen,n],putts18:[pt,n],ppg:[gputts,gp],one:[one,n],three:[three,n],bird:[bird,n],pars:[pr,n],bog:[bog,n],dbl:[dbl,n],s3:pa[3],s4:pa[4],s5:pa[5]},
-    sgn,split,apn,argN,miss:scA,cl,pb,ab,al,gb,gz,gpx,npx,fw:{H:fwH,L:fwL,R:fwR},gm:Object.assign({Y:girH},gm),am,pmb,t5,dd,hs,sh
+    sgn,split,apn,argN,ottL,ott5,apX,miss:scA,cl,pb,ab,al,gb,gz,gpx,npx,fw:{H:fwH,L:fwL,R:fwR},gm:Object.assign({Y:girH},gm),am,pmb,t5,dd,hs,sh
   };
 }
 function sortedRounds(){return state.rounds.filter(r=>doneCount(r)>0).sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id))}
@@ -1260,7 +1330,7 @@ const QB=[['a','<200'],['b','200–225'],['c','225–250'],['d','250–275'],['e
 const QN={ott:'Driving',app:'Approach',arg:'Around the green',putt:'Putting'},QU={ott:'yds, hole length',app:'yds',arg:'yds to hole',putt:'ft'};
 const QP={ott:[['*','Par 4 & 5'],['4','Par 4'],['5','Par 5']],app:[['*','All pars'],['3','Par 3'],['4','Par 4'],['5','Par 5']]};
 // What a shot needs before strokes gained can be credited, shown when some shots in the filter have none.
-const QMISS={ott:'par 4 with fairway and approach distance, no penalty',app:'approach distance; par 5 also needs the first-putt distance or the around-the-green spot; no penalty',arg:'distance to hole, lie, and first-putt distance',putt:'putt distance, plus the next putt\'s distance on a miss'};
+const QMISS={ott:'fairway result and approach distance (par 4) or tee yardage and yards left (par 5), no penalty',app:'approach distance; par 5 also needs the first-putt distance or the around-the-green spot; no penalty',arg:'distance to hole, lie, and first-putt distance',putt:'putt distance, plus the next putt\'s distance on a miss'};
 // ---- Explorer trend chart: up to 5 saved filters, strokes gained per round across all history ----
 const QDD=f=>f.c==='ott'&&f.b==='drive'?QB:QD[f.c];
 function qMatch(x,f){
@@ -1348,11 +1418,11 @@ function queryPanel(tier,single){
     return `<tr class="${a0.length?'':'dim'}"${bold?' style="font-weight:700"':''}><td>${l}</td><td>${a0.length}</td><td class="${a.length?cls(t):'neu'}">${a.length?sg(t,2):'–'}</td><td>${a.length?sg(t/a.length,2):'–'}</td>${q.c==='ott'?`<td>${dz.length?Math.round(dz.reduce((p,x)=>p+x.dv,0)/dz.length):'–'}</td>`:''}${isArg?`<td>${a0.length?u+'/'+a0.length:'–'}</td>`:''}</tr>`};
   DD.forEach(([k,l])=>{s+=row(l,m.filter(x=>kf(x)===k),q.d===k)});
   if(noD)s+=row(q.c==='ott'&&q.b==='drive'?'No drive length':q.c==='ott'?'No hole length':'No distance',m.filter(x=>kf(x)==='?'),false);
-  const N={ott:'Driving strokes gained = par 4 tee shots with fairway and approach distance logged and no penalty. Par 5 tee shots show count and distance only: there is no sourced 200–300 yd baseline, so no strokes gained. Hole length comes from the tee yardage on file; drive length = your slider entry, else tee yardage minus yards left.',
+  const N={ott:'Driving strokes gained = Tour expected strokes from the tee at the hole\'s length (Broadie Table B.1), minus 1, minus expected strokes from where the drive finished. Needs tee yardage on file and yards left; no penalty. Par 4s without tee yardage fall back to the par 4 average. Drive length = your slider entry, else tee yardage minus yards left.',
     app:'Approach = the shot at the green, every hole. Par 3/4 use the same split as the Summary; where around-the-green data is missing it also includes the short game. Par 5 is shot-level: expected strokes from the approach point, minus 1, minus expected strokes from where it finished (this app\'s own method). Holes with a penalty are counted but get no strokes gained, since the penalty can\'t be placed.',
     arg:'Around the green = the chip or pitch on every missed green. Strokes gained = expected strokes from that distance and lie, minus shots before the first putt, minus expected putts from the first-putt distance. Up-and-down = holed in 2 or fewer from off the green.',
     putt:'Putting = every putt. A putt without a distance is counted under Any but gets no strokes gained.'};
-  const unv=q.c==='putt'?'Tour putting is derived from Broadie\'s published table'+cite('broadie2014')+'; handicap tiers are estimates informed by'+cite('sherman','shotscope'):q.c==='arg'?'Tour around-the-green is derived from Broadie Table A-23'+cite('broadie2014')+'; handicap tiers are scaled estimates':'driving and approach baselines are mostly estimates (Tour 100+ yds partly derived from published data; tiers shaped by'+cite('arccos50','arccosgir')+')';
+  const unv=q.c==='putt'?'Tour putting is derived from Broadie\'s published table'+cite('broadie2014')+'; handicap tiers are estimates informed by'+cite('sherman','shotscope'):q.c==='arg'?'Tour around-the-green is derived from Broadie Table A-23'+cite('broadie2014')+'; handicap tiers are scaled estimates':'Tour driving and approach expected strokes come from Broadie Table B.1'+cite('broadie2012')+'; handicap tiers are offsets estimated by this app (GIR shaped by'+cite('arccos50','arccosgir')+')';
   s+='</tbody></table><div class="sub">'+N[q.c]+' Rows follow the current par and lie/result filters. <b>⚠ Unverified:</b> '+unv+'. See Benchmarks for source flags.</div>';
   const F=state.qser||[],cur={c:q.c,b:q.c==='ott'?(q.b||'hole'):undefined,d:q.d,l:q.l,p:q.p,k:q.c==='ott'?q.k:undefined},dup=F.some(f=>qKey(f)===qKey(cur));
   s+=`<h3>Strokes gained trend</h3><div class="acts" style="margin:0 0 8px;flex-wrap:wrap"><button data-a="qadd" ${F.length>=5||dup?'disabled':''}>${dup?'Already on chart':F.length>=5?'Chart full (5)':'＋ Add “'+esc(qLabel(cur))+'” to chart'}</button></div>`;
@@ -1378,11 +1448,12 @@ function viewSummary(){
   const items=[['Off the tee',c.sg.ott],['Approach',c.sg.app],['Around the green',c.sg.arg],['Putting',c.sg.putt],['Penalties',c.sg.pen]];
   if(Math.abs(c.sg.appArg)>0.05)items.splice(2,0,['Approach + short game (unsplit)',c.sg.appArg]);
   if(Math.abs(c.sg.other)>0.05)items.push(['Unallocated full shots',c.sg.other]);
+  if(Math.abs(c.sg.crs)>0.05)items.push(['Course vs hole length (not a skill)',c.sg.crs]);
   const mx=Math.max(.5,...items.map(i=>Math.abs(i[1])));
   s+='<h3>Strokes gained by component</h3>'+items.map(([l,v])=>{const w=Math.abs(v)/mx*50;
     return `<div class="brow"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos" style="left:50%;width:${w}%"></div>`:`<div class="bar neg" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${cls(v)}">${sg(v,1)}</div></div>`}).join('');
-  const worst=items.slice().sort((a,b)=>a[1]-b[1])[0];
-  s+=`<div class="note">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`} The off-tee and approach split covers ${c.split} of ${c.n} holes (par 3 and 4, no penalties, approach distance logged). Around-the-green data covers ${c.argN} of ${c.miss} missed greens; missed greens without it stay in the unsplit row. Putting uses the first-putt distance on ${c.sgn} of ${c.n} holes.${Math.abs(c.adj18)>=0.05?` Baselines include a course-difficulty adjustment of ${sg(c.adj18,1)} expected strokes per 18 from rating and slope.`:''}</div>`;
+  const worst=items.filter(x=>!x[0].startsWith('Course vs')).sort((a,b)=>a[1]-b[1])[0];
+  s+=`<div class="note">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`} The off-tee and approach split covers ${c.split} of ${c.n} holes (par 3 and 4, no penalties, approach distance logged). Driving is measured against each hole's length (Broadie Table B.1)${cite('broadie2012')} on ${c.ottL} par 4s and ${c.ott5} par 5s with tee yardage and yards left on file; ${c.apX} approaches use exact yardage rather than the distance bucket.${Math.abs(c.sg.crs)>0.05?` Course vs hole length = how much harder (−) or easier (+) your rating- and slope-adjusted par averages were than the length-based baseline; it is kept out of every skill row and still counts in the total.`:''} Around-the-green data covers ${c.argN} of ${c.miss} missed greens; missed greens without it stay in the unsplit row. Putting uses the first-putt distance on ${c.sgn} of ${c.n} holes.${Math.abs(c.adj18)>=0.05?` Baselines include a course-difficulty adjustment of ${sg(c.adj18,1)} expected strokes per 18 from rating and slope.`:''}</div>`;
   s+=queryPanel(tier,single)+leaksPanel(c)+t5Panel(c)+focusPanel(tier)+holePanel(c,single,tier);
   s+=distTable(c,tier,'Putting by distance',PK.map((x,i)=>{const b=c.pb[x],pb=P&&P.pb[x];return{l:PL[i],n:b.n,k:b.made,you:b.n?b.made/b.n*100:null,pers:pb&&pb.n?pb.made/pb.n*100:null,base:B['mk'+x],tour:T['mk'+x],sg:b.sg}}),'Putts','Make',hasP);
   s+='<div class="sub">Every putt counts at its own distance; the last is holed, earlier ones missed. SG needs the next putt distance too. Rows under 5 are dimmed. Baseline: '+SRC_L[srcOf(tier,'mkc')].toLowerCase()+'.</div>';
@@ -1440,7 +1511,7 @@ function citations(){
 function viewBench(){
   const t=state.benchTier,B=bench(t),T=bench('tour'),ov=state.bench[t]||{},isT=t==='tour';
   let s='<h1 style="font-size:26px;margin:4px 0 8px">Benchmarks</h1>'+compareTable()+chips(TIERS.map(x=>[x,TS[x]]),t,'btier');
-  s+='<div class="note"><b>Source key.</b> '+['S','D','I','E','U'].map(c=>badge(c)+' '+SRC_L[c].toLowerCase()).join(' · ')+'.<br>Sourced: Tour putts per round (28.95), GIR (about 66%) and 3-putts (0.51 per round). Derived: Tour make % and expected putts by distance, bucket-averaged from the Broadie per-foot table (ShotLink 2003–2012)'+cite('broadie2014')+' assuming putts are spread evenly by foot inside each bucket (25+ ft uses a distance-weighted mix); and Tour GIR from 100+ yds. Tour expected strokes from inside 100 yds and the rough and sand adjustments inside 100 yds derive from Broadie Table A-23 (strokes to hole out from the fairway, rough and sand, 10 to 100 yds). Around-the-green expected strokes and up-and-down for Tour derive from the same table. Fairway and rough proximity for Tour are sourced/derived at 100–150, 150–200 and 200+ yds from published field-average approach stats and interpolated elsewhere; handicap tiers scale by the GIR ratio (estimate). Around-the-green proximity is informed by Tour leaderboard stats, not the field average, scaled up (estimate). Informed: handicap-tier GIR, putts per GIR, 3-putt rate, approach GIR and scratch 3–6 ft make %. Everything else is an unverified estimate. All sources are secondary articles, not raw ShotLink. Tap any cell to override.</div>';
+  s+='<div class="note"><b>Source key.</b> '+['S','D','I','E','U'].map(c=>badge(c)+' '+SRC_L[c].toLowerCase()).join(' · ')+'.<br>Sourced: Tour putts per round (28.95), GIR (about 66%) and 3-putts (0.51 per round). Derived: Tour make % and expected putts by distance, bucket-averaged from the Broadie per-foot table (ShotLink 2003–2012)'+cite('broadie2014')+' assuming putts are spread evenly by foot inside each bucket (25+ ft uses a distance-weighted mix); and Tour GIR from 100+ yds. Tour expected strokes from the approach point and the rough, sand and recovery adjustments derive from Broadie (2012) Table B.1'+cite('broadie2012')+' (strokes to hole out by lie, 10–600 yds); round analytics use the exact yardage where logged, and Table A-23 agrees inside 100 yds. Tour putting matches the PGA TOUR 2010 per-foot baseline'+cite('pgaputt')+' within about 0.02 per bucket. Around-the-green expected strokes and up-and-down for Tour derive from the same table. Fairway and rough proximity for Tour are sourced/derived at 100–150, 150–200 and 200+ yds from published field-average approach stats and interpolated elsewhere; handicap tiers scale by the GIR ratio (estimate). Around-the-green proximity is informed by Tour leaderboard stats, not the field average, scaled up (estimate). Informed: handicap-tier GIR, putts per GIR, 3-putt rate, approach GIR and scratch 3–6 ft make %. Everything else is an unverified estimate. All sources are secondary articles, not raw ShotLink. Tap any cell to override.</div>';
   s+='<table class="dense"><thead><tr><th>Metric</th>'+(isT?'':'<th>Tour</th>')+`<th>${TL[t]}</th></tr></thead><tbody>`;
   let grp='';
   const rows=MET.map(m=>({id:m.id,l:m.l,g:m.g,dec:m.dec}))
@@ -1535,13 +1606,39 @@ function backupHelp(){
   return s;
 }
 
+function ssOut(){
+  const q=state.shot,r=ssCalc(q);
+  if(r.err)return`<div class="sub" style="padding:10px 0">${esc(r.err)}</div>`;
+  const f=v=>v.toFixed(2);
+  let s=`<div class="head" style="margin:10px 0 4px"><div><div class="sub">Strokes gained vs Tour</div><div class="score ${cls(r.sg,0.02)}" style="font-size:44px">${sg(r.sg,2)}</div></div></div>`;
+  s+=`<table class="dense" style="width:100%"><tbody>
+    <tr><td>Tour expected from start (${SSLN[q.sl].toLowerCase()}, ${esc(q.sd)} ${ssUnit(q.sl)})</td><td style="text-align:right">${f(r.e0)}</td></tr>
+    <tr><td>− expected from finish (${q.el==='H'?'holed':SSLN[q.el].toLowerCase()+', '+esc(q.ed)+' '+ssUnit(q.el)})</td><td style="text-align:right">${r.e1?'−'+f(r.e1):'0.00'}</td></tr>
+    <tr><td>− the stroke itself</td><td style="text-align:right">−1.00</td></tr>
+    ${r.pen?`<tr><td>− penalty strokes</td><td style="text-align:right">−${r.pen.toFixed(2)}</td></tr>`:''}
+    <tr><td><b>Strokes gained</b></td><td style="text-align:right"><b>${sg(r.sg,2)}</b></td></tr></tbody></table>`;
+  if(r.est.length)s+=`<div class="flag">${badge('E')} Estimate, not in the source table: ${r.est.map(esc).join('; ')}.</div>`;
+  return s;
+}
+function viewShot(){
+  const q=state.shot||(state.shot={sl:'T',sd:'',el:'F',ed:'',pen:0});
+  let s='<h1 style="font-size:26px;margin:4px 0 4px">Single-shot strokes gained</h1><div class="sub">Where the shot started, where it finished, and what that shot was worth against the PGA TOUR average.</div><div class="panel" style="margin-top:10px">';
+  s+=`<div class="field"><label>Start lie</label>${seg(SSL,q.sl,'ssl','tight')}</div>`;
+  s+=`<div class="field"><label for="f-ssd">Start distance to hole <em>${ssUnit(q.sl)}</em></label><input id="f-ssd" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.sd)}" placeholder="${q.sl==='G'?'feet':'yards'}"></div>`;
+  s+=`<div class="field"><label>Finished</label>${seg(SSL.concat([['H','Holed']]),q.el,'sel','tight')}</div>`;
+  if(q.el!=='H')s+=`<div class="field"><label for="f-sed">Distance to hole after <em>${ssUnit(q.el)}</em></label><input id="f-sed" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.ed)}" placeholder="${q.el==='G'?'feet':'yards'}"></div>`;
+  s+=`<div class="field"><label>Penalty strokes <em>water, OB, unplayable</em></label>${seg([[0,'0'],[1,'1'],[2,'2']],q.pen,'spen','sm')}</div>`;
+  s+=`<div id="ssout">${ssOut()}</div></div>`;
+  s+=`<div class="note"><b>How it works.</b> Strokes gained = Tour expected strokes from the start − Tour expected strokes from where it finished − 1 − penalty strokes${cite('broadie2012')}. Positive = better than the Tour average for that shot. Off-green values come from Broadie's Table B.1 (Tour, 10–600 yds by lie)${cite('broadie2012')}; green values from the PGA TOUR 2010 putting baseline (1–100 ft)${cite('pgaputt')}. Distances in between are interpolated linearly. Tour only: the app's handicap-tier baselines are bucketed estimates, so they are not used for single shots.<br><b>Lies.</b> Recovery = the path to the hole is blocked (trees, punch-out). Fringe: use Fairway in yards, or Green in feet if you putted. Out of bounds or lost ball (stroke and distance): finish = the spot you replay from, penalty 1, e.g. tee to tee = −2.00. Water or unplayable: finish = where you drop, plus the penalty.</div>`;
+  return s;
+}
 function viewAbout(){
   const L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t||u.replace(/^https?:\/\//,'')}</a>`;
   let s='<h1 style="font-size:26px;margin:4px 0 4px">Sources &amp; legal</h1><div class="sub">Every outside source, dataset, method and trademark this app relies on. Numbers match the [n] markers throughout the app.</div>';
   s+='<h3>Sources</h3>';
   SOURCES.forEach((x,i)=>{s+=`<div class="srcl${state.srcHl===x.id?' hl':''}" id="src-${x.id}"><b>[${i+1}]</b>${esc(x.t)}<div class="sub" style="margin-top:3px">${esc(x.kind)} · Used for: ${esc(x.use)}</div><div class="sub">${L(x.u)}${x.u2?' · '+L(x.u2):''}</div></div>`});
   s+=`<h3>This app's own methods</h3><div class="lg sub">
-  <p>Handicap-tier baselines marked <b>E</b> in Benchmarks, the bucket averaging of published tables, the lie adjustments, the par-5 shot-level approach value, the “plays like” handicap level, the Big 5 stroke costs and the shots-before-first-putt inference are this app's own estimates and methods. They are not taken from, endorsed by, or attributable to any source above.</p></div>`;
+  <p>Handicap-tier baselines marked <b>E</b> in Benchmarks, the bucket averaging of published tables, the lie adjustments, the handicap-tier offsets applied to Table B.1, the “course vs hole length” row, the par-5 shot-level approach value, the “plays like” handicap level, the Big 5 stroke costs and the shots-before-first-putt inference are this app's own estimates and methods. They are not taken from, endorsed by, or attributable to any source above.</p></div>`;
   s+=`<h3>Trademarks</h3><div class="lg sub">
   <p>World Handicap System™, WHS™, Handicap Index®, Score Differential™, Low Handicap Index™, Course Handicap™, Playing Handicap™, Course Rating™, Course Rating System™, SLOPE®, Bogey Rating™ and Slope Rating™ are trademarks or service marks owned or licensed by the USGA and The R&A${cite('usgatm')}. GHIN® is a trademark of the USGA.</p>
   <p>PGA TOUR and ShotLink are trademarks of PGA TOUR, Inc. Arccos, Shot Scope, DECADE, GOLF.com, Golf Monthly, MyGolfSpy, INFORMS, OpenStreetMap and OpenGolfAPI are trademarks or names of their respective owners.</p>
@@ -1589,6 +1686,9 @@ function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
   switch(a){
     case 'acct':acct(v);return;
+    case 'ssl':state.shot.sl=v;break;
+    case 'sel':state.shot.el=v;break;
+    case 'spen':state.shot.pen=+v;break;
     case 'nav':state.view=v;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
     case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
     case 'nh':capSetup();state.setup.nh=+v;break;
@@ -1718,7 +1818,7 @@ function act(a,v){
 function render(){
   const app=document.getElementById('app');if(!app)return;
   const hgt=app.offsetHeight;app.style.minHeight=hgt+'px';
-  const body=state.view==='about'?viewAbout():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='hist'?viewHist():viewPlay();
+  const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='hist'?viewHist():viewPlay();
   app.innerHTML=(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
   app.style.minHeight='';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.view));
@@ -1774,11 +1874,11 @@ if(hasClaude){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.hf==='dd'){const o=document.getElementById('ddv');if(o)o.textContent=+t.value>0?t.value+' yds':'not set'}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='f-ssd'||t.id==='f-sed'){state.shot[t.id==='f-ssd'?'sd':'ed']=t.value;const o=document.getElementById('ssout');if(o)o.innerHTML=ssOut();return}if(t.dataset&&t.dataset.hf==='dd'){const o=document.getElementById('ddv');if(o)o.textContent=+t.value>0?t.value+' yds':'not set'}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='f-scq'&&!state.scSearchBusy){e.preventDefault();act('ogsearch')}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushAll()});
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
