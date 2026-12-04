@@ -38,6 +38,11 @@ with sync_playwright() as pw:
     check('Half-width tiles sit side by side; full width spans both', abs(w[0] - w[1]) <= 1 and w[2] > w[0] * 1.8, w)
     check('Untouched dashboard is not stored (follows the default)', st() is None)
 
+    pg.evaluate("() => { const T = window.__SL_TEST; T.state.sub = null; T.act('nav', 'summary') }")
+    check('Analysis opens on Dashboard by default', pg.locator('button[data-a=sub][data-v=dash].on').count() == 1 and 'My dashboard' in pg.inner_text('body'))
+    pg.reload()
+    check('After reopening the app, Analysis still opens on Dashboard', pg.evaluate("() => { const T = window.__SL_TEST; T.act('nav', 'summary'); return document.querySelector('button[data-a=sub].on').dataset.v }") == 'dash')
+    pg.evaluate(SETUP)
     # Edit: add, reorder, resize, remove
     pg.click('button[data-a=dedit]')
     check('Edit mode lists the current widgets', pg.locator('.drow').count() == 8)

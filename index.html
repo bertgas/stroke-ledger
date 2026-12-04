@@ -1884,7 +1884,7 @@ const TABW={over:['whs','drive','level','sgbars','patterns','cond'],work:['work'
   break:['putt','appgir','appclub','arg','ss','prox','proxarg','compare','miss']};
 function viewSummary(){
   const rs=scopeRounds(),tier=state.tier;
-  const sub=state.sub||'work';
+  const sub=state.sub||'dash';
   let s='<h1 style="font-size:26px;margin:4px 0 8px">Analysis</h1>'+seg(SUBS,sub,'sub','tight sub5')+'<div style="height:8px"></div>'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope');
   s+='<div class="sub" style="margin:-2px 0 4px">Compare against</div>'+chips(TIERS.map(t=>[t,TS[t]]),tier,'tier');
   const togBtn=`<button class="tog" data-a="cnt" aria-expanded="${!!state.showCnt}">${state.showCnt?'Hide counts ▾':'Show counts ▸'}</button>`;
