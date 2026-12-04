@@ -476,10 +476,15 @@ function bagPanel(){
 // Which stroke was the approach (the shot at the green)? Par 3 = 1, par 4 = 2. Par 5: set by you (h.an: 2, 3 or 4 = 4th or later),
 // else 2 when the yards left after the drive fall in the logged approach bucket (went for it), or when the green was hit in 2;
 // otherwise 3 (laid up). usePutts=false keeps the putt count out of it, for the putt bounds that limit the putt count.
+// apKnown: the par-5 approach shot number when it is set or follows from yards left vs approach distance, else null.
+function apKnown(h){
+  if(h.an)return h.an;
+  if(h.dl>0&&h.ap)return bucketOf(h.dl)===h.ap?2:3;
+  return null;
+}
 function apShot(h,usePutts){
   if(h.par!==5)return h.par-2;
-  if(h.an)return h.an;
-  if(h.dl>0&&h.ap&&bucketOf(h.dl)===h.ap)return 2;
+  const k=apKnown(h);if(k)return k;
   if(usePutts!==false&&h.gir==='Y'&&!h.ga&&h.score-h.putts-(h.pen||0)<=2)return 2;
   return 3;
 }
@@ -1252,6 +1257,14 @@ function viewSetup(){
 // Fewest strokes before the first putt: the tee shot (fairway result Green = drove it on: the rest are putts), plus a second full shot when a par 4/5 fairway result is logged
 // (the drive finished in the fairway or rough, not on the green), plus penalty strokes.
 function puttsBounds(h){
+  // Par 5: the green is reached on the approach (2nd, 3rd or later), so a hit green fixes the putts once that shot is known,
+  // and otherwise allows only "on in 2" or "on in 3". A missed green adds at least one shot before the first putt.
+  if(h.par===5){
+    const k=apKnown(h),pen=h.pen||0,c=n=>Math.max(0,n);
+    if(h.gir==='Y'&&!h.ga){if(k){const n=c(h.score-k-pen);return{lo:n,hi:n}}return{lo:c(h.score-3-pen),hi:c(h.score-2-pen)}}
+    const before=(k||2)+pen+(h.gir?(h.gct?(h.gc||1):1):0);
+    return{lo:0,hi:c(h.score-before)};
+  }
   const pre=(h.par===5&&h.an&&h.fw&&h.fw!=='G'?h.an:1+(h.par>=4&&h.fw&&h.fw!=='G'?1:0))+(h.pen||0);
   if(h.fw==='G'){const n=Math.max(0,h.score-pre);return{lo:n,hi:n}} // on the green in one: every other stroke is a putt
   let lo=0,hi=Math.max(0,h.score-pre);
@@ -1272,7 +1285,7 @@ function warnings(h){
 }
 function viewPlay(){
   const r=activeRound();if(!r)return viewSetup();
-  const h=r.holes[r.cur];if(!h.done){autoG(h);autoGc(h);if(h.par>=4&&(!h.tc||(!h.tcT&&!bag().includes(h.tc))))h.tc=lastClub(r)}const rel=h.score-h.par,ok=h.gir&&(h.par===3||h.fw),need=argNeeds(h),okArg=!need.length||h.argSkip;
+  const h=r.holes[r.cur];if(!h.done){if(h.ga){h.gir=null;h.ga=0}autoGc(h);if(h.par>=4&&(!h.tc||(!h.tcT&&!bag().includes(h.tc))))h.tc=lastClub(r)}const rel=h.score-h.par,ok=h.gir&&(h.par===3||h.fw),need=argNeeds(h),okArg=!need.length||h.argSkip;
   const yd=r.yds&&r.yds[r.cur],si=r.si&&r.si[r.cur];
   let s=`<div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">${r.date} · ${doneCount(r)}/${r.nHoles} saved${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button></div></div>`;
   s+=strip(r);
@@ -1282,7 +1295,7 @@ function viewPlay(){
   if(h.par===5&&h.fw!=='G')s+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
   if(h.fw!=='G')s+=`<div class="field"><label>Approach distance <em>yds, shot at the green</em></label>${seg(AK.map((k,i)=>[k,AS[i]]),h.ap,'ap','tight')}
   <div class="pdl"><b>Lie</b></div>${seg(LK.map((k,i)=>[k,LS[i]]),h.lie,'lie','tight')}</div>`;
-  s+=`<div class="field"><label>Green in regulation <em>${h.ga?'auto from score − putts':'miss direction if missed'}</em></label>${seg([['OL','Long-L'],['O','Long'],['OR','Long-R'],['L','Left'],['Y','Hit'],['R','Right'],['SL','Short-L'],['S','Short'],['SR','Short-R']],h.gir,'gir','g3')}</div>`;
+  s+=`<div class="field"><label>Green in regulation <em>${h.gir?'miss direction if missed':'tap Hit, or where you missed'}</em></label>${seg([['OL','Long-L'],['O','Long'],['OR','Long-R'],['L','Left'],['Y','Hit'],['R','Right'],['SL','Short-L'],['S','Short'],['SR','Short-R']],h.gir,'gir','g3')}</div>`;
   if(h.gir&&h.gir!=='Y')s+=`<div class="field"><label>Around the green <em${need.length?' style="color:var(--amber)"':''}>${need.length?'needed: '+need.join(', '):'✓ short game captured'}</em></label>
   <div class="pdl"><b>Distance to hole</b> · yds</div>${seg(GK.map((k,i)=>[k,GS[i]]),h.gd,'gd','tight')}
   <div class="pdl"><b>Lie</b></div>${seg(GLK.map((k,i)=>[k,GLS[i]]),h.gl,'gl','tight')}
@@ -1923,9 +1936,9 @@ function act(a,v){
     case 'par':if(h){
       h.par=+v;if(h.par!==4&&h.fw==='G')h.fw=null;if(h.par===3){h.fw=null;if(!h.lt)h.lie='T';const yd=r.yds&&r.yds[r.cur];if(!h.at&&yd)h.ap=bucketOf(yd)}
       else if(!h.lt&&h.lie==='T')h.lie=null;
-      if(!h.t)h.score=h.par;if(h.ga){h.gir=null;h.ga=0}clampPutts(h);autoG(h)}break;
-    case 'step':if(h){h.score=Math.max(1,h.score+ +v);h.t=1;if(h.ga){h.gir=null;h.ga=0}autoGc(h);clampPutts(h);autoG(h)}break;
-    case 'putts':if(h){h.putts=+v;h.pd=(h.pd||[]).slice(0,h.putts);while(h.pd.length<h.putts)h.pd.push(null);h.pm=(h.pm||[]).slice(0,Math.max(0,h.putts-1));autoG(h);autoGc(h)}break;
+      if(!h.t)h.score=h.par;if(h.ga){h.gir=null;h.ga=0}clampPutts(h)}break;
+    case 'step':if(h){h.score=Math.max(1,h.score+ +v);h.t=1;if(h.ga){h.gir=null;h.ga=0}autoGc(h);clampPutts(h)}break;
+    case 'putts':if(h){h.putts=+v;h.pd=(h.pd||[]).slice(0,h.putts);while(h.pd.length<h.putts)h.pd.push(null);h.pm=(h.pm||[]).slice(0,Math.max(0,h.putts-1));autoGc(h)}break;
     case 'pd':if(h){const[k,x]=v.split(':');h.pd[+k]=h.pd[+k]===x?null:x}break;
     case 'ap':if(h){h.ap=h.ap===v?null:v;h.at=1;if(h.par===5){autoGc(h);clampPutts(h)}}break;
     // Par 5 approach shot number. Tapping your own choice again returns to auto. Approaching in 2 means the approach

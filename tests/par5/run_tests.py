@@ -44,6 +44,18 @@ with sync_playwright() as pw:
     b = T("() => T.puttsBounds(mk({an: 2, gir: 'L', gct: 1, gc: 1, score: 5, putts: 2}))")
     check('puttsBounds: went for it in 2, 1 chip, par = up to 2 putts', b['hi'] == 2, b)
 
+    # The reported case: par 5, on in 2, par 5 scored -> exactly 3 putts (was 2-4)
+    b = T("() => T.puttsBounds(mk({an: 2, gir: 'Y', score: 5, putts: 2}))")
+    check('puttsBounds: approach 2nd, green hit, par = exactly 3 putts', b == {'lo': 3, 'hi': 3}, b)
+    b = T("() => T.puttsBounds(mk({dl: 240, ap: 'e', gir: 'Y', score: 5, putts: 2}))")
+    check('puttsBounds: auto "went for it" (yards left = approach bucket), par = exactly 3 putts', b == {'lo': 3, 'hi': 3}, b)
+    b = T("() => T.puttsBounds(mk({dl: 240, ap: 'b', gir: 'Y', score: 5, putts: 2}))")
+    check('puttsBounds: auto "laid up", par = exactly 2 putts', b == {'lo': 2, 'hi': 2}, b)
+    b = T("() => T.puttsBounds(mk({gir: 'Y', score: 5, putts: 2, fw: null}))")
+    check('puttsBounds: green hit, approach shot unknown = 2-3 putts, never 4', b == {'lo': 2, 'hi': 3}, b)
+    b = T("() => T.puttsBounds(mk({gir: 'L', score: 5, putts: 1}))")
+    check('puttsBounds: missed green, approach unknown = at most 2 putts for par', b == {'lo': 0, 'hi': 2}, b)
+
     # Strokes gained: components add up, layup measured, nothing left unallocated
     rnd = """(holes) => ({id: 't', date: '2026-12-01', course: 'Test', nHoles: holes.length, rating: 72, slope: 113,
         yds: holes.map(h => h.par === 5 ? 540 : h.par === 4 ? 400 : 170), holes, cur: 0, finished: true})"""
@@ -86,6 +98,29 @@ with sync_playwright() as pw:
     check('UI: choosing 2nd shot sets it and fills approach bucket from yards left', h.get('an') == 2 and h.get('ap') == 'e', h)
     pg.click('button[data-a=an][data-v="2"]')
     check('UI: tapping it again returns to auto', pg.evaluate("window.__SL_TEST.state.rounds[0].holes[0].an") is None)
+
+    # GIR is never pre-selected on a new hole; tapping Hit is what limits the putt options
+    pg.evaluate("""() => { const T = window.__SL_TEST, s = T.state;
+        s.rounds = [{id: 'g', date: '2026-12-04', course: 'Gir', nHoles: 18, holes: Array.from({length: 18}, () => T.newHole(4)), cur: 0, finished: false}];
+        s.activeId = 'g'; T.act('nav', 'play'); }""")
+    pg.click('button[data-a=fw][data-v=H]')
+    on = pg.evaluate("[...document.querySelectorAll('button[data-a=gir].on')].map(b => b.textContent)")
+    check('GIR: no button selected on a fresh hole (par score, 2 putts)', on == [], on)
+    check('GIR: Save stays disabled until GIR is chosen', pg.is_disabled('button[data-a=save]'))
+    pg.click('button[data-a=step][data-v="-1"]'); pg.click('button[data-a=putts][data-v="1"]')
+    on = pg.evaluate("[...document.querySelectorAll('button[data-a=gir].on')].map(b => b.textContent)")
+    check('GIR: still not selected after changing score and putts', on == [], on)
+    pg.click('button[data-a=gir][data-v=Y]')
+    opts = pg.evaluate("[...document.querySelectorAll('button[data-a=putts]')].map(b => b.textContent)")
+    check('GIR: tapping Hit selects it and limits putts (birdie on a par 4 = 1 putt)', opts == ['1'] and not pg.is_disabled('button[data-a=save]'), opts)
+
+    # Same case through the screen: par 5, fairway, approach 2nd, Hit, par
+    pg.evaluate("""() => { const T = window.__SL_TEST, s = T.state;
+        s.rounds = [{id: 'p5', date: '2026-12-04', course: 'P5', nHoles: 1, holes: [T.newHole(5)], cur: 0, finished: false}];
+        s.activeId = 'p5'; T.act('nav', 'play'); }""")
+    pg.click('button[data-a=fw][data-v=H]'); pg.click('button[data-a=an][data-v="2"]'); pg.click('button[data-a=gir][data-v=Y]')
+    opts = pg.evaluate("[...document.querySelectorAll('button[data-a=putts]')].map(b => b.textContent)")
+    check('UI: par 5 on in 2 with a par shows only 3 putts', opts == ['3'], opts)
 
     # Holes tab: both nines keep equal column widths with half a round played
     pg.evaluate("""() => { const T = window.__SL_TEST, s = T.state;
