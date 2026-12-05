@@ -1,0 +1,69 @@
+"""Shot shape: intent vs outcome for tee shots and approaches (entry, opt-in default, classification, Breakdown table, dashboard).
+Needs: pip install playwright && playwright install chromium. Usage from the repo root: python3 tests/shape/run_tests.py ."""
+import subprocess, sys, time, pathlib
+from playwright.sync_api import sync_playwright
+REPO = pathlib.Path(sys.argv[1]).resolve()
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8731', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1)
+results = []
+def check(name, ok, detail=''):
+    results.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if not ok else ''))
+# 3 rounds x 18 par 4s. Tee: draw intended; holes 0-8 executed (on line, draw), 9-13 double-cross (on line, slice), 14-17 started right but drew.
+# Approach: fade intended, all on line and faded except every 3rd hole hooked. Executed drives score 4, double-crosses score 6.
+SETUP = """() => { const T = window.__SL_TEST, s = T.state;
+  const mk = (i) => Object.assign(T.newHole(4), {done: true, fw: i < 9 ? 'H' : 'R', lie: i < 9 ? 'F' : 'R', pen: 0, dl: 150, ap: 'd', gir: 'Y', putts: 2, pd: ['d', 'a'],
+    score: i < 9 ? 4 : i < 14 ? 6 : 5, iT: 'dr', lT: i < 14 ? 'O' : 'R', cT: i < 9 ? 'dr' : i < 14 ? 'sl' : 'dr',
+    iA: 'fd', lA: 'O', cA: i % 3 === 0 ? 'hk' : 'fd'});
+  const R = (id, date) => ({id, date, course: 'C', nHoles: 18, rating: 72, slope: 113, yds: Array(18).fill(400), cur: 18, finished: true,
+    holes: Array.from({length: 18}, (_, i) => mk(i))});
+  s.rounds = [R('a', '2026-11-01'), R('b', '2026-11-08'), R('c', '2026-11-15')];
+  s.activeId = null; s.viewId = 'c'; s.view = 'summary'; s.scope = 'all'; s.tier = 'tour'; s.sub = 'break'; T.render(); }"""
+with sync_playwright() as pw:
+    br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8731/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    T = lambda js: pg.evaluate(js)
+    # ---------- Classification ----------
+    r = T("() => { const f = window.__SL_TEST.shRes; return [f('dr','dr'), f('dr','hk'), f('dr','st'), f('dr','fd'), f('dr','sl'), f('fd','hk'), f('st','sl'), f('st','st'), f(null,'dr'), f('dr',null)] }")
+    check('Classification: as intended / wrong amount / double-cross', r == ['Y', 'W', 'W', 'X', 'X', 'X', 'W', 'Y', None, None], r)
+    # ---------- Entry: off by default, opt-in persists ----------
+    T("""() => { const T = window.__SL_TEST, s = T.state;
+        s.rounds = [{id: 'e', date: '2026-12-05', course: 'E', nHoles: 18, holes: Array.from({length: 18}, () => T.newHole(4)), cur: 0, finished: false}];
+        s.activeId = 'e'; s.entryHide = ['clubs']; T.act('nav', 'play'); }""")
+    check('New group starts collapsed even with an older saved list', pg.locator('button[data-a=shp]').count() == 0 and 'Shot shape' in pg.inner_text('.optbar'))
+    pg.click('.optbar')
+    check('Show optional details reveals it on the tee shot and approach', pg.locator('button[data-a=shp][data-v^="T:"]').count() == 11 and pg.locator('button[data-a=shp][data-v^="A:"]').count() == 11)
+    pg.click('button[data-a=shp][data-v="T:i:dr"]'); pg.click('button[data-a=shp][data-v="T:l:R"]'); pg.click('button[data-a=shp][data-v="T:c:sl"]')
+    pg.click('button[data-a=shp][data-v="A:i:fd"]')
+    h = T("window.__SL_TEST.state.rounds[0].holes[0]")
+    check('Taps store intent, start line and curve', (h.get('iT'), h.get('lT'), h.get('cT'), h.get('iA')) == ('dr', 'R', 'sl', 'fd'), h)
+    pg.click('button[data-a=shp][data-v="T:c:sl"]')
+    check('Tapping again clears', T("window.__SL_TEST.state.rounds[0].holes[0].cT") is None)
+    T("() => { const T = window.__SL_TEST; T.state.optOpen = false; T.act('opthide', 'shape'); T.render() }")
+    check('Turning it on stores an opt-in marker', '+shape' in T("window.__SL_TEST.state.entryHide") and 'clubs' in T("window.__SL_TEST.state.entryHide"))
+    T("() => { const T = window.__SL_TEST; T.act('nav', 'play') }")
+    check('Once on, shown without opening optional details', pg.locator('button[data-a=shp]').count() == 22)
+    T("() => { const T = window.__SL_TEST; T.act('opthide', '*min') }")
+    check('Essentials only turns it off again', '+shape' not in T("window.__SL_TEST.state.entryHide"))
+    T("() => { const T = window.__SL_TEST; T.act('opthide', '*all') }")
+    check('Show everything turns it on', '+shape' in T("window.__SL_TEST.state.entryHide"))
+    # ---------- Analysis ----------
+    T(SETUP)
+    body = pg.inner_text('body')
+    check('Breakdown: shape table with both categories', 'Shot shape: intent vs outcome' in body and 'Driving · 54 logged' in body and 'Approach · 54 logged' in body, body[:300])
+    check('Driving headline rates (visible)', 'Driving: start line on 78%' in body and 'shape as intended 72%' in body and 'double-cross 28%' in body)
+    rows = T("""() => [...document.querySelectorAll('table.dense tr')].map(r => r.innerText.replace(/\\s+/g, ' ').trim()).filter(t => /^(Executed|Start line miss|Shape miss|Both missed)/.test(t.replace(/^\\u00a0+/, '')))""")
+    check('Execution classes count correctly (drives: 27 / 12 / 15 / 0)', any(r.startswith('Executed 27') for r in rows) and any(r.startswith('Start line miss 12') for r in rows)
+          and any(r.startswith('Shape miss 15') for r in rows), rows)
+    check('Takeaway visible: costliest miss vs executed with a range', 'Driving: costliest miss is shape misses (15 shots)' in body and '±' in body, body)
+    check('Matrix: double-cross share flagged red', pg.locator('table.shm td.bad').count() >= 2)
+    check('Method collapsed', 'Double-cross = curved the opposite way' not in body and pg.locator('details.how', has_text='Executed').count() == 1)
+    # Dashboard can add it
+    T("() => { const T = window.__SL_TEST; T.state.dash = [{id: 'shape'}]; T.state.sub = 'dash'; T.render() }")
+    check('Dashboard panel renders', 'Shot shape: intent vs outcome' in pg.inner_text('body'))
+    # No shape data: prompt only
+    T("() => { const T = window.__SL_TEST; T.state.rounds.forEach(r => r.holes.forEach(h => { delete h.iT; delete h.lT; delete h.cT; delete h.iA; delete h.lA; delete h.cA })); T.state.sub = 'break'; T.render() }")
+    check('No shape data: a prompt, no table', 'Turn on Shot shape' in pg.inner_text('body') and pg.locator('table.shm').count() == 0)
+    check('No page errors', not errs, errs)
+    br.close()
+srv.terminate()
+print(f'\n{sum(results)}/{len(results)} passed'); sys.exit(0 if all(results) else 1)

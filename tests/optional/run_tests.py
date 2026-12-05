@@ -22,11 +22,12 @@ with sync_playwright() as pw:
     height = lambda: pg.evaluate("document.getElementById('app').scrollHeight")
 
     pg.click('button[data-a=nav][data-v=play]')
-    check('New round: Hole entry panel lists the five optional groups, all shown by default',
-          pg.locator('button[data-a=opthide]').count() == 7 and pg.locator('.optg .tog.on').count() == 5)
+    check('New round: Hole entry panel lists the seven optional groups; all but Shot shape and Dispersion shown by default',
+          pg.locator('button[data-a=opthide]').count() == 9 and pg.locator('.optg .tog.on').count() == 5 and pg.locator('.optg .tog:not(.on)[data-v=shape]').count() == 1 and pg.locator('.optg .tog:not(.on)[data-v=disp]').count() == 1)
     pg.click('button[data-a=start]'); setup_hole()
     v = visible(); full = height()
-    check('Default: every optional control is on the hole, no "Show optional details" bar', all(v.values()) and pg.locator('.optbar').count() == 0, v)
+    check('Default: every optional control is on the hole; the bar offers only Shot shape and Dispersion (off by default)', all(v.values()) and pg.locator('.optbar').count() == 1
+          and pg.inner_text('.optbar span').strip() == 'Shot shape · Dispersion' and pg.locator('button[data-a=shp]').count() == 0, v)
 
     # Essentials only
     pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.rounds.find(x => x.id === s.activeId).finished = true; s.activeId = null; T.act('nav', 'play') }")
@@ -58,9 +59,9 @@ with sync_playwright() as pw:
     check('Collapse just Strike and Putt miss reasons: only those are hidden',
           not v['strike'] and not v['putt strike'] and not v['miss reasons'] and v['tee club'] and v['approach club'] and v['drive distance'] and v['short-sided'], v)
     pg.reload(); pg.wait_for_timeout(200)
-    check('Survives a reload', sorted(pg.evaluate("window.__SL_TEST.state.entryHide")) == ['strike', 'why'])
+    check('Survives a reload', sorted(pg.evaluate("window.__SL_TEST.state.entryHide")) == ['+disp', '+shape', 'strike', 'why'])
     ex = json.loads(pg.evaluate("window.__SL_TEST.exportText()"))
-    check('Included in Export (and the synced settings)', sorted(ex.get('entryHide') or []) == ['strike', 'why'], ex.get('entryHide'))
+    check('Included in Export (and the synced settings)', sorted(ex.get('entryHide') or []) == ['+disp', '+shape', 'strike', 'why'], ex.get('entryHide'))
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()
 srv.terminate()
