@@ -563,7 +563,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-05.2';
+const BUILD='2026-12-05.3';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1883,8 +1883,16 @@ const WD={ott:[['d','Hole length',()=>QD.ott],['dv','Drive distance',()=>QB],['l
   arg:[['d','Distance',()=>QD.arg],['l','Lie',()=>GLK.map((k,i)=>[k,GLS[i]])],['ss','Short-sided',()=>[[1,'Short-sided'],[0,'Not short-sided']]]],
   putt:[['d','Distance',()=>QD.putt],['st','Strike',()=>STK],['why','Miss reason',()=>WHYL]]};
 ['ott','app','arg'].forEach((c,i)=>{const u='TAG'[i];WD[c].push(['st','Strike',()=>STK],['mt','Mishit type',()=>MTK[u]])});
+['ott','app'].forEach(c=>{WD[c].push(['sx','Shot shape',()=>SXO],['si','Intended shape',()=>SIO],['bx','Left / right of aim',()=>DBX],['by','Short / long of aim',()=>DBY])});
 const WC={ott:'Driving',app:'Approach',arg:'Around the green',putt:'Putting',pen:'Penalties'};
-const wv=(x,f)=>f==='dv'?(x.dv==null?null:dvb(x.dv)):x[f];
+// Shot shape and dispersion as slicing dimensions (drives and approaches). Execution can carry two keys (e.g. shape miss + double-cross).
+const SXO=[['E','Executed'],['L','Start-line miss'],['S','Shape miss'],['B','Both missed'],['X','Double-cross']];
+const SIO=[['dr','Intended draw'],['st','Intended straight'],['fd','Intended fade']];
+const DBX=[['L2','15+ yds left'],['L1','6–15 yds left'],['C','On line (±5 yds)'],['R1','6–15 yds right'],['R2','15+ yds right']];
+const DBY=[['S2','15+ yds short'],['S1','6–15 yds short'],['C','Right distance (±5 yds)'],['G1','6–15 yds long'],['G2','15+ yds long']];
+const shX=x=>{const p=x.sp;if(!p||!p.l)return null;const r=shRes(p.i,p.c);if(!r)return null;const on=p.l==='O',ok=r==='Y',k=on&&ok?'E':ok?'L':on?'S':'B';return r==='X'?[k,'X']:[k]};
+const dB=(v,n,p)=>v==null?null:Math.abs(v)<=5?'C':(v<0?n:p)+(Math.abs(v)>15?'2':'1');
+const wv=(x,f)=>f==='dv'?(x.dv==null?null:dvb(x.dv)):f==='sx'?shX(x):f==='si'?(x.sp&&x.sp.i||null):f==='bx'?dB(x.dx,'L','R'):f==='by'?dB(x.dy,'S','G'):x[f];
 function workSlices(c){const S=[];
   Object.keys(WD).forEach(cat=>{const sh=[];c.sh.forEach((x,i)=>{if(x.c===cat&&x.sg!=null)sh.push(i)});
     WD[cat].forEach(([f,dim,its])=>{const g={};sh.forEach(i=>{const v0=wv(c.sh[i],f);(Array.isArray(v0)?v0:[v0]).forEach(v=>{if(v!=null&&v!=='?')(g[v]=g[v]||[]).push(i)})});
@@ -1921,7 +1929,7 @@ function workPanel(c,tier){
 }
 function fm(c,key){if(!c)return null;
   if(key==='pen')return{v:c.sg.pen,n:c.cnt.pen18[1]};
-  if(key.startsWith('w:')){const[,cat,f,v]=key.split(':'),xs=c.sh.filter(x=>x.c===cat&&x.sg!=null&&String(wv(x,f))===v);return xs.length?{v:xs.reduce((a,x)=>a+x.sg,0)*c.k,n:xs.length}:null}
+  if(key.startsWith('w:')){const[,cat,f,v]=key.split(':'),xs=c.sh.filter(x=>x.c===cat&&x.sg!=null&&[].concat(wv(x,f)??[]).map(String).includes(v));return xs.length?{v:xs.reduce((a,x)=>a+x.sg,0)*c.k,n:xs.length}:null}
   const[t,x]=key.split(':'),b=c[t]&&c[t][x];return b&&b.n?{v:b.sg*c.k,n:b.n}:null}
 function focusPanel(tier){const F=state.focus||[];if(!F.length)return '';
   const all=sortedRounds(),fmt=x=>x?sg(x.v,1)+'<span class="cn">n'+x.n+'</span>':'–';
@@ -1992,9 +2000,14 @@ const QDD=f=>f.c==='ott'&&f.b==='drive'?QB:QD[f.c];
 // Club filter field per Explorer category: tee club for driving, approach club for approaches (chips and putts have no club).
 const QK={ott:'tc',app:'ac'};
 // Strike filter (all categories) and miss-reason filter (putting). 'N' = strike not rated; why matches a cause ('sp') or cause:detail ('sp:H').
+// Shape / dispersion filters (driving and approach): 'N' = not logged; otherwise the shot's slice key(s) must include v.
+const qDim=(x,k,v)=>!v||v==='*'||(v==='N'?wv(x,k)==null:[].concat(wv(x,k)??[]).includes(v));
+const qExt=(x,f)=>!QK[f.c]||(qDim(x,'sx',f.sx)&&qDim(x,'bx',f.bx)&&qDim(x,'by',f.by));
+const QXL=[['sx','Shot shape',SXO],['bx','Left / right of aim',DBX],['by','Short / long of aim',DBY]];
+const qXLab=f=>!QK[f.c]?[]:QXL.filter(([k])=>f[k]&&f[k]!=='*').map(([k,l,o])=>f[k]==='N'?l.toLowerCase()+' not logged':o.find(x=>x[0]===f[k])[1]);
 const qSt=(x,v)=>!v||v==='*'||(v==='N'?!x.st:x.st===stv(v)),qWhy=(x,v)=>!v||v==='*'||(x.why||[]).includes(v);
 function qMatch(x,f){
-  if(!qSt(x,f.st)||(f.c==='putt'&&!qWhy(x,f.w)))return false;
+  if(!qSt(x,f.st)||(f.c==='putt'&&!qWhy(x,f.w))||!qExt(x,f))return false;
   const kf=f.c==='ott'&&f.b==='drive'?dvb(x.dv):x.d;
   return x.c===f.c&&(!QL[f.c]||!f.l||f.l==='*'||x.l===f.l)&&(!QP[f.c]||!f.p||f.p==='*'||String(x.p)===f.p)
     &&(!QK[f.c]||!f.k||f.k==='*'||x[QK[f.c]]===f.k)&&(!f.d||f.d==='*'||kf===f.d);
@@ -2004,12 +2017,13 @@ function qLabel(f){
   if(QK[f.c]&&f.k&&f.k!=='*')P.push(clubName(f.k));
   if(f.st&&f.st!=='*')P.push(f.st==='N'?'Not rated':STK.find(x=>x[0]===stv(f.st))[1]);
   if(f.c==='putt'&&f.w&&f.w!=='*')P.push(WHYN[f.w]);
+  qXLab(f).forEach(l=>P.push(l));
   if(QP[f.c]&&f.p&&f.p!=='*')P.push('Par '+f.p);
   if(f.d&&f.d!=='*'){const x=QDD(f).find(y=>y[0]===f.d);if(x)P.push(x[1]+(f.c==='putt'?' ft':' yds')+(f.c==='ott'?(f.b==='drive'?' drive':' hole'):''))}
   if(QL[f.c]&&f.l&&f.l!=='*'){const x=QL[f.c].find(y=>y[0]===f.l);if(x)P.push(x[1])}
   return P.join(' · ');
 }
-const qKey=f=>[f.c,f.b||'hole',f.d||'*',f.l||'*',f.p||'*',f.k||'*',f.st||'*',f.w||'*'].join('|');
+const qKey=f=>[f.c,f.b||'hole',f.d||'*',f.l||'*',f.p||'*',f.k||'*',f.st||'*',f.w||'*',f.sx||'*',f.bx||'*',f.by||'*'].join('|');
 const SER=[['var(--ink)',''],['var(--green)','6 3'],['var(--blue)','2 3'],['var(--amber)','9 3 2 3'],['var(--violet)','1 3']];
 function qSeries(tier){
   const rs=sortedRounds().slice(-20),F=state.qser||[],per=state.qm==='shot',w=+(state.qsm||1);
@@ -2062,6 +2076,7 @@ function queryPanel(tier,single){
   if(QP[q.c])s+=chips(QP[q.c],q.p||'*','qp');
   s+='<div class="sub">Strike</div>'+chips([['*','Any']].concat(STK,[['N','Not rated']]),stv(q.st)||'*','qst');
   if(q.c==='putt')s+='<div class="sub">Miss reason (missed putts)</div>'+chips([['*','Any putt']].concat(WHYL),q.w||'*','qw');
+  if(QK[q.c])QXL.forEach(([k,l,o])=>{s+='<div class="sub">'+l+'</div>'+chips([['*','Any']].concat(o,[['N','Not logged']]),q[k]||'*','qx'+k)});
   s+='<div class="sub">Distance ('+(q.c==='ott'&&q.b==='drive'?'yds, drive length':QU[q.c])+')</div>'+chips([['*','Any']].concat(DD),q.d,'qd');
   if(QL[q.c])s+='<div class="sub">'+(q.c==='ott'?'Tee shot result':'Lie')+'</div>'+chips([['*','Any']].concat(QL[q.c]),q.l,'ql');
   else s+='<div class="sub" style="margin-bottom:8px">Lie: on the green</div>';
@@ -2069,12 +2084,12 @@ function queryPanel(tier,single){
   s+='</div><div class="qr">';
   if(!c)return s+'<div class="sub">No rounds yet.</div></div></div>';
   const isArg=q.c==='arg',kf=x=>q.c==='ott'&&q.b==='drive'?dvb(x.dv):x.d;
-  const m=c.sh.filter(x=>x.c===q.c&&(!QL[q.c]||q.l==='*'||x.l===q.l)&&(!QP[q.c]||!q.p||q.p==='*'||String(x.p)===q.p)&&(!QK[q.c]||!q.k||q.k==='*'||x[QK[q.c]]===q.k)&&qSt(x,q.st)&&(q.c!=='putt'||qWhy(x,q.w)));
+  const m=c.sh.filter(x=>x.c===q.c&&(!QL[q.c]||q.l==='*'||x.l===q.l)&&(!QP[q.c]||!q.p||q.p==='*'||String(x.p)===q.p)&&(!QK[q.c]||!q.k||q.k==='*'||x[QK[q.c]]===q.k)&&qSt(x,q.st)&&(q.c!=='putt'||qWhy(x,q.w))&&qExt(x,q));
   const sel=m.filter(x=>q.d==='*'||kf(x)===q.d),sgs=sel.filter(x=>x.sg!=null),tot=sgs.reduce((a,x)=>a+x.sg,0);
   const dvs=sel.filter(x=>x.dv!=null),avd=dvs.length?dvs.reduce((a,x)=>a+x.dv,0)/dvs.length:null;
   const noD=m.filter(x=>kf(x)==='?').length,noSg=sel.length-sgs.length,ud=sel.reduce((a,x)=>a+(x.ud||0),0);
   const dl=q.d==='*'?'any distance':(DD.find(x=>x[0]===q.d)||['',''])[1]+(q.c==='putt'?' ft':' yds');
-  const ll=(QK[q.c]&&q.k&&q.k!=='*'?' · '+esc(clubName(q.k)):'')+(q.st&&q.st!=='*'?' · '+(q.st==='N'?'strike not rated':STK.find(x=>x[0]===stv(q.st))[1].toLowerCase()):'')+(q.c==='putt'&&q.w&&q.w!=='*'?' · '+WHYN[q.w].toLowerCase():'')+(QL[q.c]?' · '+(q.l==='*'?'any '+(q.c==='ott'?'result':'lie'):(QL[q.c].find(x=>x[0]===q.l)||['',''])[1]):'');
+  const ll=(QK[q.c]&&q.k&&q.k!=='*'?' · '+esc(clubName(q.k)):'')+(q.st&&q.st!=='*'?' · '+(q.st==='N'?'strike not rated':STK.find(x=>x[0]===stv(q.st))[1].toLowerCase()):'')+(q.c==='putt'&&q.w&&q.w!=='*'?' · '+WHYN[q.w].toLowerCase():'')+qXLab(q).map(l=>' · '+l.toLowerCase()).join('')+(QL[q.c]?' · '+(q.l==='*'?'any '+(q.c==='ott'?'result':'lie'):(QL[q.c].find(x=>x[0]===q.l)||['',''])[1]):'');
   const unit=q.c==='ott'?'tee shot':q.c==='putt'?'putt':'shot';
   s+=`<div class="panel"><div class="sub">${QN[q.c]} · ${dl}${ll} · ${q.s==='all'?rr.length+' rounds':esc(rr[0].course)+' '+rr[0].date} · vs ${TL[tier]}</div>
   <div class="head" style="margin:2px 0"><div><div class="sub">Strokes gained, total</div><div class="score ${sgs.length?cls(tot):'neu'}" style="font-size:36px">${sgs.length?sg(tot,2):'–'}</div></div><div class="gap"><div class="sub">Per shot · ${sgs.length} shot${sgs.length===1?'':'s'}</div><b class="${sgs.length?cls(tot/sgs.length,0.02):'neu'}">${sgs.length?sg(tot/sgs.length,2):'–'}</b></div></div>`;
@@ -2092,7 +2107,7 @@ function queryPanel(tier,single){
     putt:'Putting = every putt. A putt without a distance is counted under Any but gets no strokes gained.'};
   const unv=q.c==='putt'?'Tour putting is derived from Broadie\'s published table'+cite('broadie2014')+'; handicap tiers are estimates informed by'+cite('sherman','shotscope'):q.c==='arg'?'Tour around-the-green is derived from Broadie Table A-23'+cite('broadie2014')+'; handicap tiers are scaled estimates':'Tour driving and approach expected strokes come from Broadie Table B.1'+cite('broadie2012')+'; handicap tiers are offsets estimated by this app (GIR shaped by'+cite('arccos50','arccosgir')+')';
   s+='</tbody></table><details class="how"><summary>How this works · ⚠ unverified baselines</summary><div class="sub">'+N[q.c]+' Rows follow the current par and lie/result filters. <b>⚠ Unverified:</b> '+unv+'. See Benchmarks for source flags.</div></details>';
-  const F=state.qser||[],cur={c:q.c,b:q.c==='ott'?(q.b||'hole'):undefined,d:q.d,l:q.l,p:q.p,k:QK[q.c]?q.k:undefined,st:q.st,w:q.c==='putt'?q.w:undefined},dup=F.some(f=>qKey(f)===qKey(cur));
+  const F=state.qser||[],cur={c:q.c,b:q.c==='ott'?(q.b||'hole'):undefined,d:q.d,l:q.l,p:q.p,k:QK[q.c]?q.k:undefined,st:q.st,w:q.c==='putt'?q.w:undefined,sx:QK[q.c]?q.sx:undefined,bx:QK[q.c]?q.bx:undefined,by:QK[q.c]?q.by:undefined},dup=F.some(f=>qKey(f)===qKey(cur));
   s+=`<h3>Strokes gained trend</h3><div class="acts" style="margin:0 0 8px;flex-wrap:wrap"><button data-a="qadd" ${F.length>=5||dup?'disabled':''}>${dup?'Already on chart':F.length>=5?'Chart full (5)':'＋ Add “'+esc(qLabel(cur))+'” to chart'}</button></div>`;
   if(F.length)s+=chips([['r18','Per 18 holes'],['shot','Per shot']],state.qm||'r18','qm')+chips([['1','Raw'],['3','3-round avg'],['5','5-round avg']],String(state.qsm||1),'qsm');
   return s+qChart(tier)+'</div></div>';
@@ -2591,7 +2606,10 @@ function act(a,v){
       if(a==='pwc'){if(c in r)delete r[c];else r[c]=''}else r[c]=r[c]===p[2]?'':p[2];
       h.pr=h.pr||[];while(h.pr.length<i)h.pr.push(null);h.pr[i]=r;if(h.pm)h.pm[i]=null}break;
     case 'focus':{const[k,l]=v.split('|');(state.focus=state.focus||[]).push({key:k,label:l,date:today()});break}
-    case 'qc':state.q=Object.assign(state.q||{s:'round'},{c:v,d:'*',l:'*',p:'*',k:'*',st:'*',w:'*'});break;
+    case 'qc':state.q=Object.assign(state.q||{s:'round'},{c:v,d:'*',l:'*',p:'*',k:'*',st:'*',w:'*',sx:'*',bx:'*',by:'*'});break;
+    case 'qxsx':state.q.sx=v;break;
+    case 'qxbx':state.q.bx=v;break;
+    case 'qxby':state.q.by=v;break;
     case 'qst':state.q.st=v;break;
     case 'qw':state.q.w=v;break;
     case 'qd':state.q.d=v;break;
@@ -2599,7 +2617,7 @@ function act(a,v){
     case 'qb':state.q.b=v;state.q.d='*';break;
     case 'qp':state.q.p=v;break;
     case 'qk':state.q.k=v;break;
-    case 'qadd':{const q=state.q;if(!q)break;const f={c:q.c,d:q.d||'*',l:q.l||'*',p:q.p||'*'};if(q.c==='ott')f.b=q.b||'hole';if(QK[q.c])f.k=q.k||'*';f.st=q.st||'*';if(q.c==='putt')f.w=q.w||'*';
+    case 'qadd':{const q=state.q;if(!q)break;const f={c:q.c,d:q.d||'*',l:q.l||'*',p:q.p||'*'};if(q.c==='ott')f.b=q.b||'hole';if(QK[q.c]){f.k=q.k||'*';f.sx=q.sx||'*';f.bx=q.bx||'*';f.by=q.by||'*'}f.st=q.st||'*';if(q.c==='putt')f.w=q.w||'*';
       const F=state.qser||(state.qser=[]);if(F.length<5&&!F.some(x=>qKey(x)===qKey(f)))F.push(f);break}
     case 'qdel':(state.qser||[]).splice(+v,1);break;
     case 'qm':state.qm=v;break;
@@ -2799,7 +2817,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
