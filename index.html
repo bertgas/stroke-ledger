@@ -560,7 +560,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-04.29';
+const BUILD='2026-12-04.30';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -688,7 +688,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','optOpen','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','optOpen','condEdit','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -1673,17 +1673,22 @@ function condSeg(w,f,act,pre){
 }
 function condPanel(c,single){
   let s='';
-  if(single){const q=single.cond||{};s+=`<h3>Conditions</h3>${condSeg(q.w,q.f,'rcond',single.id+'|')}<div class="sub">Logged per round; used to compare your scoring by conditions across rounds.</div>`}
-  const ids=new Set(c.hs.map(x=>x.r.id));if(ids.size<2)return s;
+  // One round: only when conditions were logged, shown as data (like the rest of the overview) with a Revise button that
+  // opens the chips. Conditions never change any calculation; they only group rounds in "Scoring by conditions".
+  if(single){const q=single.cond||{},cw=Object.fromEntries(CW),cf=Object.fromEntries(CF);
+    if(state.condEdit===single.id)s+=`<h3>Conditions</h3>${condSeg(q.w,q.f,'rcond',single.id+'|')}<div class="acts" style="margin:4px 0 0"><button data-a="condedit" data-v="">Done</button></div><div class="sub">Tap a choice again to clear it. Clearing both removes conditions from this round.</div>`;
+    else if(q.w||q.f)s+=`<h3 style="display:flex;justify-content:space-between;align-items:center">Conditions <button class="tog" data-a="condedit" data-v="${esc(single.id)}">Revise</button></h3><table class="dense"><tbody>${q.w?`<tr><td>Wind</td><td><b>${cw[q.w]}</b></td></tr>`:''}${q.f?`<tr><td>Course</td><td><b>${cf[q.f]}</b></td></tr>`:''}</tbody></table><div class="sub">As logged for this round. Conditions don't change strokes gained or the handicap; they group rounds in Scoring by conditions.</div>`;
+  }
+  const ids=new Set(c.hs.filter(x=>x.r.cond&&(x.r.cond.w||x.r.cond.f)).map(x=>x.r.id));if(single||!ids.size)return s;
   const groups=[['Wind','w',CW],['Course','f',CF]],mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
   let rows='';
-  groups.forEach(([g,k,L])=>{L.concat([[null,'Not logged']]).forEach(([v,l])=>{
+  groups.forEach(([g,k,L])=>{L.forEach(([v,l])=>{ // rounds without conditions are left out
     const hs=c.hs.filter(x=>((x.r.cond||{})[k]||null)===v);if(!hs.length)return;
     const rn=new Set(hs.map(x=>x.r.id)).size,m=mean(hs.map(x=>x.sg))*18,e=hs.length>1?2*18*sdOf(hs.map(x=>x.sg))/Math.sqrt(hs.length):null;
     const rr=[...new Set(hs.map(x=>x.r))].filter(r=>r.rating&&r.nHoles===18&&doneCount(r)===18).map(r=>r.holes.reduce((a,h)=>a+h.score,0)-r.rating);
     rows+=`<tr class="${rn<2?'dim':''}"><td>${g}: ${l}</td><td>${rn}</td><td>${rr.length?(mean(rr)>=0?'+':'−')+Math.abs(mean(rr)).toFixed(1):'–'}</td><td class="${e!=null&&Math.abs(m)<e?'neu':cls(m)}">${sg(m,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</td></tr>`})});
-  if(!c.hs.some(x=>x.r.cond))return s;
-  return s+'<h3>Scoring by conditions</h3><table class="dense"><thead><tr><th></th><th>Rounds</th><th>vs rating</th><th>SG per 18</th></tr></thead><tbody>'+rows+'</tbody></table><div class="sub">vs rating = gross score minus course rating, complete 18-hole rounds only. SG per 18 against the selected benchmark, ± = 2 standard errors. Conditions are your own judgment; the official playing conditions calculation (PCC) is not available here.</div>';
+  if(!rows)return s;
+  return s+'<h3>Scoring by conditions</h3><table class="dense"><thead><tr><th></th><th>Rounds</th><th>vs rating</th><th>SG per 18</th></tr></thead><tbody>'+rows+'</tbody></table><div class="sub">vs rating = gross score minus course rating, complete 18-hole rounds only. SG per 18 against the selected benchmark, ± = 2 standard errors. Only rounds with conditions logged are included. Conditions are your own judgment; the official playing conditions calculation (PCC) is not available here.</div>';
 }
 function acTable(c){
   const ks=clubOrder(c.acl);if(!ks.length)return '<h3>Approach by club</h3><div class="sub">Tap the club on the approach (optional) to see distance, accuracy and strokes gained by club.</div>';
@@ -2398,6 +2403,7 @@ function act(a,v){
     case 'nh':capSetup();state.setup.nh=+v;break;
     case 'tee':capSetup();state.setup.tee=v;break;
     case 'scond':{capSetup();const[k,x]=v.split(':'),f=k==='w'?'cw':'cf';state.setup[f]=state.setup[f]===x?null:x;break}
+    case 'condedit':state.condEdit=v||null;break;
     case 'rcond':{const[id,k,x]=v.split('|'),q=state.rounds.find(z=>z.id===id);if(q){const c=Object.assign({w:null,f:null},q.cond||{});c[k]=c[k]===x?null:x;q.cond=(c.w||c.f)?c:null}break}
     case 'start':startRound();break;
     // Wipe everything typed or loaded on New round (course, tee, date, rating/slope, pasted card, search, drafts).
