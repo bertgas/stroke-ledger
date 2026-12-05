@@ -98,6 +98,7 @@ textarea{min-height:110px;font-size:12px;font-family:ui-monospace,Menlo,monospac
 .head .score{font:700 44px/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
 .head .score small{font-size:20px;color:var(--muted);font-weight:500;margin-left:6px}
 .head .gap{text-align:right}
+table.shm td,table.shm th{padding-left:3px;padding-right:3px;text-align:center}table.shm td:first-child,table.shm th:first-child{text-align:left}
 details.how{font-size:12.5px;color:var(--muted);margin:4px 0 2px}details.how summary{cursor:pointer;min-height:28px;display:list-item;color:var(--muted)}details.how[open] summary{margin-bottom:2px}details.how .sub{margin-top:0}
 details.tots{font-size:12.5px;color:var(--muted);margin-top:2px}details.tots summary{cursor:pointer;min-height:24px}
 .head .gap b{display:block;font:700 30px/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
@@ -561,7 +562,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-04.30';
+const BUILD='2026-12-05.1';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -580,9 +581,25 @@ function pWhy(h,k){
 const whyTags=r=>r?Object.keys(r).flatMap(c=>r[c]?[c,c+':'+r[c]]:[c]):[];
 // Optional hole-entry groups (not used by strokes gained). Chosen on New round; collapsed groups sit behind one
 // "Show optional details" bar on each hole and open in their normal places. state.entryHide = [group keys]; synced.
-const OPTG=[['clubs','Clubs','tee club, approach club, edit bag'],['strike','Strike','mishit / solid on every shot and putt'],['drive','Drive distance','slider and box'],['ss','Short-sided','on missed greens'],['why','Putt miss reasons','speed / read / stroke']];
-const optHidden=g=>Array.isArray(state.entryHide)&&state.entryHide.includes(g);
+const OPTG=[['clubs','Clubs','tee club, approach club, edit bag'],['shape','Shot shape','intended shape vs start line and curve'],['strike','Strike','mishit / solid on every shot and putt'],['drive','Drive distance','slider and box'],['ss','Short-sided','on missed greens'],['why','Putt miss reasons','speed / read / stroke']];
+// Groups added later start collapsed for everyone; showing one stores '+key' in entryHide (an opt-in marker), so older lists still read right.
+const OPTOFF=new Set(['shape']);
+const optHidden=g=>{const L=Array.isArray(state.entryHide)?state.entryHide:[];return OPTOFF.has(g)?!L.includes('+'+g):L.includes(g)};
 const optOn=g=>!optHidden(g)||!!state.optOpen;
+/* ---------- Shot shape: intent vs outcome (optional) ----------
+   Tee shot on par 4/5 (u='T') and the approach (u='A'): intended shape h.iT/h.iA (dr/st/fd), where it started vs the intended
+   start line h.lT/h.lA (L/O/R), and how it curved h.cT/h.cA (hk/dr/st/fd/sl). Recorded only; strokes gained never uses it. */
+const SHI=[['dr','Draw'],['st','Straight'],['fd','Fade']],SHL=[['L','Left'],['O','On line'],['R','Right']],SHC=[['hk','Hook'],['dr','Draw'],['st','Straight'],['fd','Fade'],['sl','Slice']];
+const SHV={hk:-2,dr:-1,st:0,fd:1,sl:2};
+// Curve vs intent: Y = as intended; W = right way or neutral but wrong amount (over/under-curved, or a straight shot that curved); X = double-cross.
+const shRes=(i,c)=>!i||!c?null:SHV[i]===SHV[c]?'Y':SHV[i]*SHV[c]<0?'X':'W';
+const shpOf=(h,u)=>h['i'+u]||h['l'+u]||h['c'+u]?{i:h['i'+u]||null,l:h['l'+u]||null,c:h['c'+u]||null}:null;
+function shapeUI(h,u){
+  if(!optOn('shape'))return '';
+  return `<div class="pdl"><b>Shot shape</b> · optional · pick the intent before you swing</div>${seg(SHI.map(([k,l])=>[u+':i:'+k,l]),u+':i:'+h['i'+u],'shp','tight')}`+
+    `<div class="pk">Started (vs your intended start line)</div>${seg(SHL.map(([k,l])=>[u+':l:'+k,l]),u+':l:'+h['l'+u],'shp','tight')}`+
+    `<div class="pk">Curved</div>${seg(SHC.map(([k,l])=>[u+':c:'+k,l]),u+':c:'+h['c'+u],'shp','tight')}`;
+}
 function strikeUI(h,u,lab){
   if(!optOn('strike'))return '';
   const v=stv(h['s'+u]);
@@ -1116,7 +1133,7 @@ function calc(rs,tier){
        const after=h.gir==='Y'?(h.putts===0?0:pd[0]?B['ep'+pd[0]]:null):(eArg!=null?eArg:null);
        if(after!=null)asg=Eap-1-after;
      }
-     if(h.fw!=='G')sh.push({c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0,ac:h.ac||null,st:stv(h.sA),mt:h.sA==='M'?h.mA||null:null});
+     if(h.fw!=='G')sh.push({c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0,ac:h.ac||null,sp:shpOf(h,'A'),st:stv(h.sA),mt:h.sA==='M'?h.mA||null:null});
      // Approach by club: exact yardage where known (par 3 tee yardage, yards left when the approach was the 2nd shot), else the bucket midpoint.
      if(h.ac&&h.ap&&h.fw!=='G'){const q=acl[h.ac]||(acl[h.ac]={n:0,gir:0,ysum:0,yx:0,pn:0,psum:0,sgn:0,sg:0,L:0,R:0,S:0,O:0});
        q.n++;q.ysum+=ay||AMID[AK.indexOf(h.ap)];if(ay)q.yx++;if(h.gir==='Y'){q.gir++;if(h.putts===0||pd[0]){q.pn++;q.psum+=h.putts===0?0:PMID[pd[0]]}}
@@ -1124,7 +1141,7 @@ function calc(rs,tier){
     if(h.gir&&h.gir!=='Y'){const gc=h.gc||1,ok=gc+h.putts<=2?1:0;sh.push({c:'arg',d:h.gd||'?',l:h.gl||'?',sg:hasArg?argG:null,ud:ok,p:h.par,ss:h.ss==null?null:h.ss,st:stv(h.sG),mt:h.sG==='M'?h.mG||null:null});
       if(h.ss!=null){const q=ssd[h.ss?1:0];q.n++;q.ud+=ok;if(hasArg){q.sgn++;q.sg+=argG;q.exp+=argU(B,T,GK.indexOf(h.gd),GLK.indexOf(h.gl))}}}
     if(h.par>=4){const hl=ty?(ty<350?'a':ty<400?'b':ty<450?'c':'d'):'?';
-      sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ottV,dv,p:h.par,tc:h.tc||'?',st:stv(h.sT),mt:h.sT==='M'?h.mT||null:null})}
+      sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ottV,dv,p:h.par,tc:h.tc||'?',st:stv(h.sT),mt:h.sT==='M'?h.mT||null:null,sp:shpOf(h,'T')})}
   });
   const p=(a,b)=>b?a/b*100:null,k=18/n;
   // ± on each per-18 figure: 18 × the 95% half-width of the per-hole mean (zeros included), clustered by round (see ciMean).
@@ -1493,7 +1510,7 @@ function viewSetup(){
   h+=`<div class="two"><div class="fl"><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(s.date||today())}"></div>
   <div class="fl"><label>Holes</label>${seg([[18,'18'],[9,'9']],s.nh||18,'nh')}</div></div>
   <div class="fl"><label>Conditions <em>optional · tap again to clear</em></label>${condSeg(s.cw,s.cf,'scond','')}</div>`;
-  {const hid=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
+  {const hid=new Set(OPTG.map(([g])=>g).filter(optHidden));
    h+=`<div class="fl"><label>Hole entry <em>optional details · tap to collapse or show</em></label><div class="optg">${OPTG.map(([g,l,d])=>`<button class="tog${hid.has(g)?'':' on'}" data-a="opthide" data-v="${g}" aria-pressed="${!hid.has(g)}"><b>${hid.has(g)?'▸':'✓'} ${l}</b><span>${hid.has(g)?'collapsed':d}</span></button>`).join('')}</div>
    <div class="acts" style="margin:4px 0 0"><button data-a="opthide" data-v="*min">Essentials only</button><button data-a="opthide" data-v="*all">Show everything</button></div>
    <div class="sub">Collapsed details are still one tap away on every hole (Show optional details). Strokes gained never needs them. Your choice is remembered for next time.</div></div>`}
@@ -1542,12 +1559,12 @@ function viewPlay(){
   s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
   s+=`<div class="field"><label>Score <em class="res">${resName(rel,h.score)}</em></label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big">${h.score}</div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div>`;
   {const hid=OPTG.filter(([g])=>optHidden(g));if(hid.length)s+=`<button class="optbar" data-a="optopen" aria-expanded="${!!state.optOpen}">${state.optOpen?'Hide optional details ▴':'Show optional details ▾'}<span>${hid.map(x=>x[1]).join(' · ')}</span></button>`}
-  if(h.par>=4)s+=`${optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div>`:''}<div class="field"><label id="need-fw">Fairway${h.par===4?' <em>Green = drove it on</em>':''}</label>${seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw')}${strikeUI(h,'T','Tee shot strike')}</div>${h.fw==='G'?'':`<div class="field"><label>Yards left after tee shot <em>optional${h.par===4?' · sets approach':''}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:'<div class="flag">Calculated drive needs hole yardages from a scorecard; use the slider below instead.</div>'):''}</div>`}${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
+  if(h.par>=4)s+=`${optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div>`:''}<div class="field"><label id="need-fw">Fairway${h.par===4?' <em>Green = drove it on</em>':''}</label>${seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw')}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}</div>${h.fw==='G'?'':`<div class="field"><label>Yards left after tee shot <em>optional${h.par===4?' · sets approach':''}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:'<div class="flag">Calculated drive needs hole yardages from a scorecard; use the slider below instead.</div>'):''}</div>`}${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
   if(h.par===5&&h.fw!=='G')s+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
   if(h.par===4&&h.fw&&h.fw!=='G')s+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for 2nd':'2nd shot · change if you punched out or re-teed'}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
   if(h.fw!=='G')s+=`<div class="field"><label>Approach distance <em>yds, shot at the green</em></label>${seg(AK.map((k,i)=>[k,AS[i]]),h.ap,'ap','tight')}
   <div class="pdl"><b>Lie</b></div>${seg(LK.map((k,i)=>[k,LS[i]]),h.lie,'lie','tight')}
-  ${optOn('clubs')?`<div class="pdl"><b>Club</b> · optional</div>${clubSelect(appClubs(),h.ac,'acs','Not logged')}`:''}${strikeUI(h,'A')}${optOn('clubs')?`<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>`:''}</div>`;
+  ${optOn('clubs')?`<div class="pdl"><b>Club</b> · optional</div>${clubSelect(appClubs(),h.ac,'acs','Not logged')}`:''}${strikeUI(h,'A')}${shapeUI(h,'A')}${optOn('clubs')?`<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>`:''}</div>`;
   s+=`<div class="field"><label id="need-gir">Approach result <em>where the approach finished</em></label>${seg([['OL','Long-L'],['O','Long'],['OR','Long-R'],['L','Left'],['Y','On green'],['R','Right'],['SL','Short-L'],['S','Short'],['SR','Short-R']],h.gir,'gir','g3')}<div class="sub" style="margin-top:4px">Green in regulation: <b>${girReg(h)?'Yes':'No'}</b> · from score and putts (on in ${Math.max(0,h.score-h.putts)}${h.putts===0?', holed from off the green':''}, regulation is ${h.par-2}). A missed approach followed by a chip on can still be a GIR.</div></div>`;
   if(h.gir&&h.gir!=='Y')s+=`<div class="field"><label id="need-arg">Around the green <em${need.length?' style="color:var(--amber)"':''}>${need.length?'needed: '+need.join(', '):'✓ short game captured'}</em></label>
   <div class="pdl"><b>Distance to hole</b> · yds</div>${seg(GK.map((k,i)=>[k,GS[i]]),h.gd,'gd','tight')}
@@ -1727,6 +1744,35 @@ function ssTable(c){
 const SCAT=[['ott','Driving','T'],['app','Approach','A'],['arg','Around the green','G'],['putt','Putting',null]];
 function sgRow(l,a0,k,cls0){const a=a0.filter(x=>x.sg!=null).map(x=>x.sg),m=sgPer(a),e=sgPm(a),t=a.reduce((p,x)=>p+x,0);
   return `<tr class="${cls0||''}${a0.length<5?' dim':''}"><td>${l}</td><td>${a0.length}</td><td class="${m==null?'':e!=null&&Math.abs(m)<e?'neu':cls(m,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td><td class="${a.length?cls(t*k):''}">${a.length?sg(t*k,2):'–'}</td></tr>`}
+// Shot shape: intent vs outcome for drives and approaches, from the shot log. Execution classes need start line, intent and curve.
+function shapeTable(c){
+  const cats=[['ott','Driving'],['app','Approach']].filter(([k])=>c.sh.some(x=>x.c===k&&x.sp));
+  if(!cats.length)return '<h3>Shot shape: intent vs outcome</h3><div class="sub">Turn on Shot shape (New round → Hole entry, or Show optional details on a hole), then log the shape you intend and how the tee shot or approach started and curved.</div>';
+  const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+  let t='<h3>Shot shape: intent vs outcome</h3>',take='',mx='';
+  t+='<div class="cardg"><table class="dense"><thead><tr><th></th><th>Shots</th><th>SG/shot</th><th>Per 18</th></tr></thead><tbody>';
+  cats.forEach(([cat,lab])=>{const a=c.sh.filter(x=>x.c===cat),lg=a.filter(x=>x.sp),full=lg.filter(x=>x.sp.l&&shRes(x.sp.i,x.sp.c));
+    const sl=lg.filter(x=>x.sp.l),rs=lg.filter(x=>shRes(x.sp.i,x.sp.c));
+    t+=`<tr class="grp"><td colspan="4">${lab} · ${lg.length} logged</td></tr>`;
+    take+=`<div class="sub"><b>${lab}:</b> start line on ${pct(sl.filter(x=>x.sp.l==='O').length,sl.length)} · shape as intended ${pct(rs.filter(x=>shRes(x.sp.i,x.sp.c)==='Y').length,rs.length)} · double-cross ${pct(rs.filter(x=>shRes(x.sp.i,x.sp.c)==='X').length,rs.length)}</div>`;
+    const on=x=>x.sp.l==='O',ok=x=>shRes(x.sp.i,x.sp.c)==='Y';
+    const G={ex:full.filter(x=>on(x)&&ok(x)),sl:full.filter(x=>!on(x)&&ok(x)),sh:full.filter(x=>on(x)&&!ok(x)),both:full.filter(x=>!on(x)&&!ok(x))};
+    t+=sgRow('Executed',G.ex,c.k)+sgRow('Start line miss',G.sl,c.k)+sgRow('Shape miss',G.sh,c.k)+sgRow('Both missed',G.both,c.k)+
+      sgRow('&nbsp;&nbsp;↳ Double-cross',full.filter(x=>shRes(x.sp.i,x.sp.c)==='X'),c.k)+sgRow('Partly logged',lg.filter(x=>!full.includes(x)),c.k,'dim')+sgRow('Not logged',a.filter(x=>!x.sp),c.k,'dim');
+    // Takeaway: the miss class that costs the most strokes in total vs executed shots, with a range on the per-shot gap.
+    const v=g=>g.filter(x=>x.sg!=null).map(x=>x.sg),e0=v(G.ex),m0=sgPer(e0);
+    if(m0!=null&&e0.length>=3){let best=null;[['sl','start-line misses'],['sh','shape misses'],['both','start line and shape both missed']].forEach(([k,l])=>{const b=v(G[k]);if(b.length<3)return;
+      const d=sgPer(b)-m0,cost=d*b.length;if(d<0&&(!best||cost<best.cost))best={l,d,cost,n:b.length,e:Math.hypot(ciMean(b)||0,ciMean(e0)||0)}});
+      if(best)take+=`<div class="note">${lab}: costliest miss is ${best.l} (${best.n} shots), ${sg(best.d,2)} per shot vs executed ±${best.e.toFixed(2)}${-best.d>best.e?', a real difference':', not yet a clear difference'}.</div>`}
+    // Intent x outcome matrix (row %): curve by intent, and start line by intent.
+    const ri=SHI.map(([ik,il])=>{const r=lg.filter(x=>x.sp.i===ik),rc=r.filter(x=>x.sp.c),rl=r.filter(x=>x.sp.l);if(!r.length)return '';
+      return `<tr><td>${il}</td><td>${rc.length}</td>${SHC.map(([ck])=>{const n=rc.filter(x=>x.sp.c===ck).length;return `<td class="${SHV[ck]===SHV[ik]?'good':shRes(ik,ck)==='X'&&n?'bad':''}">${n?pct(n,rc.length):'–'}</td>`}).join('')}<td>${rl.length}</td>${SHL.map(([lk])=>{const n=rl.filter(x=>x.sp.l===lk).length;return `<td class="${lk==='O'?'good':''}">${n?pct(n,rl.length):'–'}</td>`}).join('')}</tr>`}).join('');
+    if(ri)mx+=`<tr class="grp"><td colspan="11">${lab} · intended</td></tr>`+ri;
+  });
+  t+='</tbody></table></div>'+take;
+  if(mx)t+='<div class="cardg"><table class="dense shm"><thead><tr><th></th><th>n</th><th>Hk</th><th>Dr</th><th>St</th><th>Fd</th><th>Sl</th><th>n</th><th>L</th><th>On</th><th>R</th></tr></thead><tbody>'+mx+'</tbody></table></div>';
+  return t+'<details class="how"><summary>How this works</summary><div class="sub">Log the intended shape before you swing; outcomes are your own read of where the ball started (vs the line you picked) and how it curved. <b>Executed</b> = started on line and curved as intended. <b>Start line miss</b> = shape as intended but started off line. <b>Shape miss</b> = curved the right way but too much or too little, a straight shot that curved, or a double-cross. <b>Double-cross</b> (counted within the miss rows) = curved the opposite way from the intent (a draw that faded or sliced, a fade that drew or hooked): usually the costliest miss because it works against the aim. Matrix: row % of shots with that intent; Hk/Dr/St/Fd/Sl = hook, draw, straight, fade, slice; green = as intended, red = double-cross. Start line is relative to your intended line, not the target. SG/shot ± = 95% range ('+howPm()+'); the gap vs executed uses both ranges combined. Driving and approach strokes gained need the usual data; shots without it count in Shots but not in SG. Rows under 5 shots are dimmed. Your data only: no published baseline exists for shape execution.</div></details>';
+}
 function strikeTable(c){
   const rated=c.sh.filter(x=>x.st&&['ott','app','arg','putt'].includes(x.c));
   if(!rated.length)return '<h3>Strokes gained by strike</h3><div class="sub">Rate the strike (Mishit / Solid) on any shot during hole entry to see what mishits cost you and what pured shots gain.</div>';
@@ -2084,6 +2130,7 @@ const WR={
   appclub:x=>acTable(x.c),
   clubsg:x=>clubSgTable(x.c),
   strike:x=>strikeTable(x.c),
+  shape:x=>shapeTable(x.c),
   puttwhy:x=>puttWhyTable(x.c),
   ss:x=>ssTable(x.c),
   patterns:x=>patternPanel(x.c,x.rs),
@@ -2102,7 +2149,7 @@ const SGT=[['tot','Strokes gained · total'],['ott','SG · off the tee'],['app',
 const DPANELS=[
   ['Overview',[['whs','Handicap estimate'],['sgbars','Strokes gained by component'],['level','Plays like (handicap level)'],['drive','Driving distance'],['patterns','Scoring patterns'],['cond','Conditions']]],
   ['Work on',[['work','Top fixes'],['focus','Practice tracking'],['t5','Tiger 5']]],
-  ['Breakdown',[['putt','Putting by distance'],['appgir','Approach by distance and lie'],['clubsg','Strokes gained by club'],['strike','Strokes gained by strike'],['puttwhy','Putting misses: why'],['appclub','Approach by club'],['arg','Around the green'],['ss','Short-sided'],['prox','Approach proximity'],['proxarg','Short-game proximity'],['compare','Benchmark comparison table'],['miss','Miss patterns']]],
+  ['Breakdown',[['putt','Putting by distance'],['appgir','Approach by distance and lie'],['clubsg','Strokes gained by club'],['strike','Strokes gained by strike'],['shape','Shot shape: intent vs outcome'],['puttwhy','Putting misses: why'],['appclub','Approach by club'],['arg','Around the green'],['ss','Short-sided'],['prox','Approach proximity'],['proxarg','Short-game proximity'],['compare','Benchmark comparison table'],['miss','Miss patterns']]],
   ['Explorer & holes',[['query','Shot explorer'],['trend','Trend chart'],['holes','Strokes gained by hole']]]];
 const DSTATS=[
   ['Strokes gained',SGT.map(([k,l])=>['sg.'+k,l])],
@@ -2155,7 +2202,7 @@ function dashView(x){
 // Sections that need the full width on wide screens (many columns or a chart with its controls).
 const WIDE=new Set(['holes','compare','query']);
 const TABW={over:['whs','drive','level','sgbars','patterns','cond'],work:['work','focus','t5'],expl:['query','trend'],holes:['holes'],
-  break:['putt','puttwhy','strike','appgir','clubsg','appclub','arg','ss','prox','proxarg','compare','miss']};
+  break:['putt','puttwhy','strike','shape','appgir','clubsg','appclub','arg','ss','prox','proxarg','compare','miss']};
 function viewSummary(){
   const rs=scopeRounds(),tier=state.tier;
   const sub=state.sub||'dash';
@@ -2487,6 +2534,7 @@ function act(a,v){
       state.scNote=v.note||'';
       state.scDraft=null;state.scDraftSrc=null;state.scEdit=false;state.ogResults=null;state.scMsg='';state.scSearchMsg='';state.setup.scOpen=false;state.setup.srchOpen=false;state.setup.sc='';break}
     case 'pm':if(h){const[k,x]=v.split(':');h.pm=h.pm||[];h.pm[+k]=h.pm[+k]===x?null:x}break;
+    case 'shp':if(h){const[u,f,x]=v.split(':'),k=f+u;h[k]=h[k]===x?null:x}break;
     case 'stk':if(h){const[u,x]=v.split(':');h['s'+u]=stv(h['s'+u])===x?null:x;if(h['s'+u]!=='M')h['m'+u]=null}break;
     case 'mty':if(h){const[u,x]=v.split(':');h['m'+u]=h['m'+u]===x?null:x}break;
     case 'pk':if(h){const[k,x]=v.split(':');h.pk=h.pk||[];h.pk[+k]=stv(h.pk[+k])===x?null:x}break;
@@ -2560,7 +2608,9 @@ function act(a,v){
     case 'ss':if(h)h.ss=h.ss===+v?null:+v;break;
     case 'reloadapp':location.reload();return;
     case 'optopen':state.optOpen=!state.optOpen;break;
-    case 'opthide':{capSetup();const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);if(v==='*all')L.clear();else if(v==='*min')OPTG.forEach(([g])=>L.add(g));else if(L.has(v))L.delete(v);else L.add(v);state.entryHide=[...L];break}
+    case 'opthide':{capSetup();const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
+      if(v==='*all'){L.clear();OPTOFF.forEach(g=>L.add('+'+g))}else if(v==='*min'){OPTG.forEach(([g])=>{if(OPTOFF.has(g))L.delete('+'+g);else L.add(g)})}
+      else{const k=OPTOFF.has(v)?'+'+v:v;if(L.has(k))L.delete(k);else L.add(k)}state.entryHide=[...L];break}
     case 'save':if(r){const h0=r.holes[r.cur],miss=saveMissing(h0);if(miss.length){setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
     case 'jump':if(r)r.cur=+v;break;
     case 'finish':if(r)finish(r);break;
@@ -2698,7 +2748,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
