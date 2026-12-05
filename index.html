@@ -98,6 +98,7 @@ textarea{min-height:110px;font-size:12px;font-family:ui-monospace,Menlo,monospac
 .head .score{font:700 44px/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
 .head .score small{font-size:20px;color:var(--muted);font-weight:500;margin-left:6px}
 .head .gap{text-align:right}
+table.dsp td:nth-child(n+2),table.dsp th:nth-child(n+2){text-align:right}.dscw{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}figure.dsc{margin:0;flex:1 1 140px;max-width:200px}figure.dsc figcaption{font-size:11.5px;color:var(--muted);text-align:center}
 table.shm td,table.shm th{padding-left:3px;padding-right:3px;text-align:center}table.shm td:first-child,table.shm th:first-child{text-align:left}
 details.how{font-size:12.5px;color:var(--muted);margin:4px 0 2px}details.how summary{cursor:pointer;min-height:28px;display:list-item;color:var(--muted)}details.how[open] summary{margin-bottom:2px}details.how .sub{margin-top:0}
 details.tots{font-size:12.5px;color:var(--muted);margin-top:2px}details.tots summary{cursor:pointer;min-height:24px}
@@ -562,7 +563,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-05.1';
+const BUILD='2026-12-05.2';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -581,9 +582,9 @@ function pWhy(h,k){
 const whyTags=r=>r?Object.keys(r).flatMap(c=>r[c]?[c,c+':'+r[c]]:[c]):[];
 // Optional hole-entry groups (not used by strokes gained). Chosen on New round; collapsed groups sit behind one
 // "Show optional details" bar on each hole and open in their normal places. state.entryHide = [group keys]; synced.
-const OPTG=[['clubs','Clubs','tee club, approach club, edit bag'],['shape','Shot shape','intended shape vs start line and curve'],['strike','Strike','mishit / solid on every shot and putt'],['drive','Drive distance','slider and box'],['ss','Short-sided','on missed greens'],['why','Putt miss reasons','speed / read / stroke']];
+const OPTG=[['clubs','Clubs','tee club, approach club, edit bag'],['shape','Shot shape','intended shape vs start line and curve'],['disp','Dispersion','yds left/right and long/short of your aim point'],['strike','Strike','mishit / solid on every shot and putt'],['drive','Drive distance','slider and box'],['ss','Short-sided','on missed greens'],['why','Putt miss reasons','speed / read / stroke']];
 // Groups added later start collapsed for everyone; showing one stores '+key' in entryHide (an opt-in marker), so older lists still read right.
-const OPTOFF=new Set(['shape']);
+const OPTOFF=new Set(['shape','disp']);
 const optHidden=g=>{const L=Array.isArray(state.entryHide)?state.entryHide:[];return OPTOFF.has(g)?!L.includes('+'+g):L.includes(g)};
 const optOn=g=>!optHidden(g)||!!state.optOpen;
 /* ---------- Shot shape: intent vs outcome (optional) ----------
@@ -599,6 +600,19 @@ function shapeUI(h,u){
   return `<div class="pdl"><b>Shot shape</b> · optional · pick the intent before you swing</div>${seg(SHI.map(([k,l])=>[u+':i:'+k,l]),u+':i:'+h['i'+u],'shp','tight')}`+
     `<div class="pk">Started (vs your intended start line)</div>${seg(SHL.map(([k,l])=>[u+':l:'+k,l]),u+':l:'+h['l'+u],'shp','tight')}`+
     `<div class="pk">Curved</div>${seg(SHC.map(([k,l])=>[u+':c:'+k,l]),u+':c:'+h['c'+u],'shp','tight')}`;
+}
+/* ---------- Dispersion vs the aim point (optional) ----------
+   Tee shot (u='T') and approach (u='A'): where the ball finished relative to the spot you aimed at, in yards.
+   h.xT/h.xA = left (−) / right (+); h.yT/h.yA = short (−) / long (+); 0 = on the aim point; null = not logged. */
+const DAX={x:[['L','Left',-1],['O','On aim',0],['R','Right',1]],y:[['S','Short',-1],['O','On aim',0],['G','Long',1]]};
+const dSide=(v,ax)=>v==null?null:v===0?'O':v<0?DAX[ax][0][0]:DAX[ax][2][0];
+const dTxt=(v,ax)=>v==null?'–':v===0?'0':Math.abs(v)+(ax==='x'?(v<0?' L':' R'):(v<0?' S':' Lg'));
+function dispUI(h,u){
+  if(!optOn('disp'))return '';
+  const row=(ax,lab)=>{const v=h[ax+u],sd=dSide(v,ax);
+    return `<div class="pk">${lab}</div>${seg(DAX[ax].map(([k,l])=>[u+':'+ax+':'+k,l]),sd?u+':'+ax+':'+sd:null,'dsd','tight')}`+
+      (v?`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button class="tog" data-a="dst" data-v="${u}:${ax}:-5" aria-label="5 yards less" style="min-width:56px;min-height:44px;font-size:15px">−5</button><input type="number" inputmode="numeric" min="0" max="150" data-dsp="${u}:${ax}" value="${Math.abs(v)}" aria-label="${lab} yards" style="flex:1;min-width:0;text-align:center"><button class="tog" data-a="dst" data-v="${u}:${ax}:5" aria-label="5 yards more" style="min-width:56px;min-height:44px;font-size:15px">+5</button><span class="sub" style="white-space:nowrap">yds ${DAX[ax].find(x=>x[0]===sd)[1].toLowerCase()}</span></div>`:'')};
+  return `<div class="pdl"><b>Dispersion</b> · optional · yards from your aim point</div>`+row('x','Left / right')+row('y','Short / long');
 }
 function strikeUI(h,u,lab){
   if(!optOn('strike'))return '';
@@ -1133,7 +1147,7 @@ function calc(rs,tier){
        const after=h.gir==='Y'?(h.putts===0?0:pd[0]?B['ep'+pd[0]]:null):(eArg!=null?eArg:null);
        if(after!=null)asg=Eap-1-after;
      }
-     if(h.fw!=='G')sh.push({c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0,ac:h.ac||null,sp:shpOf(h,'A'),st:stv(h.sA),mt:h.sA==='M'?h.mA||null:null});
+     if(h.fw!=='G')sh.push({c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0,ac:h.ac||null,sp:shpOf(h,'A'),dx:h.xA==null?null:h.xA,dy:h.yA==null?null:h.yA,st:stv(h.sA),mt:h.sA==='M'?h.mA||null:null});
      // Approach by club: exact yardage where known (par 3 tee yardage, yards left when the approach was the 2nd shot), else the bucket midpoint.
      if(h.ac&&h.ap&&h.fw!=='G'){const q=acl[h.ac]||(acl[h.ac]={n:0,gir:0,ysum:0,yx:0,pn:0,psum:0,sgn:0,sg:0,L:0,R:0,S:0,O:0});
        q.n++;q.ysum+=ay||AMID[AK.indexOf(h.ap)];if(ay)q.yx++;if(h.gir==='Y'){q.gir++;if(h.putts===0||pd[0]){q.pn++;q.psum+=h.putts===0?0:PMID[pd[0]]}}
@@ -1141,7 +1155,7 @@ function calc(rs,tier){
     if(h.gir&&h.gir!=='Y'){const gc=h.gc||1,ok=gc+h.putts<=2?1:0;sh.push({c:'arg',d:h.gd||'?',l:h.gl||'?',sg:hasArg?argG:null,ud:ok,p:h.par,ss:h.ss==null?null:h.ss,st:stv(h.sG),mt:h.sG==='M'?h.mG||null:null});
       if(h.ss!=null){const q=ssd[h.ss?1:0];q.n++;q.ud+=ok;if(hasArg){q.sgn++;q.sg+=argG;q.exp+=argU(B,T,GK.indexOf(h.gd),GLK.indexOf(h.gl))}}}
     if(h.par>=4){const hl=ty?(ty<350?'a':ty<400?'b':ty<450?'c':'d'):'?';
-      sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ottV,dv,p:h.par,tc:h.tc||'?',st:stv(h.sT),mt:h.sT==='M'?h.mT||null:null,sp:shpOf(h,'T')})}
+      sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ottV,dv,p:h.par,tc:h.tc||'?',st:stv(h.sT),mt:h.sT==='M'?h.mT||null:null,sp:shpOf(h,'T'),dx:h.xT==null?null:h.xT,dy:h.yT==null?null:h.yT})}
   });
   const p=(a,b)=>b?a/b*100:null,k=18/n;
   // ± on each per-18 figure: 18 × the 95% half-width of the per-hole mean (zeros included), clustered by round (see ciMean).
@@ -1559,12 +1573,12 @@ function viewPlay(){
   s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
   s+=`<div class="field"><label>Score <em class="res">${resName(rel,h.score)}</em></label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big">${h.score}</div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div>`;
   {const hid=OPTG.filter(([g])=>optHidden(g));if(hid.length)s+=`<button class="optbar" data-a="optopen" aria-expanded="${!!state.optOpen}">${state.optOpen?'Hide optional details ▴':'Show optional details ▾'}<span>${hid.map(x=>x[1]).join(' · ')}</span></button>`}
-  if(h.par>=4)s+=`${optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div>`:''}<div class="field"><label id="need-fw">Fairway${h.par===4?' <em>Green = drove it on</em>':''}</label>${seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw')}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}</div>${h.fw==='G'?'':`<div class="field"><label>Yards left after tee shot <em>optional${h.par===4?' · sets approach':''}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:'<div class="flag">Calculated drive needs hole yardages from a scorecard; use the slider below instead.</div>'):''}</div>`}${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
+  if(h.par>=4)s+=`${optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div>`:''}<div class="field"><label id="need-fw">Fairway${h.par===4?' <em>Green = drove it on</em>':''}</label>${seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw')}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}</div>${h.fw==='G'?'':`<div class="field"><label>Yards left after tee shot <em>optional${h.par===4?' · sets approach':''}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:'<div class="flag">Calculated drive needs hole yardages from a scorecard; use the slider below instead.</div>'):''}</div>`}${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
   if(h.par===5&&h.fw!=='G')s+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
   if(h.par===4&&h.fw&&h.fw!=='G')s+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for 2nd':'2nd shot · change if you punched out or re-teed'}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
   if(h.fw!=='G')s+=`<div class="field"><label>Approach distance <em>yds, shot at the green</em></label>${seg(AK.map((k,i)=>[k,AS[i]]),h.ap,'ap','tight')}
   <div class="pdl"><b>Lie</b></div>${seg(LK.map((k,i)=>[k,LS[i]]),h.lie,'lie','tight')}
-  ${optOn('clubs')?`<div class="pdl"><b>Club</b> · optional</div>${clubSelect(appClubs(),h.ac,'acs','Not logged')}`:''}${strikeUI(h,'A')}${shapeUI(h,'A')}${optOn('clubs')?`<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>`:''}</div>`;
+  ${optOn('clubs')?`<div class="pdl"><b>Club</b> · optional</div>${clubSelect(appClubs(),h.ac,'acs','Not logged')}`:''}${strikeUI(h,'A')}${shapeUI(h,'A')}${dispUI(h,'A')}${optOn('clubs')?`<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>`:''}</div>`;
   s+=`<div class="field"><label id="need-gir">Approach result <em>where the approach finished</em></label>${seg([['OL','Long-L'],['O','Long'],['OR','Long-R'],['L','Left'],['Y','On green'],['R','Right'],['SL','Short-L'],['S','Short'],['SR','Short-R']],h.gir,'gir','g3')}<div class="sub" style="margin-top:4px">Green in regulation: <b>${girReg(h)?'Yes':'No'}</b> · from score and putts (on in ${Math.max(0,h.score-h.putts)}${h.putts===0?', holed from off the green':''}, regulation is ${h.par-2}). A missed approach followed by a chip on can still be a GIR.</div></div>`;
   if(h.gir&&h.gir!=='Y')s+=`<div class="field"><label id="need-arg">Around the green <em${need.length?' style="color:var(--amber)"':''}>${need.length?'needed: '+need.join(', '):'✓ short game captured'}</em></label>
   <div class="pdl"><b>Distance to hole</b> · yds</div>${seg(GK.map((k,i)=>[k,GS[i]]),h.gd,'gd','tight')}
@@ -1772,6 +1786,36 @@ function shapeTable(c){
   t+='</tbody></table></div>'+take;
   if(mx)t+='<div class="cardg"><table class="dense shm"><thead><tr><th></th><th>n</th><th>Hk</th><th>Dr</th><th>St</th><th>Fd</th><th>Sl</th><th>n</th><th>L</th><th>On</th><th>R</th></tr></thead><tbody>'+mx+'</tbody></table></div>';
   return t+'<details class="how"><summary>How this works</summary><div class="sub">Log the intended shape before you swing; outcomes are your own read of where the ball started (vs the line you picked) and how it curved. <b>Executed</b> = started on line and curved as intended. <b>Start line miss</b> = shape as intended but started off line. <b>Shape miss</b> = curved the right way but too much or too little, a straight shot that curved, or a double-cross. <b>Double-cross</b> (counted within the miss rows) = curved the opposite way from the intent (a draw that faded or sliced, a fade that drew or hooked): usually the costliest miss because it works against the aim. Matrix: row % of shots with that intent; Hk/Dr/St/Fd/Sl = hook, draw, straight, fade, slice; green = as intended, red = double-cross. Start line is relative to your intended line, not the target. SG/shot ± = 95% range ('+howPm()+'); the gap vs executed uses both ranges combined. Driving and approach strokes gained need the usual data; shots without it count in Shots but not in SG. Rows under 5 shots are dimmed. Your data only: no published baseline exists for shape execution.</div></details>';
+}
+// Dispersion vs the aim point, from the shot log: average (bias, with its 95% range) and spread (SD) on each axis, by club where logged,
+// plus a scatter. Visible takeaways: any bias clear of its range, and the width that holds about 95% of shots (mean ± 2 SD).
+function dispTable(c){
+  const cats=[['ott','Driving','tc'],['app','Approach','ac']].filter(([k])=>c.sh.some(x=>x.c===k&&(x.dx!=null||x.dy!=null)));
+  if(!cats.length)return '<h3>Dispersion</h3><div class="sub">Turn on Dispersion (New round → Hole entry, or Show optional details on a hole), then log how far left/right and short/long of your aim point the tee shot or approach finished.</div>';
+  const mean=a=>a.reduce((p,x)=>p+x,0)/a.length;
+  const cell=(a,ax)=>{if(!a.length)return '<td>–</td><td>–</td>';const m=mean(a),e=ciMean(a);return `<td class="${e!=null&&Math.abs(m)>e?'bad':''}">${dTxt(Math.round(m),ax)}${e!=null?`<span class="cn">±${Math.round(e)}</span>`:''}</td><td>${a.length>1?'±'+Math.round(sdOf(a)):'–'}</td>`};
+  let t='<h3>Dispersion</h3><div class="cardg"><table class="dense dsp"><thead><tr><th></th><th>n</th><th>L/R avg</th><th>L/R SD</th><th>S/L avg</th><th>S/L SD</th></tr></thead><tbody>',take='',plots='';
+  cats.forEach(([cat,lab,ck])=>{const a=c.sh.filter(x=>x.c===cat&&(x.dx!=null||x.dy!=null)),X=a.filter(x=>x.dx!=null).map(x=>x.dx),Y=a.filter(x=>x.dy!=null).map(x=>x.dy);
+    t+=`<tr class="grp"><td colspan="6">${lab}</td></tr><tr><td>All</td><td>${a.length}</td>${cell(X,'x')}${cell(Y,'y')}</tr>`;
+    const byC={};a.forEach(x=>{const k=cat==='ott'?x.tc:x.ac;if(k&&k!=='?')(byC[k]=byC[k]||[]).push(x)});
+    Object.keys(byC).sort((p,q)=>byC[q].length-byC[p].length).forEach(k=>{const b=byC[k];t+=`<tr class="${b.length<5?'dim':''}"><td>&nbsp;&nbsp;${esc(clubName(k))}</td><td>${b.length}</td>${cell(b.filter(x=>x.dx!=null).map(x=>x.dx),'x')}${cell(b.filter(x=>x.dy!=null).map(x=>x.dy),'y')}</tr>`});
+    // Takeaways
+    const tk=[];
+    [[X,'x',['left','right']],[Y,'y',['short','long']]].forEach(([v,ax,w])=>{if(v.length<3)return;const m=mean(v),e=ciMean(v);if(Math.abs(m)>e)tk.push(`finishes ${Math.round(Math.abs(m))} yds ${m<0?w[0]:w[1]} of aim on average (±${Math.round(e)})`)});
+    const wx=X.length>=3?Math.round(4*sdOf(X)):null,wy=Y.length>=3?Math.round(4*sdOf(Y)):null;
+    if(wx!=null||wy!=null)tk.push('about 95% of shots land within a window '+[wx!=null?wx+' yds wide':'',wy!=null?wy+' yds deep':''].filter(Boolean).join(' and '));
+    if(tk.length)take+=`<div class="note">${lab}: ${tk.join('; ')}.</div>`;
+    // Scatter (shots with both axes), aim point at the centre, dashed box = mean ± 1 SD.
+    const P=a.filter(x=>x.dx!=null&&x.dy!=null);
+    if(P.length>=2){const R=Math.max(10,...P.map(x=>Math.max(Math.abs(x.dx),Math.abs(x.dy))))*1.1,W=150,sx=v=>W/2+v/R*(W/2-6),sy=v=>W/2-v/R*(W/2-6);
+      const mx=mean(P.map(x=>x.dx)),my=mean(P.map(x=>x.dy)),dx=sdOf(P.map(x=>x.dx)),dy=sdOf(P.map(x=>x.dy));
+      plots+=`<figure class="dsc"><svg viewBox="0 0 ${W} ${W}" role="img" aria-label="${lab} dispersion scatter"><rect x="0.5" y="0.5" width="${W-1}" height="${W-1}" fill="none" stroke="var(--line)"/><line x1="${W/2}" y1="0" x2="${W/2}" y2="${W}" stroke="var(--line)"/><line x1="0" y1="${W/2}" x2="${W}" y2="${W/2}" stroke="var(--line)"/>`+
+        `<rect x="${sx(mx-dx)}" y="${sy(my+dy)}" width="${sx(mx+dx)-sx(mx-dx)}" height="${sy(my-dy)-sy(my+dy)}" fill="none" stroke="var(--muted)" stroke-dasharray="3 2"/>`+
+        P.map(x=>`<circle cx="${sx(x.dx).toFixed(1)}" cy="${sy(x.dy).toFixed(1)}" r="2.6" fill="${x.sg==null?'var(--muted)':x.sg>=0?'var(--green)':'var(--red)'}" fill-opacity=".7"/>`).join('')+
+        `<text x="${W/2+3}" y="10" font-size="8" fill="var(--muted)">long</text><text x="${W/2+3}" y="${W-3}" font-size="8" fill="var(--muted)">short</text><text x="3" y="${W/2-3}" font-size="8" fill="var(--muted)">L</text><text x="${W-8}" y="${W/2-3}" font-size="8" fill="var(--muted)">R</text></svg><figcaption>${lab} · ±${Math.round(R/1.1)} yds</figcaption></figure>`}
+  });
+  t+='</tbody></table></div>'+take+(plots?`<div class="dscw">${plots}</div>`:'');
+  return t+'<details class="how"><summary>How this works</summary><div class="sub">Yards from the spot you aimed at (not the flag or the fairway centre): left/right and short/long, logged by eye. Avg = your average miss direction (bias), with its 95% range; red = clear of the range, so a real lean rather than noise. SD = spread around that average; about 95% of shots fall within ±2 SD, so the window width is 4 SD. Spread from a handful of shots is itself rough. Rows by tee or approach club; under 5 shots dimmed. Scatter: centre = aim point, dashed box = average ± 1 SD, dots green when the shot gained strokes, red when it lost, grey without strokes-gained data. Eyeballed distances tend to understate big misses, so read the spread as a lower bound. Your data only: no published baseline. '+howPm()+'</div></details>';
 }
 function strikeTable(c){
   const rated=c.sh.filter(x=>x.st&&['ott','app','arg','putt'].includes(x.c));
@@ -2131,6 +2175,7 @@ const WR={
   clubsg:x=>clubSgTable(x.c),
   strike:x=>strikeTable(x.c),
   shape:x=>shapeTable(x.c),
+  disp:x=>dispTable(x.c),
   puttwhy:x=>puttWhyTable(x.c),
   ss:x=>ssTable(x.c),
   patterns:x=>patternPanel(x.c,x.rs),
@@ -2149,7 +2194,7 @@ const SGT=[['tot','Strokes gained · total'],['ott','SG · off the tee'],['app',
 const DPANELS=[
   ['Overview',[['whs','Handicap estimate'],['sgbars','Strokes gained by component'],['level','Plays like (handicap level)'],['drive','Driving distance'],['patterns','Scoring patterns'],['cond','Conditions']]],
   ['Work on',[['work','Top fixes'],['focus','Practice tracking'],['t5','Tiger 5']]],
-  ['Breakdown',[['putt','Putting by distance'],['appgir','Approach by distance and lie'],['clubsg','Strokes gained by club'],['strike','Strokes gained by strike'],['shape','Shot shape: intent vs outcome'],['puttwhy','Putting misses: why'],['appclub','Approach by club'],['arg','Around the green'],['ss','Short-sided'],['prox','Approach proximity'],['proxarg','Short-game proximity'],['compare','Benchmark comparison table'],['miss','Miss patterns']]],
+  ['Breakdown',[['putt','Putting by distance'],['appgir','Approach by distance and lie'],['clubsg','Strokes gained by club'],['strike','Strokes gained by strike'],['shape','Shot shape: intent vs outcome'],['disp','Dispersion'],['puttwhy','Putting misses: why'],['appclub','Approach by club'],['arg','Around the green'],['ss','Short-sided'],['prox','Approach proximity'],['proxarg','Short-game proximity'],['compare','Benchmark comparison table'],['miss','Miss patterns']]],
   ['Explorer & holes',[['query','Shot explorer'],['trend','Trend chart'],['holes','Strokes gained by hole']]]];
 const DSTATS=[
   ['Strokes gained',SGT.map(([k,l])=>['sg.'+k,l])],
@@ -2202,7 +2247,7 @@ function dashView(x){
 // Sections that need the full width on wide screens (many columns or a chart with its controls).
 const WIDE=new Set(['holes','compare','query']);
 const TABW={over:['whs','drive','level','sgbars','patterns','cond'],work:['work','focus','t5'],expl:['query','trend'],holes:['holes'],
-  break:['putt','puttwhy','strike','shape','appgir','clubsg','appclub','arg','ss','prox','proxarg','compare','miss']};
+  break:['putt','puttwhy','strike','shape','disp','appgir','clubsg','appclub','arg','ss','prox','proxarg','compare','miss']};
 function viewSummary(){
   const rs=scopeRounds(),tier=state.tier;
   const sub=state.sub||'dash';
@@ -2534,6 +2579,10 @@ function act(a,v){
       state.scNote=v.note||'';
       state.scDraft=null;state.scDraftSrc=null;state.scEdit=false;state.ogResults=null;state.scMsg='';state.scSearchMsg='';state.setup.scOpen=false;state.setup.srchOpen=false;state.setup.sc='';break}
     case 'pm':if(h){const[k,x]=v.split(':');h.pm=h.pm||[];h.pm[+k]=h.pm[+k]===x?null:x}break;
+    // Dispersion: picking a side starts at 5 yds (keeps the typed size when switching sides); ± steps the size, never below 1.
+    case 'dsd':if(h){const[u,ax,k]=v.split(':'),key=ax+u,cur=h[key],sd=DAX[ax].find(x=>x[0]===k)[2];
+      if(dSide(cur,ax)===k)h[key]=null;else h[key]=sd===0?0:sd*(cur?Math.abs(cur):5)}break;
+    case 'dst':if(h){const[u,ax,d]=v.split(':'),key=ax+u,cur=h[key];if(cur){const m=Math.max(1,Math.min(150,Math.abs(cur)+ +d));h[key]=Math.sign(cur)*m}}break;
     case 'shp':if(h){const[u,f,x]=v.split(':'),k=f+u;h[k]=h[k]===x?null:x}break;
     case 'stk':if(h){const[u,x]=v.split(':');h['s'+u]=stv(h['s'+u])===x?null:x;if(h['s'+u]!=='M')h['m'+u]=null}break;
     case 'mty':if(h){const[u,x]=v.split(':');h['m'+u]=h['m'+u]===x?null:x}break;
@@ -2709,6 +2758,8 @@ document.addEventListener('change',e=>{
     if(state.courses[ckey(prev)]||state.courses[ckey(state.setup.course||'')])setTimeout(()=>{const f=document.activeElement,id=f&&f.id;capSetup();render();if(id){const e=document.getElementById(id);if(e&&e!==f)e.focus()}},0);
   }
   else if(t.id==='f-whs'){state.whsIndex=t.value;save();render()}
+  else if(t.dataset&&t.dataset.dsp){const r=activeRound();if(r){const h=r.holes[r.cur],[u,ax]=t.dataset.dsp.split(':'),key=ax+u,n=num(t.value),sgn=Math.sign(h[key]||0)||1;
+    h[key]=n==null?null:n<=0?0:sgn*Math.min(150,Math.round(n));save();render()}}
   else if(t.dataset&&t.dataset.hf){const r=activeRound();if(r){const h=r.holes[r.cur],v=num(t.value);if(t.dataset.hf==='dd')h.dd=v>0?Math.round(v):null;else{h.dl=v;if(v!=null&&h.par===4&&!(h.an>=3)){h.ap=bucketOf(v);h.at=1}if(h.par===5){if(v>0&&h.an===2&&!h.at)h.ap=bucketOf(v);autoGc(h);clampPutts(h)}}save();render()}}
   else if(t.dataset&&t.dataset.q){const r=activeRound();if(r){const[i,f]=t.dataset.q.split(':'),h=r.holes[+i],v=t.value,n=parseInt(v,10);
     if(f==='par'){h.par=+v;if(h.par!==4&&h.fw==='G')h.fw=null;if(h.par===3){h.fw=null;if(!h.lt)h.lie='T'}}
@@ -2748,7 +2799,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>

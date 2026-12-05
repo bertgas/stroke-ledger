@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     T("() => { const T = window.__SL_TEST; T.act('opthide', '*min') }")
     check('Essentials only turns it off again', '+shape' not in T("window.__SL_TEST.state.entryHide"))
     T("() => { const T = window.__SL_TEST; T.act('opthide', '*all') }")
-    check('Show everything turns it on', T("window.__SL_TEST.state.entryHide") == ['+shape'])
+    check('Show everything turns it on', '+shape' in T("window.__SL_TEST.state.entryHide"))
     # ---------- Analysis ----------
     T(SETUP)
     body = pg.inner_text('body')
