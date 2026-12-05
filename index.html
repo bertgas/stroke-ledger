@@ -318,6 +318,7 @@ nav button{min-height:50px}
 <nav>
   <button data-a="nav" data-v="play">Play</button>
   <button data-a="nav" data-v="summary">Analysis</button>
+  <button data-a="nav" data-v="shot">SG Calc</button>
   <button data-a="nav" data-v="hist">History</button>
   <button data-a="nav" data-v="bench">Reference</button>
 </nav>
@@ -555,7 +556,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-04.27';
+const BUILD='2026-12-04.28';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -2552,13 +2553,13 @@ function render(){
   const app=document.getElementById('app');if(!app)return;
   const hgt=app.offsetHeight;app.style.minHeight=hgt+'px';
   const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='hist'?viewHist():viewPlay();
-  const sec=state.view==='play'||state.view==='shot'?seg([['play','Round entry'],['shot','Shot SG calculator']],state.view,'nav','sm sectog')+'<div style="height:10px"></div>'
-    :state.view==='bench'||state.view==='about'?seg([['bench','Benchmarks'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
+  // The shot SG calculator has its own tab (SG Calc), so Play no longer carries a Round entry / calculator toggle.
+  const sec=state.view==='bench'||state.view==='about'?seg([['bench','Benchmarks'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
   app.dataset.view=state.view;
   app.innerHTML=sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
   packDash();
   app.style.minHeight='';
-  const nv={shot:'play',quick:'play',about:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
+  const nv={quick:'play',about:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
 document.addEventListener('change',e=>{
