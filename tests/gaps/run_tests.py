@@ -95,10 +95,27 @@ with sync_playwright() as pw:
 
     # ---------- 4. Standard errors and patterns ----------
     c = T("""() => { const hs = Array.from({length: 18}, (_, i) => mk({par: 4, score: 4 + (i % 3 === 0 ? 1 : 0), dl: 150, ap: 'd'}));
-        const r = T.calc([R(hs)], 'tour'); return {se: r.se, n: r.n} }""")
-    check('SE: finite and positive for total and off the tee', c['se']['tot'] > 0 and c['se']['ott'] >= 0, c)
-    ses = T("() => { const r = T.calc([R(Array.from({length: 18}, () => mk({par: 4, score: 4})))], 'tour'); return r.se.tot }")
-    check('SE: identical holes -> 0', abs(ses) < 1e-9, ses)
+        const r = T.calc([R(hs)], 'tour'); return {ci: r.ci, n: r.n} }""")
+    check('Range: finite and positive for total and off the tee', c['ci']['tot'] > 0 and c['ci']['ott'] >= 0, c)
+    ses = T("() => { const r = T.calc([R(Array.from({length: 18}, () => mk({par: 4, score: 4})))], 'tour'); return r.ci.tot }")
+    check('Range: identical holes -> 0', abs(ses) < 1e-9, ses)
+    # t multiplier replaces a flat 2 (reference values from Student-t tables)
+    tqs = T("() => [4, 9, 11, 20, 30, 100].map(d => T.tq(d))")
+    check('t multiplier matches tables', all(abs(a - b) < 0.003 for a, b in zip(tqs, [2.776, 2.262, 2.201, 2.086, 2.042, 1.984])), tqs)
+    # One round: per-hole SE x t(n-1). 5 shots: 2.776 x SD / sqrt(5)
+    v = T("() => [T.ciMean([1, 2, 3, 4, 5]), 2.776 * Math.sqrt(2.5) / Math.sqrt(5)]")
+    check('Per-shot range = t x SE', abs(v[0] - v[1]) < 1e-3, v)
+    # A day effect (good and bad rounds) widens the clustered range well beyond the per-hole one
+    v = T("""() => { const v = [], g = []; for (let r = 0; r < 10; r++) for (let i = 0; i < 18; i++) { v.push((r % 2 ? 0.3 : -0.3) + ((i * 7 + r * 3) % 5 - 2) * 0.4); g.push('r' + r) }
+        return [T.ciMean(v), T.ciMean(v, g)] }""")
+    check('Clustered by round: wider when rounds differ', v[1] > 2 * v[0], v)
+    # With no day effect, clustering from 8 rounds does not inflate it much
+    v = T("""() => { const v = [], g = []; for (let r = 0; r < 12; r++) for (let i = 0; i < 18; i++) { v.push(((i * 7 + r * 5) % 9 - 4) * 0.2); g.push('r' + r) }
+        return [T.ciMean(v), T.ciMean(v, g)] }""")
+    check('Clustered by round: close to per-hole with no day effect', v[1] < 1.6 * v[0], v)
+    # Gap range uses per-hole differences: gap of a component with itself is 0
+    v = T("() => { const r = T.calc([R(Array.from({length: 18}, (_, i) => mk({par: 4, score: 4 + (i % 3 === 0 ? 1 : 0), dl: 150, ap: 'd'})))], 'tour'); return [r.ciGap('ott', 'ott'), r.ciGap('ott', 'app') > 0] }")
+    check('Gap range: self-gap is 0, real gap positive', abs(v[0]) < 1e-12 and v[1], v)
 
     # ---------- UI ----------
     pg.evaluate("""() => { const T = window.__SL_TEST, s = T.state; s.whsIndex = null;
@@ -140,7 +157,15 @@ with sync_playwright() as pw:
         s.rounds = [mkr('a', '2026-11-01', 'C', 0), mkr('b', '2026-11-02', 'W', 1), mkr('c', '2026-11-03', 'W', 2)];
         s.activeId = null; s.viewId = 'c'; s.scope = 'all'; s.view = 'summary'; s.sub = 'over'; T.render(); }""")
     body = pg.inner_text('body')
-    check('Overview: ± ranges shown', '±' in body and '2 standard errors' in body)
+    check('Overview: ± ranges shown', '±' in body and '95% range' in body and 'Gap,' in body, body[:400])
+    check('Overview: no rationale essay among the data', 'Why a range at all' not in body)
+    pg.click('button[data-v="stats"] >> nth=0')
+    body = pg.inner_text('body')
+    check('How to read ± opens Reference → Reading ±', 'Reading the ± ranges' in body and 'clustered by round' in body and 'Benchmarks' in body)
+    check('Reference nav stays highlighted', pg.locator('nav button.on').get_attribute('data-v') == 'bench')
+    pg.screenshot(path='/tmp/gaps_stats.png', full_page=True)
+    pg.evaluate("() => { const T = window.__SL_TEST; T.state.view = 'summary'; T.state.sub = 'over'; T.render() }")
+    body = pg.inner_text('body')
     check('Overview: scoring patterns panel', 'Scoring patterns' in body and 'Bounce-back' in body and 'Closing 3' in body)
     check('Overview: scoring by conditions', 'Scoring by conditions' in body and 'Wind: Windy' in body)
     pg.screenshot(path='/tmp/gaps_overview.png', full_page=True)

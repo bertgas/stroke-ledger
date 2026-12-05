@@ -968,6 +968,22 @@ const parTotal=c=>c.pars.reduce((a,b)=>a+b,0);
 /* ---------- Analytics ---------- */
 const SEK=['tot','ott','app','appArg','arg','putt','pen','lay','other','crs'];
 const sdOf=a=>{const n=a.length;if(n<2)return 0;const m=a.reduce((x,y)=>x+y,0)/n;return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(n-1))};
+// Two-sided 95% t multiplier: exact table to 10 degrees of freedom, Cornish-Fisher expansion above (error under 0.003).
+const T975=[0,12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228];
+const tq=df=>df<1?null:df<=10?T975[df]:(z=>z+(z**3+z)/(4*df)+(5*z**5+16*z**3+3*z)/(96*df*df))(1.959964);
+// Half-width of the ~95% range (±) for a mean. Explained in Reference → Reading ±.
+// With round ids (g): holes in one round are not independent, so from CLUSTER_MIN rounds the SE is clustered by round
+// (CR1, df = rounds − 1); below that, the larger of the per-hole SE and the clustered SE (3+ rounds), df = holes − 1.
+// Without g (per-shot tables): plain SE with a t multiplier.
+const CLUSTER_MIN=8;
+function ciMean(v,g){const n=v.length;if(n<2)return null;
+  const m=v.reduce((a,b)=>a+b,0)/n,ind=sdOf(v)/Math.sqrt(n);if(!g)return tq(n-1)*ind;
+  const d={};v.forEach((x,i)=>{d[g[i]]=(d[g[i]]||0)+x-m});const G=Object.keys(d).length;
+  const cl=G>=2?Math.sqrt(G/(G-1)*Object.values(d).reduce((a,b)=>a+b*b,0))/n:null;
+  if(G>=CLUSTER_MIN)return tq(G-1)*cl;
+  return tq(n-1)*(G>=3?Math.max(ind,cl):ind);
+}
+const howPm=()=>'<button class="cite" style="font-size:12px;vertical-align:baseline" data-a="nav" data-v="stats">How to read ±</button>';
 // Convention everywhere: positive = strokes gained (better than benchmark), negative = strokes lost.
 function calc(rs,tier){
   const B=bench(tier),T=bench('tour'),H=[];
@@ -1110,15 +1126,17 @@ function calc(rs,tier){
       sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ottV,dv,p:h.par,tc:h.tc||'?',st:stv(h.sT),mt:h.sT==='M'?h.mT||null:null})}
   });
   const p=(a,b)=>b?a/b*100:null,k=18/n;
-  // Standard error of each per-18 figure: 18 x SD of the per-hole values (zeros included) / sqrt(holes). Treats holes as independent,
-  // which understates it a little when one bad day drags a whole round. 2 SE = about a 95% range.
-  const se={};SEK.forEach(key=>{se[key]=n>1?18*sdOf(hs.map(x=>x.cv[key]))/Math.sqrt(n):null});
+  // ± on each per-18 figure: 18 × the 95% half-width of the per-hole mean (zeros included), clustered by round (see ciMean).
+  // ciGap: the same for the difference between two components, computed on per-hole differences so their correlation is handled.
+  const gid=hs.map(x=>x.r.id),rn=new Set(gid).size,ci={},m18=e=>e==null?null:18*e;
+  SEK.forEach(key=>{ci[key]=m18(ciMean(hs.map(x=>x.cv[key]),gid))});
+  const ciGap=(a,b)=>m18(ciMean(hs.map(x=>x.cv[a]-x.cv[b]),gid));
   return{
     n,sc,rel:sc-par,k,adj18:adjS/n*18,
     m:{fir:p(fwH,fwA),gir:p(girH,n),scr:p(scS,scA),pen18:pen*k,putts18:pt*k,ppg:gp?gputts/gp:null,
        one:p(one,n),three:p(three,n),bird:p(bird,n),pars:p(pr,n),bog:p(bog,n),dbl:p(dbl,n),
        s3:pa[3][1]?pa[3][0]/pa[3][1]:null,s4:pa[4][1]?pa[4][0]/pa[4][1]:null,s5:pa[5][1]?pa[5][0]/pa[5][1]:null},
-    se,sg:{tot:gTot*k,putt:gPutt*k,pen:gPen*k,ott:gOtt*k,app:gApp*k,appArg:gAppArg*k,arg:gArg*k,other:gOth*k,crs:gCrs*k,lay:gLay*k},
+    ci,ciGap,rn,clus:rn>=CLUSTER_MIN,sg:{tot:gTot*k,putt:gPutt*k,pen:gPen*k,ott:gOtt*k,app:gApp*k,appArg:gAppArg*k,arg:gArg*k,other:gOth*k,crs:gCrs*k,lay:gLay*k},
     cnt:{fir:[fwH,fwA],gir:[girH,n],scr:[scS,scA],pen18:[pen,n],putts18:[pt,n],ppg:[gputts,gp],one:[one,n],three:[three,n],bird:[bird,n],pars:[pr,n],bog:[bog,n],dbl:[dbl,n],s3:pa[3],s4:pa[4],s5:pa[5]},
     sgn,split,apn,argN,ottL,ott5,apX,layN,recN,penA,miss:scA,acl,ssd,cl,pb,ab,al,gb,gz,gpx,npx,fw:{H:fwH,L:fwL,R:fwR,G:fwG},gm:Object.assign({Y:apH},gm),am,pmb,t5,dd,hs,sh
   };
@@ -1684,11 +1702,11 @@ function condPanel(c,single){
   let rows='';
   groups.forEach(([g,k,L])=>{L.forEach(([v,l])=>{ // rounds without conditions are left out
     const hs=c.hs.filter(x=>((x.r.cond||{})[k]||null)===v);if(!hs.length)return;
-    const rn=new Set(hs.map(x=>x.r.id)).size,m=mean(hs.map(x=>x.sg))*18,e=hs.length>1?2*18*sdOf(hs.map(x=>x.sg))/Math.sqrt(hs.length):null;
+    const rn=new Set(hs.map(x=>x.r.id)).size,m=mean(hs.map(x=>x.sg))*18,e=(q=>q==null?null:18*q)(ciMean(hs.map(x=>x.sg),hs.map(x=>x.r.id)));
     const rr=[...new Set(hs.map(x=>x.r))].filter(r=>r.rating&&r.nHoles===18&&doneCount(r)===18).map(r=>r.holes.reduce((a,h)=>a+h.score,0)-r.rating);
     rows+=`<tr class="${rn<2?'dim':''}"><td>${g}: ${l}</td><td>${rn}</td><td>${rr.length?(mean(rr)>=0?'+':'−')+Math.abs(mean(rr)).toFixed(1):'–'}</td><td class="${e!=null&&Math.abs(m)<e?'neu':cls(m)}">${sg(m,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</td></tr>`})});
   if(!rows)return s;
-  return s+'<h3>Scoring by conditions</h3><table class="dense"><thead><tr><th></th><th>Rounds</th><th>vs rating</th><th>SG per 18</th></tr></thead><tbody>'+rows+'</tbody></table><div class="sub">vs rating = gross score minus course rating, complete 18-hole rounds only. SG per 18 against the selected benchmark, ± = 2 standard errors. Only rounds with conditions logged are included. Conditions are your own judgment; the official playing conditions calculation (PCC) is not available here.</div>';
+  return s+'<h3>Scoring by conditions</h3><table class="dense"><thead><tr><th></th><th>Rounds</th><th>vs rating</th><th>SG per 18</th></tr></thead><tbody>'+rows+'</tbody></table><div class="sub">vs rating = gross score minus course rating, complete 18-hole rounds only. SG per 18 against the selected benchmark, ± = 95% range ('+howPm()+'). Only rounds with conditions logged are included. Conditions are your own judgment; the official playing conditions calculation (PCC) is not available here.</div>';
 }
 function acTable(c){
   const ks=clubOrder(c.acl);if(!ks.length)return '<h3>Approach by club</h3><div class="sub">Tap the club on the approach (optional) to see distance, accuracy and strokes gained by club.</div>';
@@ -1703,8 +1721,8 @@ function ssTable(c){
   return '<h3>Around the green: short-sided</h3><table class="dense"><thead><tr><th></th><th>Shots</th><th>U&D</th><th>Baseline U&D</th><th>SG/shot</th></tr></thead><tbody>'+row('Short-sided',a)+row('Not short-sided',b)+'</tbody></table><div class="sub">Only missed greens where you answered Short-sided. The baseline (distance × lie) does not know about short-siding, so short-sided chips will read worse than they are: the gap between the two rows is the cost of the miss location, which belongs to the approach, not the chip.</div>';
 }
 // Strokes gained by club: tee shots (by tee club, par 4/5) and approaches (by approach club, incl. par 3 tee shots), from the shot log.
-// Only shots that carry strokes gained count in SG; per 18 = the club's total in this scope scaled to 18 holes; ± = 2 SE of the per-shot mean.
-// Strokes gained by strike quality, per category, plus mishit types. From the shot log; SG/shot ± 2 SE; per 18 = total scaled to 18 holes.
+// Only shots that carry strokes gained count in SG; per 18 = the club's total in this scope scaled to 18 holes; ± = 95% range of the per-shot mean.
+// Strokes gained by strike quality, per category, plus mishit types. From the shot log; SG/shot ± 95% range; per 18 = total scaled to 18 holes.
 const SCAT=[['ott','Driving','T'],['app','Approach','A'],['arg','Around the green','G'],['putt','Putting',null]];
 function sgRow(l,a0,k,cls0){const a=a0.filter(x=>x.sg!=null).map(x=>x.sg),m=sgPer(a),e=sgPm(a),t=a.reduce((p,x)=>p+x,0);
   return `<tr class="${cls0||''}${a0.length<5?' dim':''}"><td>${l}</td><td>${a0.length}</td><td class="${m==null?'':e!=null&&Math.abs(m)<e?'neu':cls(m,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td><td class="${a.length?cls(t*k):''}">${a.length?sg(t*k,2):'–'}</td></tr>`}
@@ -1722,7 +1740,7 @@ function strikeTable(c){
     mt+=`<tr class="grp"><td colspan="4">${lab} mishits</td></tr>`;MTK[u].forEach(([k,l])=>{const b=a.filter(x=>x.mt===k);if(b.length)mt+=sgRow(l,b,c.k)});
     const nt=a.filter(x=>!x.mt);if(nt.length)mt+=sgRow('Type not logged',nt,c.k,'dim')});
   if(mt)t+='<h3>Mishit types</h3><div class="cardg"><table class="dense"><thead><tr><th></th><th>Shots</th><th>SG/shot</th><th>Per 18</th></tr></thead><tbody>'+mt+'</tbody></table></div>';
-  return t+'<div class="sub">Strike is your own call. Rate it on feel at impact, before you see where the ball finishes; otherwise bad results get labelled as mishits and the gap is overstated. The gap between Mishit and Solid SG/shot is what a mishit costs you (older Pure ratings count as Solid); Per 18 adds in how often it happens. Driving and approach strokes gained need the usual data (tee yardage, yards left, approach distance); shots without it count in Shots but not in SG. ± = 2 standard errors; rows under 5 shots are dimmed.</div>';
+  return t+'<div class="sub">Strike is your own call. Rate it on feel at impact, before you see where the ball finishes; otherwise bad results get labelled as mishits and the gap is overstated. The gap between Mishit and Solid SG/shot is what a mishit costs you (older Pure ratings count as Solid); Per 18 adds in how often it happens. Driving and approach strokes gained need the usual data (tee yardage, yards left, approach distance); shots without it count in Shots but not in SG. ± = 95% range ('+howPm()+'); rows under 5 shots are dimmed.</div>';
 }
 // Putting misses by reason. A putt can carry several causes, so it counts once in each; cause rows (any) include the detail rows below them.
 function puttWhyTable(c){
@@ -1745,7 +1763,7 @@ function clubSg(c){
     const q=g[k]||(g[k]={t:[],a:[],tn:0,an:0});if(x.c==='ott'){q.tn++;if(x.sg!=null)q.t.push(x.sg)}else{q.an++;if(x.sg!=null)q.a.push(x.sg)}});
   return g;
 }
-const sgPer=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,sgPm=a=>a.length>1?2*sdOf(a)/Math.sqrt(a.length):null;
+const sgPer=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,sgPm=a=>ciMean(a);
 function clubSgTable(c){
   const g=clubSg(c),ks=clubOrder(g);
   if(!ks.length)return '<h3>Strokes gained by club</h3><div class="sub">Pick the tee club and (optionally) the approach club when you enter a hole to see strokes gained by club.</div>';
@@ -1755,13 +1773,13 @@ function clubSgTable(c){
   ks.forEach(k=>{const q=g[k],sum=q.t.concat(q.a).reduce((x,y)=>x+y,0),p18=sum*c.k;tot+=p18;const n=q.t.length+q.a.length;
     t+=`<tr class="${n<5?'dim':''}"><td>${esc(clubName(k))}</td>${cell(q.t,q.tn)}${cell(q.a,q.an)}<td class="${n?cls(p18):''}"><b>${n?sg(p18,2):'–'}</b></td></tr>`});
   t+=`</tbody><tfoot><tr><td>All clubs</td><td colspan="4"></td><td class="${cls(tot)}"><b>${sg(tot,2)}</b></td></tr></tfoot></table></div>`;
-  return t+'<div class="sub">Tee = par 4 and 5 tee shots by tee club; Appr. = shots at the green by approach club (par 3 tee shots count here). SG/shot = average strokes gained per shot with ± 2 standard errors (grey = within that range of zero); "sg n" = shots with enough data for strokes gained when fewer than all. Per 18 = what the club adds or costs per 18 holes at your current usage, so it reflects how often you hit it as well as how well. Shots with no club logged are not shown, so the All clubs total will not match the off-the-tee plus approach totals unless every shot has a club. Rows under 5 shots are dimmed.</div>';
+  return t+'<div class="sub">Tee = par 4 and 5 tee shots by tee club; Appr. = shots at the green by approach club (par 3 tee shots count here). SG/shot = average strokes gained per shot with a ± 95% range (grey = within that range of zero; '+howPm()+'); "sg n" = shots with enough data for strokes gained when fewer than all. Per 18 = what the club adds or costs per 18 holes at your current usage, so it reflects how often you hit it as well as how well. Shots with no club logged are not shown, so the All clubs total will not match the off-the-tee plus approach totals unless every shot has a club. Rows under 5 shots are dimmed.</div>';
 }
 function clubTable(c){
   const ks=clubOrder(c.cl);if(!ks.length)return '';
   let t='<table class="dense" style="margin-top:8px"><thead><tr><th>Tee club</th><th>Holes</th><th>Avg</th><th>Longest</th><th>Fairways</th><th>SG/shot</th></tr></thead><tbody>';const sgc=clubSg(c);
   ks.forEach(k=>{const q=c.cl[k];t+=`<tr><td>${esc(clubName(k))}</td><td>${q.n}</td><td><b>${q.dn?Math.round(q.sum/q.dn):'–'}</b>${q.dn&&q.dn<q.n?`<span class="cn">n${q.dn}</span>`:''}</td><td>${q.dn?Math.round(q.max):'–'}</td><td>${q.fwA?Math.round(q.fwH/q.fwA*100)+'%':'–'}${q.fwA?`<span class="cn">${q.fwH}/${q.fwA}</span>`:''}</td>${(()=>{const a=(sgc[k]||{t:[]}).t,m=sgPer(a),e=sgPm(a);return `<td class="${m==null?'':e!=null&&Math.abs(m)<e?'neu':cls(m,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`})()}</tr>`});
-  return t+'</tbody></table><div class="sub">Distance averages use holes with a drive distance (n shown when fewer than all). Par 4 and 5 tee shots. SG/shot = strokes gained off the tee per shot with ± 2 standard errors (needs tee yardage on the scorecard and yards left or a driven green).</div>';
+  return t+'</tbody></table><div class="sub">Distance averages use holes with a drive distance (n shown when fewer than all). Par 4 and 5 tee shots. SG/shot = strokes gained off the tee per shot with a ± 95% range (needs tee yardage on the scorecard and yards left or a driven green).</div>';
 }
 const driveCard=c=>(c.dd.n||Object.keys(c.cl).length)?`<div class="panel"><div class="sub">Average distance off the tee, all clubs</div><div class="head" style="margin:2px 0"><div class="score" style="font-size:36px">${c.dd.n?Math.round(c.dd.sum/c.dd.n):'–'}<small>yds</small></div><div class="gap"><div class="sub">Longest</div><b>${c.dd.n?Math.round(c.dd.max):'–'}</b></div></div><div class="sub">${c.dd.p4?'Par 4: '+Math.round(c.dd.p4.sum/c.dd.p4.n)+' yds ('+c.dd.p4.n+')':''}${c.dd.p4&&c.dd.p5?' · ':''}${c.dd.p5?'Par 5: '+Math.round(c.dd.p5.sum/c.dd.p5.n)+' yds ('+c.dd.p5.n+')':''}${c.dd.n?`<br>${c.dd.m||0} of ${c.dd.n} from your slider entry; the rest are tee yardage minus yards left (along the measured line, so doglegs distort them). Your data only; no baseline.`:'No drive distances logged yet.'}</div>${clubTable(c)}</div>`:'';
 /* ---------- Work on: every logged shot sliced every way, ranked by strokes recoverable ----------
@@ -1822,11 +1840,11 @@ function focusPanel(tier){const F=state.focus||[];if(!F.length)return '';
   return s+'</tbody></table><div class="sub">Strokes gained per 18 in that bucket vs '+TL[tier]+', before vs since the start date, across all rounds.</div>';
 }
 // Scoring patterns: how the strokes arrive, not which skill loses them. Every row uses strokes gained per hole (so the par mix of a
-// segment does not bias it) with a 2-SE range, plus average score to par.
+// segment does not bias it) with a 95% range (clustered by round), plus average score to par.
 function patternPanel(c,rs){
   const hs=c.hs,mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
   const row=(l,a)=>{if(!a.length)return `<tr class="dim"><td>${l}</td><td>0</td><td>–</td><td>–</td></tr>`;
-    const m=mean(a.map(x=>x.sg)),e=a.length>1?2*sdOf(a.map(x=>x.sg))/Math.sqrt(a.length):null,tp=mean(a.map(x=>x.score-x.par));
+    const m=mean(a.map(x=>x.sg)),e=ciMean(a.map(x=>x.sg),a.map(x=>x.r.id)),tp=mean(a.map(x=>x.score-x.par));
     return `<tr class="${a.length<9?'dim':''}"><td>${l}</td><td>${a.length}</td><td>${(tp>=0?'+':'−')+Math.abs(tp).toFixed(2)}</td><td class="${e!=null&&Math.abs(m)<e?'neu':cls(m,0.05)}">${sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td></tr>`};
   const by=new Map();hs.forEach(x=>{by.set(x.r.id+':'+x.i,x)});
   const prev=x=>by.get(x.r.id+':'+(x.i-1));
@@ -1846,7 +1864,7 @@ function patternPanel(c,rs){
   s+=tile('Bogey trains',train==null?'–':Math.round(train)+'%',`bogey+ again after bogey+ (n ${afterBad.length})`);
   const rd=rs.filter(r=>r.nHoles===18&&doneCount(r)===18).map(r=>{const g=r.holes.reduce((a,h)=>a+h.score,0);return r.rating?g-r.rating:g-r.holes.reduce((a,h)=>a+h.par,0)});
   s+=tile('Round-to-round spread',rd.length>=3?'±'+sdOf(rd).toFixed(1):'–',rd.length>=3?`1 SD of score vs rating, ${rd.length} rounds`:'needs 3 complete 18-hole rounds');
-  s+='</div><div class="sub">SG per hole against the selected benchmark; ± = 2 standard errors. Rows under 9 holes are dimmed. Hole-to-hole spread: ±'+sdOf(hs.map(x=>x.score-x.par)).toFixed(2)+' strokes (1 SD of score to par). Round spread uses score minus course rating where rating is on file, else score minus par.</div>';
+  s+='</div><div class="sub">SG per hole against the selected benchmark; ± = 95% range ('+howPm()+'). Rows under 9 holes are dimmed. Hole-to-hole spread: ±'+sdOf(hs.map(x=>x.score-x.par)).toFixed(2)+' strokes (1 SD of score to par). Round spread uses score minus course rating where rating is on file, else score minus par.</div>';
   return s;
 }
 function holePanel(c,single,tier){if(!single)return '';
@@ -2002,10 +2020,13 @@ const WR={
   if(Math.abs(c.sg.other)>0.05)items.push(['Unallocated full shots',c.sg.other,'other']);
   if(Math.abs(c.sg.crs)>0.05)items.push(['Course vs hole length (not a skill)',c.sg.crs,'crs']);
   const mx=Math.max(.5,...items.map(i=>Math.abs(i[1])));
-  const noise=(v,key)=>{const e=c.se[key];return e!=null&&Math.abs(v)<2*e};
-  s+='<h3>Strokes gained by component</h3>'+items.map(([l,v,key])=>{const w=Math.abs(v)/mx*50,e=c.se[key],nz=noise(v,key);
-    return `<div class="brow sebrow"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos" style="left:50%;width:${w}%;${nz?'opacity:.45':''}"></div>`:`<div class="bar neg" style="right:50%;width:${w}%;${nz?'opacity:.45':''}"></div>`}</div><div class="bv ${nz?'neu':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${(2*e).toFixed(1)}</span>`:''}</div></div>`}).join('');
-  if(c.se.tot!=null)s+=`<div class="sub">± = 2 standard errors (about a 95% range) from ${c.n} holes; faded bars are within that range of zero, so not yet distinguishable from the benchmark. Total: ${sg(c.sg.tot,1)} ±${(2*c.se.tot).toFixed(1)}.</div>`;
+  const noise=(v,key)=>{const e=c.ci[key];return e!=null&&Math.abs(v)<e};
+  s+='<h3>Strokes gained by component</h3>'+items.map(([l,v,key])=>{const w=Math.abs(v)/mx*50,e=c.ci[key],nz=noise(v,key);
+    return `<div class="brow sebrow"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos" style="left:50%;width:${w}%;${nz?'opacity:.45':''}"></div>`:`<div class="bar neg" style="right:50%;width:${w}%;${nz?'opacity:.45':''}"></div>`}</div><div class="bv ${nz?'neu':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</div></div>`}).join('');
+  if(c.ci.tot!=null){
+    // Best vs worst skill component, with its own range (a gap needs its own ±; two separate ranges can't settle it).
+    const sk=items.filter(i=>['ott','app','arg','putt','lay'].includes(i[2])).sort((a,b)=>b[1]-a[1]),hi=sk[0],lo=sk[sk.length-1],ge=sk.length>1?c.ciGap(hi[2],lo[2]):null,gv=sk.length>1?hi[1]-lo[1]:0;
+    s+=`<div class="sub">± = 95% range from ${c.n} holes in ${c.rn} round${c.rn===1?'':'s'}${c.clus?', clustered by round':''}; faded bars are within that range of zero, so not yet distinguishable from the benchmark. Total: ${sg(c.sg.tot,1)} ±${c.ci.tot.toFixed(1)}.${ge!=null?` Gap, ${hi[0].toLowerCase()} over ${lo[0].toLowerCase()}: ${sg(gv,1)} ±${ge.toFixed(1)}${gv>ge?', a real difference':', not yet a clear difference'}.`:''} ${howPm()}</div>`}
   const worst=items.filter(x=>!x[0].startsWith('Course vs')).sort((a,b)=>a[1]-b[1])[0];
   if(x.dash){s+=`<div class="sub">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18${noise(worst[1],worst[2])?' (within the noise range)':''}.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`} Method notes: Overview tab.</div>`}else
   s+=`<div class="note">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18${noise(worst[1],worst[2])?' (still within the noise range: log more rounds before acting on it)':''}.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`} The off-tee and approach split covers ${c.split} of ${c.n} holes (approach distance logged; any penalty needs the shot that caused it; par 5s also need tee yardage and yards left after the drive). On par 5s the approach is the 2nd shot if you went for it, otherwise the 3rd (set it on the hole, or the app infers it from yards left vs approach distance); shots in between count as layups. On par 4s the approach is the 2nd shot unless you set it later (punch-out): with yards left after the drive logged, the extra shots count as recovery (${c.recN} hole${c.recN===1?'':'s'}); without it they count with the tee shot. Penalties are charged to the shot you name (${c.penA} of ${c.cnt.pen18[0]} penalty strokes); the expected-strokes baselines already include the benchmark's penalty rate, so the Penalties row only holds penalties with no shot named. Driving is measured against each hole's length (Broadie Table B.1)${cite('broadie2012')} on ${c.ottL} par 4s and ${c.ott5} par 5s with tee yardage and yards left on file; ${c.apX} approaches use exact yardage rather than the distance bucket.${Math.abs(c.sg.crs)>0.05?` Course vs hole length = how much harder (−) or easier (+) your rating- and slope-adjusted par averages were than the length-based baseline; it is kept out of every skill row and still counts in the total.`:''} Around-the-green data covers ${c.argN} of ${c.miss} missed greens; missed greens without it stay in the unsplit row. Putting uses the first-putt distance on ${c.sgn} of ${c.n} holes.${Math.abs(c.adj18)>=0.05?` Baselines include a course-difficulty adjustment of ${sg(c.adj18,1)} expected strokes per 18 from rating and slope.`:''}</div>`;
@@ -2098,7 +2119,7 @@ function whsMini(){
 }
 function statTile(id,x){
   const{c,tier,B}=x,[k,f]=id.split('.');let v='–',sub='',cl='neu';
-  if(k==='sg'){const val=c.sg[f],e=c.se[f];v=sg(val,1);cl=e!=null&&Math.abs(val)<2*e?'neu':cls(val);sub=`per 18 vs ${TL[tier]}${e!=null?' · ±'+(2*e).toFixed(1):''}`}
+  if(k==='sg'){const val=c.sg[f],e=c.ci[f];v=sg(val,1);cl=e!=null&&Math.abs(val)<e?'neu':cls(val);sub=`per 18 vs ${TL[tier]}${e!=null?' · ±'+e.toFixed(1):''}`}
   else if(k==='m'){const m=MET.find(q=>q.id===f),val=c.m[f],b=B[f];
     if(val!=null){v=val.toFixed(m.dec)+m.u;const e=m.d==='hi'?val-b:b-val;if(+e.toFixed(m.dec)!==0)cl=e>0?'good':'bad';sub=`${TL[tier]} ${b==null?'–':b.toFixed(m.dec)+m.u} · ${sg(e,m.dec)+m.u}`}
     const cn=c.cnt[f];if(cn&&cn[1])sub+=`<br>${cn[0]} ${CNTL[f][1]} ${cn[1]}`}
@@ -2319,6 +2340,26 @@ function viewShot(){
   s+=`<div id="ssout">${ssOut()}</div></div>`;
   s+=`<div class="note"><b>How it works.</b> Strokes gained = Tour expected strokes from the start − Tour expected strokes from where it finished − 1 − penalty strokes${cite('broadie2012')}. Positive = better than the Tour average for that shot. Off-green values come from Broadie's Table B.1 (Tour, 10–600 yds by lie)${cite('broadie2012')}; green values from the PGA TOUR 2010 putting baseline (1–100 ft)${cite('pgaputt')}. Distances in between are interpolated linearly. Tour only: the app's handicap-tier baselines are bucketed estimates, so they are not used for single shots.<br><b>Lies.</b> Recovery = the path to the hole is blocked (trees, punch-out). Fringe: use Fairway in yards, or Green in feet if you putted. Out of bounds or lost ball (stroke and distance): finish = the spot you replay from, penalty 1, e.g. tee to tee = −2.00. Water or unplayable: finish = where you drop, plus the penalty.</div>`;
   return s;
+}
+// Reference → Reading ±: why every strokes-gained number carries a range, and how it is worked out.
+function viewStats(){
+  return `<h1 style="font-size:26px;margin:4px 0 4px">Reading the ± ranges</h1><div class="sub">Why strokes gained here comes with a range, and how to use it.</div>
+  <h3>Why a range at all</h3><div class="lg sub">
+  <p>Strokes gained as published for Tour players (and in most trackers) is a single average. Tour samples are thousands of shots a season, so the noise is small enough to leave out. A few amateur rounds are not: one blow-up hole can swing a component by a stroke or more per 18, and a −1.0 from five rounds can easily be luck.</p>
+  <p>Every strokes-gained figure in Analysis therefore shows <b>±</b>, about a 95% range for your true average at your current sample. If the range includes zero, the number is greyed or the bar faded: it is not yet distinguishable from the benchmark.</p></div>
+  <h3>How to use it</h3><div class="lg sub">
+  <p><b>Grey = keep logging, don't act yet.</b> Coloured = the gap to the benchmark is larger than the noise.</p>
+  <p><b>The range narrows with the square root of the sample.</b> Four times the rounds roughly halves it. Club, strike and putt-reason rows are per shot and narrow fastest with many shots; per-18 figures need rounds.</p>
+  <p><b>Compare components with the Gap line, not by eye.</b> Under Strokes gained by component, the gap between your best and worst skill has its own ±. Two ranges that overlap don't prove there is no difference, and two that don't overlap overstate it; the gap's own range settles it.</p></div>
+  <h3>How it is worked out</h3><div class="lg sub">
+  <p><b>Per-18 figures</b> (components, total, conditions, scoring patterns): the per-hole strokes gained (zeros included) are averaged and scaled to 18. Holes in the same round are not independent: a bad day drags many holes at once, so treating every hole as separate would make the range too narrow. From ${CLUSTER_MIN} rounds the standard error is clustered by round (each round counts as one independent draw). Below ${CLUSTER_MIN} rounds there are too few rounds to estimate that well, so the app takes the larger of the per-hole and per-round estimates.</p>
+  <p><b>Per-shot figures</b> (by club, by strike, putting misses): the standard error of the per-shot average.</p>
+  <p><b>Multiplier:</b> the standard error is multiplied by the 95% Student-t value rather than a flat 2. With large samples that is about 1.96; with small ones it is wider (2.78 at 5 shots, 2.26 at 10), because the spread itself is estimated from few data points. Rows under 5 shots (9 holes in Scoring patterns) are also dimmed.</p></div>
+  <h3>What the range does not cover</h3><div class="lg sub">
+  <p><b>Benchmark error.</b> The baselines are treated as exact. If a baseline is off (estimates marked E in Benchmarks, or a course that plays unlike its rating), the bias moves the number, not the range.</p>
+  <p><b>Many rows at once.</b> With 20 club rows, about one will look clear of zero by chance. Trust a result that shows up in several views or stays put as rounds are added.</p>
+  <p><b>Picking the extremes.</b> The Gap line compares the best and worst components after seeing them, which flatters the gap a little.</p>
+  <p><b>Logging judgment.</b> Strike quality, conditions and miss reasons are your own calls; the range covers sampling noise, not labelling bias.</p></div>`;
 }
 function viewAbout(){
   const L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t||u.replace(/^https?:\/\//,'')}</a>`;
@@ -2577,14 +2618,14 @@ window.addEventListener('resize',()=>{clearTimeout(packDash.t);packDash.t=setTim
 function render(){
   const app=document.getElementById('app');if(!app)return;
   const hgt=app.offsetHeight;app.style.minHeight=hgt+'px';
-  const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='hist'?viewHist():viewPlay();
+  const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='stats'?viewStats():state.view==='hist'?viewHist():viewPlay();
   // The shot SG calculator has its own tab (SG Calc), so Play no longer carries a Round entry / calculator toggle.
-  const sec=state.view==='bench'||state.view==='about'?seg([['bench','Benchmarks'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
+  const sec=['bench','stats','about'].includes(state.view)?seg([['bench','Benchmarks'],['stats','Reading ±'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
   app.dataset.view=state.view;
   app.innerHTML=sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
   packDash();
   app.style.minHeight='';
-  const nv={quick:'play',about:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
+  const nv={quick:'play',about:'bench',stats:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
 document.addEventListener('change',e=>{
@@ -2656,7 +2697,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
