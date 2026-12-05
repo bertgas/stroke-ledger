@@ -157,9 +157,12 @@ with sync_playwright() as pw:
         s.rounds = [mkr('a', '2026-11-01', 'C', 0), mkr('b', '2026-11-02', 'W', 1), mkr('c', '2026-11-03', 'W', 2)];
         s.activeId = null; s.viewId = 'c'; s.scope = 'all'; s.view = 'summary'; s.sub = 'over'; T.render(); }""")
     body = pg.inner_text('body')
-    check('Overview: ± ranges shown', '±' in body and '95% range' in body and 'Gap,' in body, body[:400])
-    check('Overview: no rationale essay among the data', 'Why a range at all' not in body)
-    pg.click('button[data-v="stats"] >> nth=0')
+    check('Overview: ± ranges and gap takeaway shown', '±' in body and 'Gap,' in body and 'Largest leak' in body, body[:400])
+    check('Overview: method notes collapsed, takeaways visible', '95% range' not in body and 'split covers' not in body and 'Why a range at all' not in body
+          and pg.locator('details.how').count() > 0 and pg.locator('details.how[open]').count() == 0)
+    pg.locator('details.how', has_text='95% range').first.locator('summary').click()
+    check('Opening How this works reveals the method', '95% range' in pg.inner_text('body'))
+    pg.locator('details[open] button[data-v="stats"]').first.click()
     body = pg.inner_text('body')
     check('How to read ± opens Reference → Reading ±', 'Reading the ± ranges' in body and 'clustered by round' in body and 'Benchmarks' in body)
     check('Reference nav stays highlighted', pg.locator('nav button.on').get_attribute('data-v') == 'bench')
