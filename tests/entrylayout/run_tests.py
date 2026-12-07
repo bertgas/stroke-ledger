@@ -36,6 +36,18 @@ with sync_playwright() as pw:
         sb = pg.evaluate("(() => { const s = document.querySelector('.scorebar').getBoundingClientRect(), n = document.querySelector('nav').getBoundingClientRect(); return [Math.round(s.bottom), n.width > n.height ? Math.round(n.top) : innerHeight] })()")
         check(f'{W}px: Score bar sits directly on top of the tab bar (bottom of screen on desktop)', abs(sb[0] - sb[1]) <= 1, sb)
         check(f'{W}px: frozen block takes at most 40% of the screen', b <= 0.4 * H, (b, H))
+        # Score bar never moves or resizes relative to the tab bar: short hole (all collapsed), long hole, scrolled, any score
+        geo = lambda: pg.evaluate("(() => { const s = document.querySelector('.scorebar').getBoundingClientRect(), n = document.querySelector('nav').getBoundingClientRect(), m = document.getElementById('app').getBoundingClientRect(); return [Math.round(s.bottom - (n.width > n.height ? n.top : innerHeight)), Math.round(s.height), Math.round(s.left - m.left), Math.round(s.width - m.width)] })()")
+        g_long = geo()
+        pg.evaluate("() => { const T = window.__SL_TEST; T.act('jump', 3) }"); pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(150)
+        g_short = geo(); short_page = pg.evaluate("document.documentElement.scrollHeight <= innerHeight + 2")
+        G = [g_short]
+        for sc in [1, 2, 3, 7, 9]:
+            pg.evaluate(f"() => {{ const T = window.__SL_TEST; T.state.rounds[0].holes[3].score = {sc}; T.render() }}"); pg.wait_for_timeout(60); G.append(geo())
+        check(f'{W}px: Score bar same spot and height on a short hole (all collapsed), a long scrolled hole and every score', all(g == g_long for g in G) and g_long[0] == 0 and g_long[2] == 0 and g_long[3] == 0, (g_long, G, short_page))
+        last = pg.evaluate("(() => { const o = document.querySelector('.optbar').getBoundingClientRect(), s = document.querySelector('.scorebar').getBoundingClientRect(), all = [...document.querySelectorAll('.hsec, .savemiss')].map(e => e.getBoundingClientRect().bottom); window.scrollTo(0, 99999); const end = Math.max(...[...document.querySelectorAll('.hsec, .savemiss')].map(e => e.getBoundingClientRect().bottom)); return [Math.round(end), Math.round(document.querySelector('.scorebar').getBoundingClientRect().top)] })()")
+        check(f'{W}px: scrolled to the end, the last section clears the Score bar', last[0] <= last[1], last)
+        pg.evaluate("() => { const T = window.__SL_TEST; T.act('jump', 0) }"); open_all(pg); pg.click('button[data-a=fw][data-v=H]'); pg.click('button[data-a=gir][data-v=L]')
         # Save with a gap: the jump lands the field below the frozen header, not hidden under it
         pg.evaluate("window.scrollTo(0, document.body.scrollHeight)"); pg.click('button[data-a=save]'); pg.wait_for_timeout(800)
         top = pg.evaluate("document.getElementById('need-arg').getBoundingClientRect().top"); _, b = fr()
