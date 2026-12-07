@@ -73,6 +73,12 @@ with sync_playwright() as pw:
             pg.evaluate(START); pg.click('button[data-a=optmode]'); pg.click('.hsec[data-sec=drv] .sech')
             ax = pg.evaluate("(() => { const x = document.querySelector('.shx .shxt').getBoundingClientRect(), y = document.querySelector('.shx .shyt span').getBoundingClientRect(), g = document.querySelector('.shx .shg').getBoundingClientRect(), b = document.querySelector('.shx .shg button').getBoundingClientRect(); return [x.bottom <= g.top + 1, y.right <= g.left, y.top >= b.top - 2 && y.bottom <= g.bottom + 2, getComputedStyle(document.querySelector('.shx .shyt span')).writingMode, document.querySelector('.shx .shxt').textContent] })()")
             check('Shape grid: Shot Shape title above the columns, Start Line title sideways beside the rows', ax[:3] == [True, True, True] and ax[3] == 'vertical-rl' and ax[4] == 'Shot Shape (vs. Intended)', ax)
+            # Golfer handedness on New round
+            pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.activeId = null; T.act('nav', 'play') }")
+            check('New round: Golfer toggle defaults to Right-handed', pg.locator('button[data-a=hand][data-v=R].on').count() == 1)
+            pg.click('button[data-a=hand][data-v=L]'); pg.reload(); pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.activeId = null; T.act('nav', 'play') }")
+            check('Left-handed sticks after reopening', pg.locator('button[data-a=hand][data-v=L].on').count() == 1 and pg.evaluate("window.__SL_TEST.state.hand") == 'L')
+            pg.click('button[data-a=hand][data-v=R]')
             # Four sections, all collapsed whenever a hole opens
             pg.evaluate(START)
             secs = lambda: pg.evaluate("[...document.querySelectorAll('.hsec')].map(e => e.dataset.sec + (e.classList.contains('shut') ? '-' : '+'))")

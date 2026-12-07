@@ -592,7 +592,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-07.6';
+const BUILD='2026-12-07.7';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -630,7 +630,11 @@ const optOn=g=>state.optMode==='all'?true:state.optMode==='none'?false:!optHidde
 const SHI=[['dr','Draw'],['st','Straight'],['fd','Fade']],SHL=[['L','Left'],['O','On line'],['R','Right']],SHC=[['hk','Hook'],['dr','Draw'],['st','Straight'],['fd','Fade'],['sl','Slice']];
 const SHV={hk:-2,dr:-1,st:0,fd:1,sl:2};
 const SHO=[['Y','As intended'],['O','Over'],['U','Under'],['X','Double cross']],SHOS=[['CL','Curved left'],['Y','As intended'],['CR','Curved right']]; // straight: left / as intended / right, in screen order
-const SHON=Object.fromEntries([...SHO,...SHOS]),shOpts=i=>i==='st'?SHOS:SHO;
+const SHON=Object.fromEntries([...SHO,...SHOS]);
+// Draw/fade columns in screen order: the miss that curves further left goes left; double cross is always last.
+// Righty: draw over / as intended / under, fade under / as intended / over. Lefty mirrors it. Straight never changes.
+const shOpts=i=>{if(i!=='dr'&&i!=='fd')return SHOS;const n=i==='dr'?'draw':'fade',ol=(state.hand==='L')===(i==='fd'),
+  O=['O','Over '+n],U=['U','Under '+n];return [ol?O:U,['Y','As intended'],ol?U:O,['X','Double cross']]};
 // Older curve entry -> shape vs intent. Same way and more = Over, same way and less (or straight) = Under, other way = Double cross.
 function curveOut(i,c){if(!i||!c)return null;const a=SHV[i],b=SHV[c];if(a===0)return b===0?'Y':b<0?'CL':'CR';if(a===b)return 'Y';if(a*b<0)return 'X';return Math.abs(b)>Math.abs(a)?'O':'U'}
 const shOut=(h,u)=>h['o'+u]||curveOut(h['i'+u],h['c'+u]);
@@ -1552,6 +1556,7 @@ function viewSetup(){
   const tee=tees.length?card.tees[s.tee]:null;
   let h=`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px"><h1 style="font-size:28px;margin:0">New round</h1><button class="ghost" data-a="clearsetup" aria-label="Clear all fields on this screen">Clear all</button></div>`;
   h+=`<div class="acts" style="margin:0 0 10px"><button data-a="bagopen">${state.bagOpen?'Close bag editor':'Edit my bag'}</button></div>`+(state.bagOpen?bagPanel():'');
+  h+=`<div class="fl"><label>Golfer</label>${seg([['R','Right-handed'],['L','Left-handed']],state.hand==='L'?'L':'R','hand')}</div>`;
   h+=`<div class="fl"><label for="f-course">Course</label><input id="f-course" type="text" list="courses" value="${esc(s.course||'')}" placeholder="Course name" autocomplete="off"><datalist id="courses">${names}</datalist></div>`;
   if(tees.length){
     h+='<div class="lab">Tees</div>'+chips(tees.map(t=>[t,esc(t)]),s.tee,'tee');
@@ -2743,6 +2748,7 @@ function act(a,v){
     case 'ac':if(h)h.ac=h.ac===v?null:v;break;
     case 'ss':if(h)h.ss=h.ss===+v?null:+v;break;
     case 'reloadapp':{const go=()=>location.reload();Promise.all(['./','./index.html'].map(u=>fetch(u,{cache:'reload'}).then(r=>r.ok&&caches.open('stroke-ledger-v22').then(c=>c.put(u,r))).catch(()=>{}))).then(go,go);setTimeout(go,4000);return}
+    case 'hand':state.hand=v==='L'?'L':'R';break;
     case 'optmode':state.optMode=v==='all'||v==='none'?v:null;break;
     case 'opthide':{capSetup();state.optMode=null;const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
       if(v==='*all'){L.clear();OPTOFF.forEach(g=>L.add('+'+g))}else if(v==='*min'){OPTG.forEach(([g])=>{if(OPTOFF.has(g))L.delete('+'+g);else L.add(g)})}

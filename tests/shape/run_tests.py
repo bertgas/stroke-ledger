@@ -40,8 +40,18 @@ with sync_playwright() as pw:
     check('Labels: Intended Shot Shape, Start Line (vs. Intended), Shot Shape (vs. Intended)',
           all(x in ' '.join(pg.inner_text('main').split()) for x in ['Intended Shot Shape', 'Start Line (vs. Intended)', 'Shot Shape (vs. Intended)']))
     pg.click('button[data-a=shp][data-v="T:i:dr"]')
-    check('Draw intended: grid columns are As intended / Over / Under / Double cross',
-          grid('T')[:4] == ['T:L:Y', 'T:L:O', 'T:L:U', 'T:L:X'] and T("[...document.querySelectorAll('.shg')][0].innerText").count('Double cross') == 1)
+    heads = lambda: T("[...document.querySelector('.shg').querySelectorAll('.shh')].map(e => e.textContent).filter(Boolean)")
+    check('Righty draw: Over draw / As intended / Under draw / Double cross',
+          grid('T')[:4] == ['T:L:O', 'T:L:Y', 'T:L:U', 'T:L:X'] and heads() == ['Over draw', 'As intended', 'Under draw', 'Double cross'], (grid('T')[:4], heads()))
+    pg.click('button[data-a=shp][data-v="T:i:fd"]')
+    check('Righty fade: Under fade / As intended / Over fade / Double cross', heads() == ['Under fade', 'As intended', 'Over fade', 'Double cross'] and grid('T')[:4] == ['T:L:U', 'T:L:Y', 'T:L:O', 'T:L:X'], heads())
+    T("() => { const T = window.__SL_TEST; T.act('hand', 'L'); T.act('nav', 'play') }")
+    check('Lefty fade: Over fade / As intended / Under fade / Double cross', heads() == ['Over fade', 'As intended', 'Under fade', 'Double cross'], heads())
+    pg.click('button[data-a=shp][data-v="T:i:dr"]')
+    check('Lefty draw: Under draw / As intended / Over draw / Double cross', heads() == ['Under draw', 'As intended', 'Over draw', 'Double cross'], heads())
+    pg.click('button[data-a=shp][data-v="T:i:st"]')
+    check('Lefty straight unchanged: Curved left / As intended / Curved right', heads() == ['Curved left', 'As intended', 'Curved right'], heads())
+    T("() => { const T = window.__SL_TEST; T.act('hand', 'R'); T.act('nav', 'play') }"); pg.click('button[data-a=shp][data-v="T:i:dr"]')
     pg.click('button[data-a=shg][data-v="T:R:X"]')
     check('One tap stores start line and shape vs intent', (H().get('iT'), H().get('lT'), H().get('oT')) == ('dr', 'R', 'X'), H())
     pg.click('button[data-a=shg][data-v="T:R:X"]')
