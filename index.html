@@ -578,7 +578,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-07.2';
+const BUILD='2026-12-07.3';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -603,6 +603,9 @@ const OPTOFF=new Set(['shape','disp']);
 const optHidden=g=>{const L=Array.isArray(state.entryHide)?state.entryHide:[];return OPTOFF.has(g)?!L.includes('+'+g):L.includes(g)};
 // state.optMode: 'all' = every optional detail shown, 'none' = all collapsed, null = the New round choice. Set from the
 // hole screen; changing the New round choice clears it.
+// Hole-entry sections open on this hole only; landing on another hole starts them all collapsed again.
+const secList=r=>state.secOpen&&state.secOpen.key===r.id+':'+r.cur?state.secOpen.list:[];
+const secIsOpen=(r,k)=>window.__SL_SECS_OPEN===true||secList(r).includes(k); // test suites that tap fields directly set the flag
 const optOn=g=>state.optMode==='all'?true:state.optMode==='none'?false:!optHidden(g);
 /* ---------- Shot shape: intent vs outcome (optional) ----------
    Tee shot on par 4/5 (u='T') and the approach (u='A'): intended shape h.iT/h.iA (dr/st/fd), where it started vs the intended
@@ -750,7 +753,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -1598,6 +1601,8 @@ function viewPlay(){
   const r=activeRound();if(!r)return viewSetup();
   const h=r.holes[r.cur];if(!h.done){if(h.ga){h.gir=null;h.ga=0}autoGc(h);if(!optHidden('clubs')&&h.par>=4&&(!h.tc||(!h.tcT&&!teeClubs().includes(h.tc))))h.tc=lastClub(r)}const rel=h.score-h.par,ok=h.gir&&(h.par===3||h.fw),need=argNeeds(h),okArg=!need.length||h.argSkip;
   const yd=r.yds&&r.yds[r.cur],si=r.si&&r.si[r.cur];
+  // Landing on a hole (a different hole, or this one again after leaving the screen) starts every section collapsed.
+  {const hk=r.id+':'+r.cur;if(state.secHole!==hk){state.secHole=hk;state.secOpen=null}}
   // Everything above Score (round line, scorecard strip, hole and par) stays pinned while the hole scrolls, like frozen rows.
   let s=`<div class="freeze"><div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">${r.date} · ${doneCount(r)}/${r.nHoles} saved${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button></div></div>`;
   s+=strip(r);
@@ -1627,7 +1632,7 @@ function viewPlay(){
     for(let k=0;k<h.putts;k++)P+=`<div class="pblk"><div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${k===0&&need.includes('first putt distance')?' · <span style="color:var(--amber)">needed for short game</span>':''}</div><div class="pk">Distance (ft)</div>`+seg(PK.map((x,i)=>[k+':'+x,PS[i]]),k+':'+h.pd[k],'pd','tight')+(optOn('strike')?'<div class="pk">Strike (optional)</div>'+seg(STK.map(([x,l])=>[k+':'+x,l]),k+':'+stv((h.pk||[])[k]),'pk','tight'):'')+(k<h.putts-1?whyUI(h,k):'')+'</div>';
     P+=warnings(h)+'</div>';
   }else P+=`<div class="field">${warnings(h)||'<div class="sub">Holed out: no putts to log.</div>'}</div>`;
-  // Four sections, each collapsible (state.secHide, persists). A collapsed section shows its answers, or in amber what Save still needs.
+  // Four sections, all collapsed each time a hole opens (state.secOpen is per hole and not saved). A collapsed section shows its answers, or in amber what Save still needs.
   {const mi=saveMissing(h),SECOF={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'},nd=k=>mi.filter(x=>SECOF[x[0]]===k).map(x=>x[1]).join(', ');
    const lab=(K,S,v)=>{const i=K.indexOf(v);return i<0?'':S[i]},miss=h.gir&&h.gir!=='Y';
    const sm={drv:[{H:'Fairway hit',L:'Missed left',R:'Missed right',G:'Drove the green'}[h.fw],h.dd>0?h.dd+' yds':''],
@@ -1635,7 +1640,7 @@ function viewPlay(){
      atg:miss?[lab(GK,GS,h.gd)?lab(GK,GS,h.gd)+' yds':'',lab(GLK,GLS,h.gl)]:[h.gir?'not needed: on the green':'only after a missed green'],
      put:[h.putts+' putt'+(h.putts===1?'':'s'),h.putts?h.pd.filter(Boolean).length+'/'+h.putts+' distances':'']};
    if(!miss)G=`<div class="field"><div class="sub">Only used when the approach misses the green.</div></div>`;
-   const sec=(k,t,body)=>{const o=!(state.secHide||[]).includes(k),n=nd(k),su=sm[k].filter(Boolean).join(' · ');
+   const sec=(k,t,body)=>{const o=secIsOpen(r,k),n=nd(k),su=sm[k].filter(Boolean).join(' · ');
      return `<section class="hsec${o?'':' shut'}" data-sec="${k}"><button class="sech" data-a="sec" data-v="${k}" aria-expanded="${o}"><b>${t}</b><span class="sum">${n?`<em class="nd">needs ${esc(n)}</em>`:o?'':esc(su)}</span><i aria-hidden="true">${o?'▴':'▾'}</i></button>${o?`<div class="secb">${body}</div>`:''}</section>`};
    if(h.par>=4)s+=sec('drv','Driving',D);s+=sec('app','Approach',A)+sec('atg','Around the green',G)+sec('put','Putting',P)+PEN;}
   // Save stays tappable. If something is missing, the list sits right above the button (amber), and a tap jumps to the first gap.
@@ -2592,7 +2597,7 @@ function act(a,v){
     case 'ssl':state.shot.sl=v;break;
     case 'sel':state.shot.el=v;break;
     case 'spen':state.shot.pen=+v;break;
-    case 'nav':state.view=v;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
+    case 'nav':state.view=v;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
     case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
     case 'nh':capSetup();state.setup.nh=+v;break;
     case 'tee':capSetup();state.setup.tee=v;break;
@@ -2726,8 +2731,8 @@ function act(a,v){
     case 'opthide':{capSetup();state.optMode=null;const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
       if(v==='*all'){L.clear();OPTOFF.forEach(g=>L.add('+'+g))}else if(v==='*min'){OPTG.forEach(([g])=>{if(OPTOFF.has(g))L.delete('+'+g);else L.add(g)})}
       else{const k=OPTOFF.has(v)?'+'+v:v;if(L.has(k))L.delete(k);else L.add(k)}state.entryHide=[...L];break}
-    case 'sec':{const S=new Set(state.secHide||[]);S.has(v)?S.delete(v):S.add(v);state.secHide=[...S];break}
-    case 'save':if(r){const h0=r.holes[r.cur],miss=saveMissing(h0);if(miss.length){const k={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'}[miss[0][0]];if(k)state.secHide=(state.secHide||[]).filter(x=>x!==k);setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
+    case 'sec':if(r){const S=new Set(secList(r));S.has(v)?S.delete(v):S.add(v);state.secOpen={key:r.id+':'+r.cur,list:[...S]}}break;
+    case 'save':if(r){const h0=r.holes[r.cur],miss=saveMissing(h0);if(miss.length){const k={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'}[miss[0][0]];if(k)state.secOpen={key:r.id+':'+r.cur,list:[...new Set(secList(r).concat(k))]};setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
     case 'jump':if(r)r.cur=+v;break;
     case 'finish':if(r)finish(r);break;
     case 'scope':state.scope=v;if(v==='round'&&!state.viewId)state.viewId=state.activeId;break;
@@ -2788,7 +2793,7 @@ function render(){
   const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='stats'?viewStats():state.view==='hist'?viewHist():viewPlay();
   // The shot SG calculator has its own tab (SG Calc), so Play no longer carries a Round entry / calculator toggle.
   const sec=['bench','stats','about'].includes(state.view)?seg([['bench','Benchmarks'],['stats','Reading ±'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
-  app.dataset.view=state.view;
+  app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
   requestAnimationFrame(()=>{const f=document.querySelector('.freeze');app.style.setProperty('--freezeH',f?(f.offsetHeight+8)+'px':'0px')});
   app.innerHTML=sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
   packDash();

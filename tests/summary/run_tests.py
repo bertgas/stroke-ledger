@@ -17,7 +17,7 @@ SETUP = """(nine) => { const T = window.__SL_TEST, s = T.state;
   s.activeId = null; s.view = 'summary'; s.sub = 'over'; s.scope = 'all'; s.tier = 'tour'; T.render(); }"""
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8723/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8723/'); pg.evaluate('localStorage.clear()'); pg.reload()
     pg.evaluate(SETUP, False)
     head = pg.inner_text('.head')
     check('Several rounds: average score and average to par lead', '83.0' in pg.inner_text('.head .score') and '+11.0' in pg.inner_text('.head .score'), head)

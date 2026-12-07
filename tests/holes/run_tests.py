@@ -12,7 +12,7 @@ def check(name, ok, detail=''):
 KEY = 'stroke-ledger.v1'
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8727/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8727/'); pg.evaluate('localStorage.clear()'); pg.reload()
     R = lambda: pg.evaluate("(() => { const s = window.__SL_TEST.state; const r = s.rounds.find(x => x.id === s.activeId); return r && {n: r.nHoles, len: r.holes.length, cur: r.cur, course: r.course, pars: r.holes.map(h => h.par)} })()")
     strip = lambda: pg.locator('.strip .cell, .cell').count()
     def play_hole():

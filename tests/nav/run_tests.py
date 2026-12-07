@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     br = pw.chromium.launch(); errs = []
     for W, H in [(320, 640), (390, 844), (1440, 900)]:
         pg = br.new_page(viewport={'width': W, 'height': H}); pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8728/'); pg.evaluate('localStorage.clear()'); pg.reload()
+        pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8728/'); pg.evaluate('localStorage.clear()'); pg.reload()
         labels = pg.evaluate("[...document.querySelectorAll('nav button')].map(b => b.textContent)")
         check(f'{W}px: tabs are Play, Analysis, SG Calc, History, Reference', labels == ['Play', 'Analysis', 'SG Calc', 'History', 'Reference'], labels)
         hs = pg.evaluate("[...document.querySelectorAll('nav button')].map(b => Math.round(b.getBoundingClientRect().height))")

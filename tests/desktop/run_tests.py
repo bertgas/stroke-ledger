@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     br = pw.chromium.launch(); errs = []
     for W, H in [(1440, 900), (390, 844)]:
         pg = br.new_page(viewport={'width': W, 'height': H}); pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8722/'); pg.evaluate('localStorage.clear()'); pg.reload(); pg.evaluate(SETUP)
+        pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8722/'); pg.evaluate('localStorage.clear()'); pg.reload(); pg.evaluate(SETUP)
         nav = pg.evaluate("(() => { const r = document.querySelector('nav').getBoundingClientRect(); return [r.x, r.y, r.width, r.height] })()")
         if W > 1100:
             check('Wide: navigation is a left sidebar', nav[0] == 0 and nav[1] == 0 and nav[2] < 200 and nav[3] == H, nav)

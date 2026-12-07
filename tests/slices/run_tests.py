@@ -20,7 +20,7 @@ SETUP = """() => { const T = window.__SL_TEST, s = T.state;
   s.activeId = null; s.viewId = 'c'; s.view = 'summary'; s.scope = 'all'; s.tier = 'tour'; s.sub = 'work'; s.q = null; s.qser = []; s.focus = []; T.render(); }"""
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8735/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8735/'); pg.evaluate('localStorage.clear()'); pg.reload()
     T = lambda js: pg.evaluate(js)
     T(SETUP)
     # ---------- Work on ----------

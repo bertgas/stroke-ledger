@@ -17,7 +17,7 @@ H = """(o) => Object.assign(window.__SL_TEST.newHole(o.par || 5), {done: true, p
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844})
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true')
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true')
     pg.goto('http://127.0.0.1:8711/'); pg.evaluate('localStorage.clear()'); pg.reload()
     T = lambda js, *a: pg.evaluate(f'(a) => {{ const T = window.__SL_TEST, mk = {H}; return ({js})(a) }}', list(a))
 
