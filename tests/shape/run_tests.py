@@ -30,13 +30,13 @@ with sync_playwright() as pw:
         s.rounds = [{id: 'e', date: '2026-12-05', course: 'E', nHoles: 18, holes: Array.from({length: 18}, () => T.newHole(4)), cur: 0, finished: false}];
         s.activeId = 'e'; s.entryHide = ['clubs']; T.act('nav', 'play'); }""")
     check('New group starts collapsed even with an older saved list', pg.locator('button[data-a=shp]').count() == 0 and 'Shot shape' in pg.inner_text('.optbar'))
-    pg.click('.optbar')
+    pg.click('button[data-a=optmode]')
     H = lambda: T("window.__SL_TEST.state.rounds[0].holes[0]")
     grid = lambda u: T(f"[...document.querySelectorAll('button[data-a=shg][data-v^=\"{u}:\"]')].map(b => b.dataset.v)")
     check('Show optional details reveals it: intent row + one grid on the tee shot and the approach',
           pg.locator('button[data-a=shp][data-v^="T:i:"]').count() == 3 and pg.locator('button[data-a=shp][data-v^="A:i:"]').count() == 3 and len(grid('T')) == 9 and len(grid('A')) == 9)
-    check('No logged intent yet: Straight shown (not stored), grid offers As intended / Curved left / Curved right',
-          pg.locator('button[data-a=shp][data-v="T:i:st"].on').count() == 1 and H().get('iT') is None and grid('T')[:3] == ['T:L:Y', 'T:L:CL', 'T:L:CR'])
+    check('No logged intent yet: Straight shown (not stored), grid offers Curved left / As intended / Curved right (as intended in the middle)',
+          pg.locator('button[data-a=shp][data-v="T:i:st"].on').count() == 1 and H().get('iT') is None and grid('T')[:3] == ['T:L:CL', 'T:L:Y', 'T:L:CR'])
     check('Labels: Intended Shot Shape, Start Line (vs. Intended), Shot Shape (vs. Intended)',
           all(x in pg.inner_text('main') for x in ['Intended Shot Shape', 'Start Line (vs. Intended)', 'Shot Shape (vs. Intended)']))
     pg.click('button[data-a=shp][data-v="T:i:dr"]')
@@ -66,7 +66,7 @@ with sync_playwright() as pw:
     check('Older curve entries convert: as intended / over / under / double cross / curved L-R', conv == ['Y', 'O', 'U', 'X', 'X', 'O', 'U', 'X', 'Y', 'CL', 'CR'], conv)
     T("() => { const T = window.__SL_TEST, h = T.state.rounds[0].holes[2]; Object.assign(h, {iT: 'dr', lT: 'O', cT: 'hk'}); T.state.rounds[0].cur = 2; T.render() }")
     check('Older entry shows on the grid as its converted cell (draw + hook = on line, over)', pg.locator('button[data-a=shg][data-v="T:O:O"].on').count() == 1)
-    T("() => { const T = window.__SL_TEST; T.state.optOpen = false; T.act('opthide', 'shape'); T.render() }")
+    T("() => { const T = window.__SL_TEST; T.act('opthide', 'shape'); T.render() }")
     check('Turning it on stores an opt-in marker', '+shape' in T("window.__SL_TEST.state.entryHide") and 'clubs' in T("window.__SL_TEST.state.entryHide"))
     T("() => { const T = window.__SL_TEST; T.act('nav', 'play') }")
     check('Once on, shown without opening optional details', pg.locator('button[data-a=shp]').count() == 6 and pg.locator('button[data-a=shg]').count() >= 18)
