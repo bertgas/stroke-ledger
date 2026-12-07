@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     pg.click('button[data-a=start]'); setup_hole()
     v = visible(); full = height()
     check('Default: every optional control is on the hole; the bar offers only Shot shape and Dispersion (off by default)', all(v.values()) and pg.locator('.optbar').count() == 1
-          and pg.inner_text('.optbar span').strip() == 'Shot shape · Dispersion' and pg.locator('button[data-a=shp]').count() == 0, v)
+          and pg.inner_text('.optbar span').strip() == 'collapsed: Shot shape · Dispersion' and pg.locator('button[data-a=shp]').count() == 0, v)
 
     # Essentials only
     pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.rounds.find(x => x.id === s.activeId).finished = true; s.activeId = null; T.act('nav', 'play') }")
@@ -37,15 +37,15 @@ with sync_playwright() as pw:
     v = visible(); short = height()
     check('Essentials: none of the optional controls are on the hole', not any(v.values()), v)
     check('Essentials: hole screen is much shorter', short < full * 0.75, (full, short))
-    check('Essentials: one bar names what is collapsed', pg.locator('.optbar').count() == 1 and all(x in pg.inner_text('.optbar') for x in ['Clubs', 'Strike', 'Drive distance', 'Short-sided', 'Putt miss reasons']))
+    check('Essentials: one bar says all optional details are collapsed, with Show all', pg.locator('.optbar').count() == 1 and 'all collapsed' in pg.inner_text('.optbar') and pg.inner_text('button[data-a=optmode]') == 'Show all')
     check('Essentials: strokes-gained fields still all there', all(pg.locator(sel).count() for sel in ['button[data-a=fw]', 'input[data-hf=dl]', 'button[data-a=ap]', 'button[data-a=lie]', 'button[data-a=gir]', 'button[data-a=gd]', 'button[data-a=gl]', 'button[data-a=gc]', 'button[data-a=pen]', 'button[data-a=putts]', 'button[data-a=pd]']))
     check('Essentials: tee club is not auto-filled when clubs are collapsed', H().get('tc') in (None, ''), H().get('tc'))
-    pg.click('.optbar')
+    pg.click('button[data-a=optmode]')
     v = visible()
     check('One tap on the bar opens every optional control in its normal place', all(v.values()), v)
     pg.click('button[data-a=stk][data-v="A:M"]'); pg.select_option('select[data-sel=acs]', '7i')
     check('...and they work (strike, approach club logged)', H().get('sA') == 'M' and H().get('ac') == '7i')
-    pg.click('.optbar')
+    pg.click('button[data-a=optmode]')
     check('Tap again: collapsed, values kept', not any(visible().values()) and H().get('sA') == 'M' and H().get('ac') == '7i')
     pg.click('button[data-a=gd][data-v=b]'); pg.click('button[data-a=gl][data-v=R]'); pg.click('button[data-a=pd][data-v="0:d"]'); pg.click('button[data-a=pd][data-v="1:a"]')
     pg.click('button[data-a=save]')
