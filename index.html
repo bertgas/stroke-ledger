@@ -369,7 +369,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .ghost{border-radius:999px;padding:7px 14px;font-weight:500}
 .acts button{border-radius:999px;background:transparent;padding:0 13px}
-.acts .savetop{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding:0 16px}
+.acts .savetop{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding:0 16px;white-space:nowrap}
 .cta{background:var(--ink);color:var(--bg);border-radius:999px;font-weight:600;letter-spacing:-.01em}
 #upd button{background:var(--bg);color:var(--ink);border-radius:999px}
 .tog{background:transparent;font-family:"Geist",system-ui,sans-serif;border-radius:999px}
@@ -437,6 +437,10 @@ nav button.on{color:var(--ink);border-top-color:var(--ink);font-weight:600}
   nav button:hover:not(.on){color:var(--ink)}
   .ahead .chip{min-height:30px}
 }
+/* Hole entry: each section header pins just under the top bar while you scroll through that section, so it can be collapsed from anywhere. */
+main[data-view=play] .hsec{overflow:visible}
+main[data-view=play] .sech{position:sticky;top:calc(var(--freezeH,0px) - 8px);z-index:4;background:var(--surface);border-radius:14px 14px 0 0}
+main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
 </style>
 </head>
 <body>
@@ -2865,7 +2869,10 @@ function act(a,v){
     case 'opthide':{capSetup();const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
       if(v==='*all'){L.clear();OPTOFF.forEach(g=>L.add('+'+g))}else if(v==='*min'){OPTG.forEach(([g])=>{if(OPTOFF.has(g))L.delete('+'+g);else L.add(g)})}
       else{const k=OPTOFF.has(v)?'+'+v:v;if(L.has(k))L.delete(k);else L.add(k)}state.entryHide=[...L];break}
-    case 'sec':if(r){const S=new Set(secList(r));S.has(v)?S.delete(v):S.add(v);state.secOpen={key:r.id+':'+r.cur,list:[...S]}}break;
+    case 'sec':if(r){const S=new Set(secList(r)),closing=S.has(v);closing?S.delete(v):S.add(v);state.secOpen={key:r.id+':'+r.cur,list:[...S]};
+      // Collapsing from a pinned header deep in the section: after the redraw, park that section just under the top bar so it doesn't vanish off-screen.
+      const el0=document.querySelector(`.hsec[data-sec="${v}"]`),pin=parseFloat(getComputedStyle(document.getElementById('app')).getPropertyValue('--freezeH'))||0,stuck=closing&&el0&&el0.getBoundingClientRect().top<pin-8;
+      save();render();if(stuck){const el=document.querySelector(`.hsec[data-sec="${v}"]`);if(el)window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-pin+4)}return}break;
     case 'save':if(r){const h0=r.holes[r.cur],miss=saveMissing(h0);if(miss.length){const k={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'}[miss[0][0]];if(k)state.secOpen={key:r.id+':'+r.cur,list:[...new Set(secList(r).concat(k))]};setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
     case 'jump':if(r)r.cur=+v;break;
     case 'finish':if(r)finish(r);break;
