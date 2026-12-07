@@ -592,7 +592,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-07.5';
+const BUILD='2026-12-07.6';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -2742,7 +2742,7 @@ function act(a,v){
       state.dash=a==='dclear'?[]:L;break}
     case 'ac':if(h)h.ac=h.ac===v?null:v;break;
     case 'ss':if(h)h.ss=h.ss===+v?null:+v;break;
-    case 'reloadapp':location.reload();return;
+    case 'reloadapp':{const go=()=>location.reload();Promise.all(['./','./index.html'].map(u=>fetch(u,{cache:'reload'}).then(r=>r.ok&&caches.open('stroke-ledger-v22').then(c=>c.put(u,r))).catch(()=>{}))).then(go,go);setTimeout(go,4000);return}
     case 'optmode':state.optMode=v==='all'||v==='none'?v:null;break;
     case 'opthide':{capSetup();state.optMode=null;const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
       if(v==='*all'){L.clear();OPTOFF.forEach(g=>L.add('+'+g))}else if(v==='*min'){OPTG.forEach(([g])=>{if(OPTOFF.has(g))L.delete('+'+g);else L.add(g)})}
