@@ -25,18 +25,22 @@ with sync_playwright() as pw:
         pg.evaluate(START); pg.click('button[data-a=optmode]'); open_all(pg)  # show everything so the hole is long
         pg.click('button[data-a=fw][data-v=H]'); pg.click('button[data-a=gir][data-v=L]')
         fr = lambda: pg.evaluate("(() => { const r = document.querySelector('.freeze').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)] })()")
-        inside = pg.evaluate("(() => { const f = document.querySelector('.freeze'); return ['.course', '.strip', '.holehead h2', 'button[data-a=par]', 'button[data-a=step]', 'button[data-a=optmode]'].every(s => f.querySelector(s)) && !f.querySelector('.hsec') })()")
-        check(f'{W}px: frozen block holds course line, scorecard strip, hole, par, Score and the optional-details toggle (not the sections)', inside)
+        inside = pg.evaluate("(() => { const f = document.querySelector('.freeze'); return ['.course', '.strip', '.holehead h2', 'button[data-a=par]', 'button[data-a=save]', 'button[data-a=optmode]'].every(s => f.querySelector(s)) && !f.querySelector('.hsec') && !f.querySelector('button[data-a=step]') })()")
+        check(f'{W}px: top frozen block holds course line with Grid / Finish / Save, strip, hole, par and the optional-details toggle (Score is not there)', inside)
+        check(f'{W}px: Save sits in the top bar beside Grid and Finish, and there is no Save button further down', pg.locator('.top .acts button[data-a=save]').count() == 1 and pg.locator('button[data-a=save]').count() == 1)
         pg.evaluate("window.scrollTo(0, 2000)"); pg.wait_for_timeout(150)
         t, b = fr()
         check(f'{W}px: after scrolling down, everything above Score is still on screen at the top', t == 0 and b > 100 and pg.locator('.freeze .holehead h2').is_visible(), (t, b))
-        vis = pg.evaluate("['button[data-a=par][data-v=\"5\"]', 'button[data-a=step][data-v=\"1\"]', 'button[data-a=optmode]'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest(s) !== null })")
-        check(f'{W}px: after scrolling, Par, Score and Show all/Collapse all are on screen and tappable', all(vis), vis)
+        vis = pg.evaluate("['button[data-a=par][data-v=\"5\"]', 'button[data-a=step][data-v=\"1\"]', 'button[data-a=step][data-v=\"-1\"]', 'button[data-a=optmode]', 'button[data-a=save]'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest(s) !== null })")
+        check(f'{W}px: after scrolling, Par, Score −/+, Show all/Collapse all and Save are on screen and tappable', all(vis), vis)
+        sb = pg.evaluate("(() => { const s = document.querySelector('.scorebar').getBoundingClientRect(), n = document.querySelector('nav').getBoundingClientRect(); return [Math.round(s.bottom), n.width > n.height ? Math.round(n.top) : innerHeight] })()")
+        check(f'{W}px: Score bar sits directly on top of the tab bar (bottom of screen on desktop)', abs(sb[0] - sb[1]) <= 1, sb)
         check(f'{W}px: frozen block takes at most 40% of the screen', b <= 0.4 * H, (b, H))
         # Save with a gap: the jump lands the field below the frozen header, not hidden under it
         pg.evaluate("window.scrollTo(0, document.body.scrollHeight)"); pg.click('button[data-a=save]'); pg.wait_for_timeout(800)
         top = pg.evaluate("document.getElementById('need-arg').getBoundingClientRect().top"); _, b = fr()
-        check(f'{W}px: Save jumps to the missing field and it is visible below the frozen header', top >= b - 2, (top, b))
+        bot = pg.evaluate("(() => { const e = document.getElementById('need-arg').closest('.field').getBoundingClientRect(), s = document.querySelector('.scorebar').getBoundingClientRect(); return [Math.round(e.top), Math.round(s.top)] })()")
+        check(f'{W}px: Save jumps to the missing field and it is visible below the frozen header', top >= b - 2 and bot[0] < bot[1], (top, b, bot))
         if W == 390:
             # Show all / Collapse all
             pg.evaluate(START)
@@ -64,11 +68,11 @@ with sync_playwright() as pw:
             pg.evaluate(START); marks = {}
             for sc in [1, 2, 3, 4, 5, 6, 8]:
                 pg.evaluate(f"() => {{ const T = window.__SL_TEST; T.state.rounds[0].holes[0].score = {sc}; T.render() }}")
-                marks[sc] = pg.evaluate("[document.querySelector('.freeze .big .num').className.split(' ')[1], document.querySelector('.freeze .big .rn').textContent]")
+                marks[sc] = pg.evaluate("[document.querySelector('.scorebar .big .num').className.split(' ')[1], document.querySelector('.scorebar .big .rn').textContent]")
             check('Score marks: ace/eagle double circle, birdie circle, par plain, bogey square, double+ double square',
                   [m[0] for m in marks.values()] == ['s-cc', 's-cc', 's-c', 's-p', 's-q', 's-qq', 's-qq'], marks)
             check('Score name sits above the number', [m[1] for m in marks.values()] == ['Ace', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double', 'Triple or worse'] and
-                  pg.evaluate("document.querySelector('.freeze .big .rn').getBoundingClientRect().bottom <= document.querySelector('.freeze .big .num').getBoundingClientRect().top"), marks)
+                  pg.evaluate("document.querySelector('.scorebar .big .rn').getBoundingClientRect().bottom <= document.querySelector('.scorebar .big .num').getBoundingClientRect().top"), marks)
             # Shape grid axes
             pg.evaluate(START); pg.click('button[data-a=optmode]'); pg.click('.hsec[data-sec=drv] .sech')
             ax = pg.evaluate("(() => { const x = document.querySelector('.shx .shxt').getBoundingClientRect(), y = document.querySelector('.shx .shyt span').getBoundingClientRect(), g = document.querySelector('.shx .shg').getBoundingClientRect(), b = document.querySelector('.shx .shg button').getBoundingClientRect(); return [x.bottom <= g.top + 1, y.right <= g.left, y.top >= b.top - 2 && y.bottom <= g.bottom + 2, getComputedStyle(document.querySelector('.shx .shyt span')).writingMode, document.querySelector('.shx .shxt').textContent] })()")

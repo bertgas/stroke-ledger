@@ -65,11 +65,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .holehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .freeze{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 0;border-bottom:1px solid var(--line);box-shadow:0 6px 8px -8px rgba(0,0,0,.35);margin-bottom:6px}
 .freeze .holehead{margin-bottom:4px}
-.freeze .field{display:flex;align-items:center;gap:10px;padding:4px 0}
-.freeze .field>label{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:0;min-width:58px}
-.freeze .stepper{flex:1}.freeze .stepper button{min-height:44px;width:58px;font-size:24px}.freeze .stepper .big{font-size:28px;gap:1px}.freeze .big .num{margin:2px}
+.scorebar{position:sticky;bottom:var(--navH,0px);z-index:5;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 8px -8px rgba(0,0,0,.35);margin-top:10px}
+.scorebar .field{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:0}
+.scorebar .field>label{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:0;min-width:58px}
+.scorebar .stepper{flex:1}.scorebar .stepper button{min-height:44px;width:58px;font-size:24px}.scorebar .stepper .big{font-size:28px;gap:1px}.scorebar .big .num{margin:2px}
+.acts .savetop{background:var(--green);color:var(--seg-ink);border-color:var(--green);font-weight:700;padding:0 12px}.acts .savetop.muted{opacity:.6}
 .freeze .optbar{margin:4px 0 6px;padding:4px 6px 4px 10px}.freeze .optbar .tog{min-height:36px}
-main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px)}
+main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-bottom:var(--scoreH,0px)}
 .hsec{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:10px;margin:10px 0;background:var(--surface);overflow:hidden}
 .sech{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:0;background:none;text-align:left}
 .hsec:not(.shut) .sech{border-bottom:1px solid var(--line)}
@@ -592,7 +594,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-07.8';
+const BUILD='2026-12-07.9';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1625,10 +1627,9 @@ function viewPlay(){
   // Landing on a hole (a different hole, or this one again after leaving the screen) starts every section collapsed.
   {const hk=r.id+':'+r.cur;if(state.secHole!==hk){state.secHole=hk;state.secOpen=null}}
   // Round line, scorecard strip, hole and par, Score and the optional-details toggle stay pinned while the hole scrolls, like frozen rows.
-  let s=`<div class="freeze"><div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">${r.date} · ${doneCount(r)}/${r.nHoles} saved${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button></div></div>`;
+  let s=`<div class="freeze"><div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">${r.date} · ${doneCount(r)}/${r.nHoles} saved${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button><button class="savetop${saveMissing(h).length?' muted':''}" data-a="save" aria-label="Save hole${r.cur<r.nHoles-1?' and go to next':''}">${r.cur<r.nHoles-1?'Save ›':'Save'}</button></div></div>`;
   s+=strip(r);
   s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
-  s+=`<div class="field"><label>Score</label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big"><div class="rn ${scSym(rel,h.score)}">${resName(rel,h.score)}</div><span class="num ${scSym(rel,h.score)}" aria-label="${h.score}, ${resName(rel,h.score)}">${h.score}</span></div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div>`;
   {const hid=OPTG.filter(([g])=>!optOn(g)),open=!hid.length;
    s+=`<div class="optbar"><div>Optional details<span>${open?'all shown':hid.length===OPTG.length?'all collapsed':'collapsed: '+hid.map(x=>x[1]).join(' · ')}</span></div><button class="tog" data-a="optmode" data-v="${open?'none':'all'}" aria-pressed="${open}">${open?'Collapse all':'Show all'}</button></div></div>`} // closes .freeze
   // What strokes gained needs (everything else is optional and follows Show all / Collapse all and the New round choice):
@@ -1673,8 +1674,10 @@ function viewPlay(){
   // Save stays tappable. If something is missing, the list sits right above the button (amber), and a tap jumps to the first gap.
   const miss=saveMissing(h);
   if(miss.length)s+=`<div class="flag savemiss" role="status">To save this hole, add: <b>${miss.map(x=>x[1]).join(', ')}</b>.${!ok?'':' Or save without the short-game detail below.'}</div>`;
-  s+=`<button class="cta${miss.length?' muted':''}" data-a="save">Save hole${r.cur<r.nHoles-1?' and go to next':''}</button>`;
+
   if(ok&&!okArg)s+=`<div class="hint">Missed green: chip distance, lie and first putt distance give short-game strokes gained.</div><div class="acts" style="justify-content:center"><button data-a="argskip">Save without short-game detail</button></div>`;
+  // Score sits last and stays pinned just above the tab bar while the hole scrolls.
+  s+=`<div class="scorebar"><div class="field"><label>Score</label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big"><div class="rn ${scSym(rel,h.score)}">${resName(rel,h.score)}</div><span class="num ${scSym(rel,h.score)}" aria-label="${h.score}, ${resName(rel,h.score)}">${h.score}</span></div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div></div>`;
   return s;
 }
 // Approach result as a 3x3 grid laid out like the green from the fairway: long misses on top, short at the bottom, hit in
@@ -2822,7 +2825,11 @@ function render(){
   // The shot SG calculator has its own tab (SG Calc), so Play no longer carries a Round entry / calculator toggle.
   const sec=['bench','stats','about'].includes(state.view)?seg([['bench','Benchmarks'],['stats','Reading ±'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
   app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
-  requestAnimationFrame(()=>{const f=document.querySelector('.freeze');app.style.setProperty('--freezeH',f?(f.offsetHeight+8)+'px':'0px')});
+  requestAnimationFrame(()=>{const f=document.querySelector('.freeze'),b=document.querySelector('.scorebar'),nv=document.querySelector('nav'),nr=nv&&nv.getBoundingClientRect();
+    app.style.setProperty('--freezeH',f?(f.offsetHeight+8)+'px':'0px');
+    // Tab bar height when it runs along the bottom (phone); 0 when it is the desktop side rail.
+    const nh=nr&&nr.width>nr.height?Math.round(window.innerHeight-nr.top):0;app.style.setProperty('--navH',nh+'px');
+    app.style.setProperty('--scoreH',b?(b.offsetHeight+nh+8)+'px':'0px')});
   app.innerHTML=sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
   packDash();
   app.style.minHeight='';
