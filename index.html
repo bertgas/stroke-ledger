@@ -65,8 +65,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .holehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .freeze{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 0;border-bottom:1px solid var(--line);box-shadow:0 6px 8px -8px rgba(0,0,0,.35);margin-bottom:6px}
 .freeze .holehead{margin-bottom:4px}
-.scorebar{position:sticky;bottom:var(--navH,0px);z-index:5;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 8px -8px rgba(0,0,0,.35);margin-top:10px}
-.scorebar .field{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:0}
+/* Score: fixed to the screen just above the tab bar (bottom edge on desktop), same height on every hole; the page is padded so
+   nothing ends up under it. Left/width follow the main column (set in render). */
+.scorebar{position:fixed;bottom:var(--navH,0px);left:0;right:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 8px -8px rgba(0,0,0,.35);box-sizing:border-box}
+main[data-view=play]{padding-bottom:var(--scoreH,96px)}
+.scorebar .field{display:flex;align-items:center;gap:10px;height:66px;padding:0;border-top:0;box-sizing:border-box}
+.scorebar .big .rn{white-space:nowrap}
 .scorebar .field>label{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:0;min-width:58px}
 .scorebar .stepper{flex:1}.scorebar .stepper button{min-height:44px;width:58px;font-size:24px}.scorebar .stepper .big{font-size:28px;gap:1px}.scorebar .big .num{margin:2px}
 .acts .savetop{background:var(--green);color:var(--seg-ink);border-color:var(--green);font-weight:700;padding:0 12px}.acts .savetop.muted{opacity:.6}
@@ -594,7 +598,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-07.9';
+const BUILD='2026-12-07.10';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1620,6 +1624,16 @@ function warnings(h){
   const w=[],pre=h.score-h.putts;
   return w.map(x=>`<div class="flag">${x}</div>`).join('');
 }
+// Pinned bars on the hole screen: top block height, tab bar height (phone) and the fixed Score bar lined up with the main column.
+function pinLayout(){
+  const app=document.getElementById('app'),f=document.querySelector('.freeze'),b=document.querySelector('.scorebar'),nv=document.querySelector('nav'),nr=nv&&nv.getBoundingClientRect();
+  if(!app)return;app.style.setProperty('--freezeH',f?(f.offsetHeight+8)+'px':'0px');
+  const nh=nr&&nr.width>nr.height?Math.max(0,Math.round(window.innerHeight-nr.top)):0;app.style.setProperty('--navH',nh+'px');
+  if(b){const m=b.closest('main')||app,mr=m.getBoundingClientRect(),cs=getComputedStyle(m);
+    b.style.left=mr.left+'px';b.style.right='auto';b.style.width=mr.width+'px';b.style.paddingLeft=cs.paddingLeft;b.style.paddingRight=cs.paddingRight;
+    app.style.setProperty('--scoreH',(b.offsetHeight+nh+12)+'px')}
+}
+window.addEventListener('resize',()=>requestAnimationFrame(pinLayout));
 function viewPlay(){
   const r=activeRound();if(!r)return viewSetup();
   const h=r.holes[r.cur];if(!h.done){if(h.ga){h.gir=null;h.ga=0}autoGc(h);if(!optHidden('clubs')&&h.par>=4&&(!h.tc||(!h.tcT&&!teeClubs().includes(h.tc))))h.tc=lastClub(r)}const rel=h.score-h.par,ok=h.gir&&(h.par===3||h.fw),need=argNeeds(h),okArg=!need.length||h.argSkip;
@@ -2825,11 +2839,7 @@ function render(){
   // The shot SG calculator has its own tab (SG Calc), so Play no longer carries a Round entry / calculator toggle.
   const sec=['bench','stats','about'].includes(state.view)?seg([['bench','Benchmarks'],['stats','Reading ±'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
   app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
-  requestAnimationFrame(()=>{const f=document.querySelector('.freeze'),b=document.querySelector('.scorebar'),nv=document.querySelector('nav'),nr=nv&&nv.getBoundingClientRect();
-    app.style.setProperty('--freezeH',f?(f.offsetHeight+8)+'px':'0px');
-    // Tab bar height when it runs along the bottom (phone); 0 when it is the desktop side rail.
-    const nh=nr&&nr.width>nr.height?Math.round(window.innerHeight-nr.top):0;app.style.setProperty('--navH',nh+'px');
-    app.style.setProperty('--scoreH',b?(b.offsetHeight+nh+8)+'px':'0px')});
+  requestAnimationFrame(pinLayout);
   app.innerHTML=sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
   packDash();
   app.style.minHeight='';
