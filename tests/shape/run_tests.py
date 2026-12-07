@@ -35,8 +35,8 @@ with sync_playwright() as pw:
     grid = lambda u: T(f"[...document.querySelectorAll('button[data-a=shg][data-v^=\"{u}:\"]')].map(b => b.dataset.v)")
     check('Show optional details reveals it: intent row + one grid on the tee shot and the approach',
           pg.locator('button[data-a=shp][data-v^="T:i:"]').count() == 3 and pg.locator('button[data-a=shp][data-v^="A:i:"]').count() == 3 and len(grid('T')) == 9 and len(grid('A')) == 9)
-    check('No logged intent yet: Straight shown (not stored), grid offers As intended / Curved left / Curved right',
-          pg.locator('button[data-a=shp][data-v="T:i:st"].on').count() == 1 and H().get('iT') is None and grid('T')[:3] == ['T:L:Y', 'T:L:CL', 'T:L:CR'])
+    check('No logged intent yet: Straight shown (not stored), grid offers Curved left / As intended / Curved right',
+          pg.locator('button[data-a=shp][data-v="T:i:st"].on').count() == 1 and H().get('iT') is None and grid('T')[:3] == ['T:L:CL', 'T:L:Y', 'T:L:CR'])
     check('Labels: Intended Shot Shape, Start Line (vs. Intended), Shot Shape (vs. Intended)',
           all(x in pg.inner_text('main') for x in ['Intended Shot Shape', 'Start Line (vs. Intended)', 'Shot Shape (vs. Intended)']))
     pg.click('button[data-a=shp][data-v="T:i:dr"]')

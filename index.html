@@ -568,7 +568,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-07.1';
+const BUILD='2026-12-07.2';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -600,7 +600,7 @@ const optOn=g=>!optHidden(g)||!!state.optOpen;
    strokes gained never uses it. */
 const SHI=[['dr','Draw'],['st','Straight'],['fd','Fade']],SHL=[['L','Left'],['O','On line'],['R','Right']],SHC=[['hk','Hook'],['dr','Draw'],['st','Straight'],['fd','Fade'],['sl','Slice']];
 const SHV={hk:-2,dr:-1,st:0,fd:1,sl:2};
-const SHO=[['Y','As intended'],['O','Over'],['U','Under'],['X','Double cross']],SHOS=[['Y','As intended'],['CL','Curved left'],['CR','Curved right']];
+const SHO=[['Y','As intended'],['O','Over'],['U','Under'],['X','Double cross']],SHOS=[['CL','Curved left'],['Y','As intended'],['CR','Curved right']]; // straight intended: as intended in the middle
 const SHON=Object.fromEntries([...SHO,...SHOS]),shOpts=i=>i==='st'?SHOS:SHO;
 // Older curve entry -> shape vs intent. Same way and more = Over, same way and less (or straight) = Under, other way = Double cross.
 function curveOut(i,c){if(!i||!c)return null;const a=SHV[i],b=SHV[c];if(a===0)return b===0?'Y':b<0?'CL':'CR';if(a===b)return 'Y';if(a*b<0)return 'X';return Math.abs(b)>Math.abs(a)?'O':'U'}
@@ -622,7 +622,7 @@ function shapeUI(h,u){
 /* ---------- Dispersion vs the aim point (optional) ----------
    Tee shot (u='T') and approach (u='A'): where the ball finished relative to the spot you aimed at, in yards.
    h.xT/h.xA = left (−) / right (+); h.yT/h.yA = short (−) / long (+); 0 = on the aim point; null = not logged. */
-const DAX={x:[['L','Left',-1],['O','On aim',0],['R','Right',1]],y:[['S','Short',-1],['O','On aim',0],['G','Long',1]]};
+const DAX={x:[['L','Left',-1],['O','On target',0],['R','Right',1]],y:[['S','Short',-1],['O','On target',0],['G','Long',1]]};
 const dSide=(v,ax)=>v==null?null:v===0?'O':v<0?DAX[ax][0][0]:DAX[ax][2][0];
 const dTxt=(v,ax)=>v==null?'–':v===0?'0':Math.abs(v)+(ax==='x'?(v<0?' L':' R'):(v<0?' S':' Lg'));
 function dispUI(h,u){
