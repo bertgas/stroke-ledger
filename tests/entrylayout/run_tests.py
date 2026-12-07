@@ -25,13 +25,14 @@ with sync_playwright() as pw:
         pg.evaluate(START); pg.click('button[data-a=optmode]'); open_all(pg)  # show everything so the hole is long
         pg.click('button[data-a=fw][data-v=H]'); pg.click('button[data-a=gir][data-v=L]')
         fr = lambda: pg.evaluate("(() => { const r = document.querySelector('.freeze').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)] })()")
-        inside = pg.evaluate("(() => { const f = document.querySelector('.freeze'); return ['.course', '.strip', '.holehead h2', 'button[data-a=par]'].every(s => f.querySelector(s)) && !f.querySelector('button[data-a=step]') })()")
-        check(f'{W}px: frozen block holds course line, scorecard strip, hole and par (not Score)', inside)
+        inside = pg.evaluate("(() => { const f = document.querySelector('.freeze'); return ['.course', '.strip', '.holehead h2', 'button[data-a=par]', 'button[data-a=step]', 'button[data-a=optmode]'].every(s => f.querySelector(s)) && !f.querySelector('.hsec') })()")
+        check(f'{W}px: frozen block holds course line, scorecard strip, hole, par, Score and the optional-details toggle (not the sections)', inside)
         pg.evaluate("window.scrollTo(0, 2000)"); pg.wait_for_timeout(150)
         t, b = fr()
         check(f'{W}px: after scrolling down, everything above Score is still on screen at the top', t == 0 and b > 100 and pg.locator('.freeze .holehead h2').is_visible(), (t, b))
-        sc = pg.evaluate("document.querySelector('button[data-a=step]').getBoundingClientRect().bottom")
-        check(f'{W}px: Score itself scrolls away under it', sc < b, (sc, b))
+        vis = pg.evaluate("['button[data-a=par][data-v=\"5\"]', 'button[data-a=step][data-v=\"1\"]', 'button[data-a=optmode]'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest(s) !== null })")
+        check(f'{W}px: after scrolling, Par, Score and Show all/Collapse all are on screen and tappable', all(vis), vis)
+        check(f'{W}px: frozen block takes at most 40% of the screen', b <= 0.4 * H, (b, H))
         # Save with a gap: the jump lands the field below the frozen header, not hidden under it
         pg.evaluate("window.scrollTo(0, document.body.scrollHeight)"); pg.click('button[data-a=save]'); pg.wait_for_timeout(800)
         top = pg.evaluate("document.getElementById('need-arg').getBoundingClientRect().top"); _, b = fr()

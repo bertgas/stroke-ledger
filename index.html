@@ -64,7 +64,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 .holehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .freeze{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 2px;border-bottom:1px solid var(--line);box-shadow:0 6px 8px -8px rgba(0,0,0,.35);margin-bottom:6px}
-.freeze .holehead{margin-bottom:6px}
+.freeze .holehead{margin-bottom:4px}
+.freeze .field{display:flex;align-items:center;gap:10px;padding:4px 0}
+.freeze .field>label{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:0;min-width:58px}
+.freeze .stepper{flex:1}.freeze .stepper button{min-height:44px;width:58px;font-size:24px}.freeze .stepper .big{font-size:38px}
+.freeze .optbar{margin:4px 0 6px;padding:4px 6px 4px 10px}.freeze .optbar .tog{min-height:36px}
 main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px)}
 .hsec{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:10px;margin:10px 0;background:var(--surface);overflow:hidden}
 .sech{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:0;background:none;text-align:left}
@@ -578,7 +582,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-07.3';
+const BUILD='2026-12-07.4';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1603,13 +1607,13 @@ function viewPlay(){
   const yd=r.yds&&r.yds[r.cur],si=r.si&&r.si[r.cur];
   // Landing on a hole (a different hole, or this one again after leaving the screen) starts every section collapsed.
   {const hk=r.id+':'+r.cur;if(state.secHole!==hk){state.secHole=hk;state.secOpen=null}}
-  // Everything above Score (round line, scorecard strip, hole and par) stays pinned while the hole scrolls, like frozen rows.
+  // Round line, scorecard strip, hole and par, Score and the optional-details toggle stay pinned while the hole scrolls, like frozen rows.
   let s=`<div class="freeze"><div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">${r.date} · ${doneCount(r)}/${r.nHoles} saved${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button></div></div>`;
   s+=strip(r);
-  s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div></div>`;
+  s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
   s+=`<div class="field"><label>Score <em class="res">${resName(rel,h.score)}</em></label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big">${h.score}</div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div>`;
   {const hid=OPTG.filter(([g])=>!optOn(g)),open=!hid.length;
-   s+=`<div class="optbar"><div>Optional details<span>${open?'all shown':hid.length===OPTG.length?'all collapsed':'collapsed: '+hid.map(x=>x[1]).join(' · ')}</span></div><button class="tog" data-a="optmode" data-v="${open?'none':'all'}" aria-pressed="${open}">${open?'Collapse all':'Show all'}</button></div>`}
+   s+=`<div class="optbar"><div>Optional details<span>${open?'all shown':hid.length===OPTG.length?'all collapsed':'collapsed: '+hid.map(x=>x[1]).join(' · ')}</span></div><button class="tog" data-a="optmode" data-v="${open?'none':'all'}" aria-pressed="${open}">${open?'Collapse all':'Show all'}</button></div></div>`} // closes .freeze
   let D='',A='',G='',P='';if(h.par>=4)D+=`${optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div>`:''}<div class="field"><label id="need-fw">Fairway${h.par===4?' <em>Green = drove it on</em>':''}</label>${seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw')}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}</div>${h.fw==='G'?'':`<div class="field"><label>Yards left after tee shot <em>optional${h.par===4?' · sets approach':''}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:'<div class="flag">Calculated drive needs hole yardages from a scorecard; use the slider below instead.</div>'):''}</div>`}${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
   if(h.par===5&&h.fw!=='G')A+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
   if(h.par===4&&h.fw&&h.fw!=='G')A+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for 2nd':'2nd shot · change if you punched out or re-teed'}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
