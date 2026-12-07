@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     check('No logged intent yet: Straight shown (not stored), grid offers Curved left / As intended / Curved right (as intended in the middle)',
           pg.locator('button[data-a=shp][data-v="T:i:st"].on').count() == 1 and H().get('iT') is None and grid('T')[:3] == ['T:L:CL', 'T:L:Y', 'T:L:CR'])
     check('Labels: Intended Shot Shape, Start Line (vs. Intended), Shot Shape (vs. Intended)',
-          all(x in pg.inner_text('main') for x in ['Intended Shot Shape', 'Start Line (vs. Intended)', 'Shot Shape (vs. Intended)']))
+          all(x in ' '.join(pg.inner_text('main').split()) for x in ['Intended Shot Shape', 'Start Line (vs. Intended)', 'Shot Shape (vs. Intended)']))
     pg.click('button[data-a=shp][data-v="T:i:dr"]')
     check('Draw intended: grid columns are As intended / Over / Under / Double cross',
           grid('T')[:4] == ['T:L:Y', 'T:L:O', 'T:L:U', 'T:L:X'] and T("[...document.querySelectorAll('.shg')][0].innerText").count('Double cross') == 1)
