@@ -60,6 +60,19 @@ with sync_playwright() as pw:
             cols = pg.evaluate("[...document.querySelector('.shg').querySelectorAll('.shh')].map(e => e.textContent).filter(Boolean)")
             check('Straight intended: Curved left · As intended · Curved right', cols == ['Curved left', 'As intended', 'Curved right'], cols)
             pg.evaluate("window.scrollTo(0, 900)"); pg.wait_for_timeout(100); pg.screenshot(path='/tmp/freeze390.png')
+            # Score name above the number, scorecard mark around it (par 4)
+            pg.evaluate(START); marks = {}
+            for sc in [1, 2, 3, 4, 5, 6, 8]:
+                pg.evaluate(f"() => {{ const T = window.__SL_TEST; T.state.rounds[0].holes[0].score = {sc}; T.render() }}")
+                marks[sc] = pg.evaluate("[document.querySelector('.freeze .big .num').className.split(' ')[1], document.querySelector('.freeze .big .rn').textContent]")
+            check('Score marks: ace/eagle double circle, birdie circle, par plain, bogey square, double+ double square',
+                  [m[0] for m in marks.values()] == ['s-cc', 's-cc', 's-c', 's-p', 's-q', 's-qq', 's-qq'], marks)
+            check('Score name sits above the number', [m[1] for m in marks.values()] == ['Ace', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double', 'Triple or worse'] and
+                  pg.evaluate("document.querySelector('.freeze .big .rn').getBoundingClientRect().bottom <= document.querySelector('.freeze .big .num').getBoundingClientRect().top"), marks)
+            # Shape grid axes
+            pg.evaluate(START); pg.click('button[data-a=optmode]'); pg.click('.hsec[data-sec=drv] .sech')
+            ax = pg.evaluate("(() => { const x = document.querySelector('.shx .shxt').getBoundingClientRect(), y = document.querySelector('.shx .shyt span').getBoundingClientRect(), g = document.querySelector('.shx .shg').getBoundingClientRect(), b = document.querySelector('.shx .shg button').getBoundingClientRect(); return [x.bottom <= g.top + 1, y.right <= g.left, y.top >= b.top - 2 && y.bottom <= g.bottom + 2, getComputedStyle(document.querySelector('.shx .shyt span')).writingMode, document.querySelector('.shx .shxt').textContent] })()")
+            check('Shape grid: Shot Shape title above the columns, Start Line title sideways beside the rows', ax[:3] == [True, True, True] and ax[3] == 'vertical-rl' and ax[4] == 'Shot Shape (vs. Intended)', ax)
             # Four sections, all collapsed whenever a hole opens
             pg.evaluate(START)
             secs = lambda: pg.evaluate("[...document.querySelectorAll('.hsec')].map(e => e.dataset.sec + (e.classList.contains('shut') ? '-' : '+'))")

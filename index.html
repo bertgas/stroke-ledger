@@ -63,11 +63,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .cell.dbl .sv{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--red)}
 
 .holehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.freeze{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 2px;border-bottom:1px solid var(--line);box-shadow:0 6px 8px -8px rgba(0,0,0,.35);margin-bottom:6px}
+.freeze{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 0;border-bottom:1px solid var(--line);box-shadow:0 6px 8px -8px rgba(0,0,0,.35);margin-bottom:6px}
 .freeze .holehead{margin-bottom:4px}
 .freeze .field{display:flex;align-items:center;gap:10px;padding:4px 0}
 .freeze .field>label{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:0;min-width:58px}
-.freeze .stepper{flex:1}.freeze .stepper button{min-height:44px;width:58px;font-size:24px}.freeze .stepper .big{font-size:38px}
+.freeze .stepper{flex:1}.freeze .stepper button{min-height:44px;width:58px;font-size:24px}.freeze .stepper .big{font-size:28px;gap:1px}.freeze .big .num{margin:2px}
 .freeze .optbar{margin:4px 0 6px;padding:4px 6px 4px 10px}.freeze .optbar .tog{min-height:36px}
 main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px)}
 .hsec{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:10px;margin:10px 0;background:var(--surface);overflow:hidden}
@@ -90,7 +90,13 @@ main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px)}
 .seg button.on{background:var(--green);border-color:var(--green);color:var(--seg-ink)}
 .stepper{display:flex;align-items:center;gap:8px}
 .stepper button{width:72px;min-height:60px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font-size:30px;line-height:1}
-.stepper .big{flex:1;text-align:center;font:700 56px/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
+.stepper .big{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font:700 56px/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
+.big .rn{font:700 13px/1.1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
+.big .rn.s-cc,.big .rn.s-c{color:var(--green)}.big .rn.s-qq,.big .rn.s-q{color:var(--amber)}
+.big .num{display:inline-flex;align-items:center;justify-content:center;min-width:1.3em;height:1.3em;padding:0 .1em;box-sizing:border-box;border:2.5px solid transparent;margin:4px}
+.big .num.s-c,.big .num.s-cc{border-color:currentColor;border-radius:50%}
+.big .num.s-q,.big .num.s-qq{border-color:currentColor;border-radius:3px}
+.big .num.s-cc,.big .num.s-qq{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px currentColor}
 .cta{width:100%;min-height:56px;margin-top:10px;border:0;border-radius:14px;background:var(--green);color:var(--seg-ink);font-weight:600;font-size:17px}
 .cta:disabled{opacity:.4;cursor:not-allowed}
 .hint{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
@@ -213,7 +219,11 @@ tr.grp2 td{border-top:1px solid var(--line)}
 .optbar span{display:block;font-size:12px;font-weight:400;color:var(--muted)}.optbar .tog{min-height:40px;white-space:nowrap;flex:0 0 auto}
 .optg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.optg .tog{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:48px;padding:6px 10px}
 .optg .tog span{font-size:11.5px;font-weight:400;opacity:.85}.optg .tog.on{background:var(--green-soft);border-color:var(--green);color:var(--ink)}
-.shcap{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px}
+.shx{display:grid;grid-template-columns:32px 1fr;grid-template-rows:auto 1fr;column-gap:4px;margin-top:8px}
+.shx .shxt{grid-column:2;margin-left:68px;padding-bottom:3px;border-bottom:2px solid var(--green);text-align:center;font-size:12.5px;font-weight:700;color:var(--ink)}
+.shx .shyt{grid-column:1;grid-row:2;display:flex;align-items:center;justify-content:center;border-right:2px solid var(--green);margin:22px 0 2px}
+.shx .shyt span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;line-height:1.15;font-weight:700;color:var(--ink);text-align:center;max-height:100%}
+.shx .shg{grid-column:2;grid-row:2;margin-top:0}
 .shg{display:grid;gap:4px;margin:4px 0 2px;align-items:stretch}.shg .shh{font-size:11px;color:var(--muted);text-align:center;align-self:end;line-height:1.15}
 .shg .shr{font-size:12.5px;color:var(--muted);display:flex;align-items:center}
 .shg button{min-height:40px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);color:#fff;font-weight:700;font-size:16px}
@@ -582,7 +592,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-07.4';
+const BUILD='2026-12-07.6';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -636,7 +646,7 @@ function shapeUI(h,u){
   let g=`<div class="shg" style="grid-template-columns:64px repeat(${op.length},1fr)"><div class="shh"></div>${op.map(([,t])=>`<div class="shh">${t}</div>`).join('')}`;
   SHL.forEach(([lk,lt])=>{g+=`<div class="shr">${lt}</div>`+op.map(([ok,ot])=>`<button class="${l===lk&&o===ok?'on':''}" data-a="shg" data-v="${u}:${lk}:${ok}" aria-label="Started ${lt.toLowerCase()}, ${ot.toLowerCase()}" aria-pressed="${l===lk&&o===ok}">${l===lk&&o===ok?'✓':''}</button>`).join('')});
   return `<div class="pdl"><b>Intended Shot Shape</b> · ${h['i'+u]?'optional':'your last one · tap to change'}</div>${seg(SHI.map(([k,t])=>[u+':i:'+k,t]),u+':i:'+it,'shp','tight')}`+
-    `<div class="pdl shcap"><span><b>Start Line (vs. Intended)</b> ↓</span><span><b>Shot Shape (vs. Intended)</b> →</span></div>${g}</div>`;
+    `<div class="shx"><div class="shxt">Shot Shape (vs. Intended)</div><div class="shyt"><span>Start Line<br>(vs. Intended)</span></div>${g}</div></div>`;
 }
 /* ---------- Dispersion vs the aim point (optional) ----------
    Tee shot (u='T') and approach (u='A'): where the ball finished relative to the spot you aimed at, in yards.
@@ -1030,6 +1040,8 @@ function roundAdj(r,B){
   const heq=4*B.s3+10*B.s4+4*B.s5-72,slope=r.slope||113;
   return ((r.rating-72)+heq*(slope/113-1))/18;
 }
+// Scorecard marks: eagle or better (and an ace) double circle, birdie circle, par plain, bogey square, double bogey or worse double square.
+const scSym=(rel,score)=>score===1||rel<=-2?'s-cc':rel===-1?'s-c':rel===0?'s-p':rel===1?'s-q':'s-qq';
 function resName(rel,score){if(score===1)return'Ace';return rel<=-3?'Albatross':rel===-2?'Eagle':rel===-1?'Birdie':rel===0?'Par':rel===1?'Bogey':rel===2?'Double':'Triple or worse'}
 const relStr=v=>v===0?'E':(v>0?'+':'−')+Math.abs(v);
 const parTotal=c=>c.pars.reduce((a,b)=>a+b,0);
@@ -1611,7 +1623,7 @@ function viewPlay(){
   let s=`<div class="freeze"><div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">${r.date} · ${doneCount(r)}/${r.nHoles} saved${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button></div></div>`;
   s+=strip(r);
   s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
-  s+=`<div class="field"><label>Score <em class="res">${resName(rel,h.score)}</em></label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big">${h.score}</div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div>`;
+  s+=`<div class="field"><label>Score</label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big"><div class="rn ${scSym(rel,h.score)}">${resName(rel,h.score)}</div><span class="num ${scSym(rel,h.score)}" aria-label="${h.score}, ${resName(rel,h.score)}">${h.score}</span></div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div>`;
   {const hid=OPTG.filter(([g])=>!optOn(g)),open=!hid.length;
    s+=`<div class="optbar"><div>Optional details<span>${open?'all shown':hid.length===OPTG.length?'all collapsed':'collapsed: '+hid.map(x=>x[1]).join(' · ')}</span></div><button class="tog" data-a="optmode" data-v="${open?'none':'all'}" aria-pressed="${open}">${open?'Collapse all':'Show all'}</button></div></div>`} // closes .freeze
   let D='',A='',G='',P='';if(h.par>=4)D+=`${optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div>`:''}<div class="field"><label id="need-fw">Fairway${h.par===4?' <em>Green = drove it on</em>':''}</label>${seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw')}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}</div>${h.fw==='G'?'':`<div class="field"><label>Yards left after tee shot <em>optional${h.par===4?' · sets approach':''}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:'<div class="flag">Calculated drive needs hole yardages from a scorecard; use the slider below instead.</div>'):''}</div>`}${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
@@ -2730,7 +2742,7 @@ function act(a,v){
       state.dash=a==='dclear'?[]:L;break}
     case 'ac':if(h)h.ac=h.ac===v?null:v;break;
     case 'ss':if(h)h.ss=h.ss===+v?null:+v;break;
-    case 'reloadapp':location.reload();return;
+    case 'reloadapp':{const go=()=>location.reload();Promise.all(['./','./index.html'].map(u=>fetch(u,{cache:'reload'}).then(r=>r.ok&&caches.open('stroke-ledger-v22').then(c=>c.put(u,r))).catch(()=>{}))).then(go,go);setTimeout(go,4000);return}
     case 'optmode':state.optMode=v==='all'||v==='none'?v:null;break;
     case 'opthide':{capSetup();state.optMode=null;const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
       if(v==='*all'){L.clear();OPTOFF.forEach(g=>L.add('+'+g))}else if(v==='*min'){OPTG.forEach(([g])=>{if(OPTOFF.has(g))L.delete('+'+g);else L.add(g)})}
