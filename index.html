@@ -369,7 +369,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .ghost{border-radius:999px;padding:7px 14px;font-weight:500}
 .acts button{border-radius:999px;background:transparent;padding:0 13px}
-.acts .savetop{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding:0 16px}
+.acts .savetop{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding:0 16px;white-space:nowrap}
 .cta{background:var(--ink);color:var(--bg);border-radius:999px;font-weight:600;letter-spacing:-.01em}
 #upd button{background:var(--bg);color:var(--ink);border-radius:999px}
 .tog{background:transparent;font-family:"Geist",system-ui,sans-serif;border-radius:999px}
@@ -437,6 +437,10 @@ nav button.on{color:var(--ink);border-top-color:var(--ink);font-weight:600}
   nav button:hover:not(.on){color:var(--ink)}
   .ahead .chip{min-height:30px}
 }
+/* Hole entry: each section header pins just under the top bar while you scroll through that section, so it can be collapsed from anywhere. */
+main[data-view=play] .hsec{overflow:visible}
+main[data-view=play] .sech{position:sticky;top:calc(var(--freezeH,0px) - 8px);z-index:4;background:var(--surface);border-radius:14px 14px 0 0}
+main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
 </style>
 </head>
 <body>
@@ -2091,8 +2095,11 @@ function workTop(c,S){const used=new Set(),T=[];
   for(const x of cand){if(T.length>=5)break;const ov=x.ids.filter(i=>used.has(i)).length;if(x.ids.length&&ov>x.ids.length/2)continue;T.push(x);x.ids.forEach(i=>used.add(i))}
   return T;
 }
+// Work on stops at situation level (distance, lie, hole length / par / tee result, short-sided). Equipment and technique splits
+// (clubs, drive distance, strike, mishit, shape, dispersion, putt miss reason) stay in Breakdown and Explorer.
+const WORK_DIMS={ott:['d','l','p'],app:['d','l','p'],arg:['d','l','ss'],putt:['d']};
 function workPanel(c,tier){
-  const S=workSlices(c),T=workTop(c,S);
+  const S=workSlices(c).filter(x=>WORK_DIMS[x.cat].includes(x.f)),T=workTop(c,S);
   let s=`<h3>Work on: where the strokes are vs ${TL[tier]}</h3>`;
   if(!T.length)s+='<div class="note">No area loses more than 0.05 strokes per 18 after allowing for sample size.</div>';
   else{const tot=T.slice(0,3).reduce((a,x)=>a-x.adj,0);
@@ -2105,7 +2112,7 @@ function workPanel(c,tier){
   Object.keys(WD).sort((a,b)=>catV[a]-catV[b]).forEach(cat=>{const[k,n]=cov(cat),rows=S.filter(x=>x.cat===cat),op=(state.woOpen||{})[cat];
     s+=`<details class="panel" data-wo="${cat}" style="padding:8px 10px;margin-bottom:6px"${op?' open':''}><summary style="display:flex;justify-content:space-between"><b>${WC[cat]}</b><span class="${cls(catV[cat])}"><b>${sg(catV[cat],1)}</b> /18 <span class="cn">${k}/${n} shots</span></span></summary>`;
     if(!rows.length)s+=`<div class="sub">No shots with strokes gained yet: needs ${QMISS[cat]}.</div>`;
-    WD[cat].forEach(([f,dim])=>{const R=rows.filter(x=>x.f===f);if(!R.length)return;const w=R.slice().sort((a,b)=>a.adj-b.adj)[0];
+    WD[cat].filter(([f])=>WORK_DIMS[cat].includes(f)).forEach(([f,dim])=>{const R=rows.filter(x=>x.f===f);if(!R.length)return;const w=R.slice().sort((a,b)=>a.adj-b.adj)[0];
       s+=`<table class="dense" style="width:100%;margin-top:6px;table-layout:fixed"><colgroup><col style="width:46%"><col><col><col></colgroup><thead><tr><th>${dim}</th><th>n</th><th>/shot</th><th>/18</th></tr></thead><tbody>`+R.map(x=>`<tr class="${x.n<5?'dim':''}"><td>${x===w&&x.adj<-0.05?'<b>'+x.label.split(' · ')[1]+'</b>':x.label.split(' · ')[1]}</td><td>${x.n}</td><td class="${cls(x.per,0.02)}">${sg(x.per,2)}</td><td class="${cls(x.p18)}">${sg(x.p18,1)}</td></tr>`).join('')+'</tbody></table>'});
     s+='</details>'});
   return s+`<details class="how"><summary>How this works</summary><div class="sub">Ranking: strokes lost per 18, shrunk toward the benchmark by ${WK} average shots so small samples rank lower (this app's own method). Rows under 5 shots are dimmed. Each category total here is the sum of its shot-level rows, so it can differ from the component chart above, which also counts holes that can't be split shot by shot (and treats par 5 approaches at hole level). Tap <b>Track</b> to follow a line in Practice tracking.</div></details>`;
@@ -2865,7 +2872,10 @@ function act(a,v){
     case 'opthide':{capSetup();const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
       if(v==='*all'){L.clear();OPTOFF.forEach(g=>L.add('+'+g))}else if(v==='*min'){OPTG.forEach(([g])=>{if(OPTOFF.has(g))L.delete('+'+g);else L.add(g)})}
       else{const k=OPTOFF.has(v)?'+'+v:v;if(L.has(k))L.delete(k);else L.add(k)}state.entryHide=[...L];break}
-    case 'sec':if(r){const S=new Set(secList(r));S.has(v)?S.delete(v):S.add(v);state.secOpen={key:r.id+':'+r.cur,list:[...S]}}break;
+    case 'sec':if(r){const S=new Set(secList(r)),closing=S.has(v);closing?S.delete(v):S.add(v);state.secOpen={key:r.id+':'+r.cur,list:[...S]};
+      // Collapsing from a pinned header deep in the section: after the redraw, park that section just under the top bar so it doesn't vanish off-screen.
+      const el0=document.querySelector(`.hsec[data-sec="${v}"]`),pin=parseFloat(getComputedStyle(document.getElementById('app')).getPropertyValue('--freezeH'))||0,stuck=closing&&el0&&el0.getBoundingClientRect().top<pin-8;
+      save();render();if(stuck){const el=document.querySelector(`.hsec[data-sec="${v}"]`);if(el)window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-pin+4)}return}break;
     case 'save':if(r){const h0=r.holes[r.cur],miss=saveMissing(h0);if(miss.length){const k={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'}[miss[0][0]];if(k)state.secOpen={key:r.id+':'+r.cur,list:[...new Set(secList(r).concat(k))]};setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
     case 'jump':if(r)r.cur=+v;break;
     case 'finish':if(r)finish(r);break;

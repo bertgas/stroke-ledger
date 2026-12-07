@@ -35,7 +35,8 @@ with sync_playwright() as pw:
     check('Double-crosses cost more per shot than executed drives', dd['Driving · Double-cross'] < dd['Driving · Executed'], top)
     pg.click('details[data-wo=ott] summary')
     body = pg.inner_text('body')
-    check('Every slice shows the new dimension tables', 'Shot shape' in body and 'Left / right of aim' in body and 'Double-cross' in body)
+    wo = pg.inner_text('details[data-wo=ott]')
+    check('Work on stops at situation level: no shape, dispersion, strike or club tables', not any(x in wo for x in ['Shot shape', 'Left / right of aim', 'Double-cross', 'Strike', 'Tee club', 'Drive distance']) and all(x in wo for x in ['Hole length', 'Tee result', 'Par']), wo[:300])
     # Practice tracking on a multi-key slice
     v = T("() => { const T = window.__SL_TEST; const c = T.calc(T.state.rounds, 'tour'); return T.fm(c, 'w:ott:sx:X') }")
     check('Practice tracking reads the double-cross slice', v and v['n'] == 15, v)
