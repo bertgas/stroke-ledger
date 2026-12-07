@@ -598,7 +598,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-07.10';
+const BUILD='2026-12-07.11';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1628,12 +1628,16 @@ function warnings(h){
 function pinLayout(){
   const app=document.getElementById('app'),f=document.querySelector('.freeze'),b=document.querySelector('.scorebar'),nv=document.querySelector('nav'),nr=nv&&nv.getBoundingClientRect();
   if(!app)return;app.style.setProperty('--freezeH',f?(f.offsetHeight+8)+'px':'0px');
-  const nh=nr&&nr.width>nr.height?Math.max(0,Math.round(window.innerHeight-nr.top)):0;app.style.setProperty('--navH',nh+'px');
+  // The tab bar's own height (incl. the home-indicator inset), not window height minus its top: with the iPhone keyboard open the
+  // window height shrinks, and a render then (e.g. after typing the hole length) used to park the Score bar mid-screen.
+  const nh=nv&&nr.width>nr.height?nv.offsetHeight:0;app.style.setProperty('--navH',nh+'px');
   if(b){const m=b.closest('main')||app,mr=m.getBoundingClientRect(),cs=getComputedStyle(m);
     b.style.left=mr.left+'px';b.style.right='auto';b.style.width=mr.width+'px';b.style.paddingLeft=cs.paddingLeft;b.style.paddingRight=cs.paddingRight;
     app.style.setProperty('--scoreH',(b.offsetHeight+nh+12)+'px')}
 }
 window.addEventListener('resize',()=>requestAnimationFrame(pinLayout));
+if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>requestAnimationFrame(pinLayout));
+document.addEventListener('focusout',()=>setTimeout(()=>requestAnimationFrame(pinLayout),350));
 function viewPlay(){
   const r=activeRound();if(!r)return viewSetup();
   const h=r.holes[r.cur];if(!h.done){if(h.ga){h.gir=null;h.ga=0}autoGc(h);if(!optHidden('clubs')&&h.par>=4&&(!h.tc||(!h.tcT&&!teeClubs().includes(h.tc))))h.tc=lastClub(r)}const rel=h.score-h.par,ok=h.gir&&(h.par===3||h.fw),need=argNeeds(h),okArg=!need.length||h.argSkip;
@@ -1650,7 +1654,7 @@ function viewPlay(){
   // hole length: no scorecard yardage, par 5 (splits driving from approach) or par 4 driven green. Yards left: par 5, or par 4
   // when the approach was not the 2nd shot (punch-out, re-tee). Elsewhere both only add exact yardage and drive distance.
   const cardY=!!yd&&!(r.ydsMan&&r.ydsMan[r.cur]),dlNeed=h.par===5||(h.par===4&&apShot(h)>2),hlNeed=!cardY&&(h.par===5||(h.par===4&&h.fw==='G'));
-  const amb=' style="color:var(--amber)"',HL=h.par>=4&&!cardY&&(hlNeed||optOn('drive'))?`<div class="field"><label id="need-hl">Hole length <em${hlNeed&&!yd?amb:''}>yds from your tee · ${hlNeed?(h.par===5?'needed to split driving from approach':'needed for driving strokes gained'):'optional · with yards left gives drive distance'}</em></label><input type="number" inputmode="numeric" data-hl="1" value="${yd||''}" placeholder="from the tee sign or GPS"></div>`:'';
+  const amb=' style="color:var(--amber)"',HL=h.par>=4&&!cardY&&(hlNeed||optOn('drive'))?`<div class="field"><label id="need-hl">Hole length <em${hlNeed&&!yd?amb:''}>yds from your tee · ${hlNeed?(h.par===5?'needed to split driving from approach':'needed for driving strokes gained'):'optional · with yards left gives drive distance'}</em></label><input type="number" inputmode="numeric" data-hl="1" value="${yd||''}" placeholder="from the tee sign or GPS">${yd&&yd<(h.par===5?350:h.par===4?200:0)?`<div class="flag">${yd} yds is short for a par ${h.par}: check the number.</div>`:''}</div>`:'';
   const DL=h.par>=4&&h.fw!=='G'&&(dlNeed||optOn('drive'))?`<div class="field"><label>Yards left after tee shot <em${dlNeed&&h.dl==null?amb:''}>${dlNeed?(h.par===5?'needed for driving strokes gained':'needed: approach was not your 2nd shot'):'optional · sets approach distance'+(yd?' and drive distance':'')}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:yd?'':`<div class="flag">Drive distance needs the hole length${HL?' above':' (Show all)'}.</div>`):''}</div>`:'';
   let D='',A='',G='',P='';if(h.par>=4)D+=`${HL}${optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div>`:''}<div class="field"><label id="need-fw">Fairway${h.par===4?' <em>Green = drove it on</em>':''}</label>${seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw')}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}</div>${DL}${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
   if(h.par===5&&h.fw!=='G')A+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
