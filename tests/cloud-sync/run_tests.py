@@ -49,7 +49,7 @@ with sync_playwright() as pw:
 
     # 1. No config: app behaves as before, no account panel, no errors.
     ctx = br.new_context(); pg = ctx.new_page(); errs = page_errors(pg)
-    pg.add_init_script('window.__SL_TEST=true')
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true')
     pg.goto(URL['plain']); pg.evaluate(SEED); pg.reload(); hist(pg)
     body = pg.inner_text('body')
     check('plain: loads without JS errors', not errs, '; '.join(errs))
@@ -80,7 +80,7 @@ with sync_playwright() as pw:
 
     # 3. Full sync flow against the in-memory mock.
     ctx = br.new_context(); pg = ctx.new_page(); errs = page_errors(pg)
-    pg.add_init_script('window.__SL_TEST=true')
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true')
     pg.goto(URL['mock']); pg.evaluate(SEED); pg.reload(); hist(pg)
     wait_text(pg, 'Create account')
     check('mock: signed-out panel offers upload of existing rounds', 'uploaded the first time you sign in' in pg.inner_text('body'))
@@ -132,7 +132,7 @@ with sync_playwright() as pw:
     # Second device (fresh browser storage, same "server"): sign in pulls everything down.
     server = pg.evaluate("[localStorage.getItem('__mockStore'), localStorage.getItem('__mockUsers')]")
     ctx2 = br.new_context(); p2 = ctx2.new_page(); errs2 = page_errors(p2)
-    p2.add_init_script('window.__SL_TEST=true'); p2.add_init_script(f"if(!localStorage.getItem('__mockStore')){{localStorage.setItem('__mockStore', {json.dumps(server[0])});localStorage.setItem('__mockUsers', {json.dumps(server[1])});}}")
+    p2.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); p2.add_init_script(f"if(!localStorage.getItem('__mockStore')){{localStorage.setItem('__mockStore', {json.dumps(server[0])});localStorage.setItem('__mockUsers', {json.dumps(server[1])});}}")
     p2.goto(URL['mock']); hist(p2); wait_text(p2, 'Create account')
     p2.fill('#a-email', 'brett@example.com'); p2.fill('#a-pass', 'wrongpass'); p2.click('button[data-v=signin]')
     wait_text(p2, 'Email or password is wrong'); check('mock: wrong password message', True)

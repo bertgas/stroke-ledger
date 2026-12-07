@@ -16,7 +16,7 @@ DEF = ['D', '3W', '5W', 'HY', '4i', '5i', '6i', '7i', '8i', '9i', 'PW', 'GW', 'S
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844})
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true')
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true')
     pg.goto('http://127.0.0.1:8715/')
     def boot(saved):
         pg.evaluate('localStorage.clear()')

@@ -7,6 +7,11 @@ REPO = pathlib.Path(sys.argv[1]).resolve()
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8733', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 results = []
+OPEN_ALL = "() => document.querySelectorAll('.hsec.shut .sech').forEach(b => b.click())"
+def open_all(pg):
+    for _ in range(4):
+        if pg.locator('.hsec.shut .sech').count() == 0: break
+        pg.locator('.hsec.shut .sech').first.click()
 def check(name, ok, detail=''):
     results.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if not ok else ''))
 START = """() => { const T = window.__SL_TEST, s = T.state;
@@ -17,7 +22,7 @@ with sync_playwright() as pw:
     for W, H in [(390, 844), (1440, 900)]:
         pg = br.new_page(viewport={'width': W, 'height': H}); pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8733/'); pg.evaluate('localStorage.clear()'); pg.reload()
-        pg.evaluate(START); pg.click('button[data-a=optmode]')  # show everything so the hole is long
+        pg.evaluate(START); pg.click('button[data-a=optmode]'); open_all(pg)  # show everything so the hole is long
         pg.click('button[data-a=fw][data-v=H]'); pg.click('button[data-a=gir][data-v=L]')
         fr = lambda: pg.evaluate("(() => { const r = document.querySelector('.freeze').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)] })()")
         inside = pg.evaluate("(() => { const f = document.querySelector('.freeze'); return ['.course', '.strip', '.holehead h2', 'button[data-a=par]'].every(s => f.querySelector(s)) && !f.querySelector('button[data-a=step]') })()")
@@ -35,7 +40,7 @@ with sync_playwright() as pw:
             # Show all / Collapse all
             pg.evaluate(START)
             check('Default New round choice: bar offers Show all (Shot shape, Dispersion collapsed)', pg.inner_text('button[data-a=optmode]') == 'Show all' and 'Shot shape' in pg.inner_text('.optbar'))
-            pg.click('button[data-a=optmode]')
+            pg.click('button[data-a=optmode]'); open_all(pg)
             check('Show all: every optional group on the hole, button becomes Collapse all',
                   pg.locator('button[data-a=shg]').count() > 0 and pg.locator('button[data-a=dsd], input[data-dsp]').count() > 0 and pg.inner_text('button[data-a=optmode]') == 'Collapse all' and 'all shown' in pg.inner_text('.optbar'))
             pg.click('button[data-a=optmode]')
@@ -48,34 +53,33 @@ with sync_playwright() as pw:
             pg.click('button[data-a=opthide][data-v=clubs]')
             check('Changing the New round choice goes back to following it', pg.evaluate("window.__SL_TEST.state.optMode") is None)
             # On target, straight grid order
-            pg.evaluate(START); pg.click('button[data-a=optmode]')
+            pg.evaluate(START); pg.click('button[data-a=optmode]'); open_all(pg)
             txt = pg.inner_text('main')
             check('Dispersion says "On target" (not "On aim")', 'On target' in txt and 'On aim' not in txt)
             cols = pg.evaluate("[...document.querySelector('.shg').querySelectorAll('.shh')].map(e => e.textContent).filter(Boolean)")
             check('Straight intended: Curved left · As intended · Curved right', cols == ['Curved left', 'As intended', 'Curved right'], cols)
             pg.evaluate("window.scrollTo(0, 900)"); pg.wait_for_timeout(100); pg.screenshot(path='/tmp/freeze390.png')
-            # Four sections
+            # Four sections, all collapsed whenever a hole opens
             pg.evaluate(START)
             secs = lambda: pg.evaluate("[...document.querySelectorAll('.hsec')].map(e => e.dataset.sec + (e.classList.contains('shut') ? '-' : '+'))")
-            check('Par 4: four sections in order Driving, Approach, Around the green, Putting', secs() == ['drv+', 'app+', 'atg+', 'put+'], secs())
+            check('Par 4: lands with Driving, Approach, Around the green, Putting all collapsed', secs() == ['drv-', 'app-', 'atg-', 'put-'], secs())
+            check('Collapsed headers say what Save needs', 'needs fairway' in pg.inner_text('.hsec[data-sec=drv] .sech') and 'needs approach result' in pg.inner_text('.hsec[data-sec=app] .sech'))
+            open_all(pg)
             check('Fairway sits in Driving, approach result in Approach, putts in Putting',
                   pg.locator('.hsec[data-sec=drv] button[data-a=fw]').count() == 3 + 1 and pg.locator('.hsec[data-sec=app] button[data-a=gir]').count() == 9 and pg.locator('.hsec[data-sec=put] button[data-a=putts]').count() > 0)
             pg.evaluate("() => { const T = window.__SL_TEST; T.state.rounds[0].holes[0].par = 3; T.render() }")
-            check('Par 3: no Driving section', secs() == ['app+', 'atg+', 'put+'], secs())
+            check('Par 3: no Driving section', [x[:3] for x in secs()] == ['app', 'atg', 'put'], secs())
             pg.evaluate("() => { const T = window.__SL_TEST; T.state.rounds[0].holes[0].par = 4; T.render() }")
-            pg.click('button[data-a=fw][data-v=L]')
-            pg.click('.hsec[data-sec=drv] .sech'); pg.click('.hsec[data-sec=atg] .sech')
-            check('Tap headers: Driving and Around the green collapse, the rest stay open', secs() == ['drv-', 'app+', 'atg-', 'put+'], secs())
-            check('Collapsed Driving header shows the answer', 'Missed left' in pg.inner_text('.hsec[data-sec=drv] .sech') and pg.locator('.hsec[data-sec=drv] button[data-a=fw]').count() == 0)
-            pg.evaluate("() => { const T = window.__SL_TEST; T.state.rounds[0].cur = 1; T.render() }")
-            check('Collapse choice carries to the next hole', secs() == ['drv-', 'app+', 'atg-', 'put+'], secs())
-            pg.click('.hsec[data-sec=app] .sech'); pg.click('.hsec[data-sec=put] .sech')
-            check('Every section can be collapsed', secs() == ['drv-', 'app-', 'atg-', 'put-'], secs())
-            check('Collapsed section that Save needs says so in amber', 'needs fairway' in pg.inner_text('.hsec[data-sec=drv] .sech') and pg.locator('.hsec[data-sec=drv] .nd').count() == 1)
+            pg.click('button[data-a=fw][data-v=L]'); pg.click('.hsec[data-sec=drv] .sech')
+            check('Tap a header: Driving collapses, shows the answer', secs()[0] == 'drv-' and 'Missed left' in pg.inner_text('.hsec[data-sec=drv] .sech'))
+            pg.evaluate("() => window.__SL_TEST.act('jump', 1)")
+            check('Next hole lands all collapsed again', secs() == ['drv-', 'app-', 'atg-', 'put-'], secs())
+            pg.evaluate("() => window.__SL_TEST.act('jump', 0)")
+            check('Going back to a hole also lands collapsed', secs() == ['drv-', 'app-', 'atg-', 'put-'], secs())
             pg.click('button[data-a=save]'); pg.wait_for_timeout(500)
-            check('Save with a gap in a collapsed section reopens it and lands on the field', secs()[0] == 'drv+' and pg.evaluate("document.getElementById('need-fw').getBoundingClientRect().top") >= fr()[1] - 2, secs())
+            check('Save with a gap reopens that section and lands on the field below the header', secs()[1] == 'app+' and pg.evaluate("document.getElementById('need-gir').getBoundingClientRect().top") >= fr()[1] - 2, secs())
             pg.reload(); pg.evaluate("() => window.__SL_TEST.act('nav', 'play')")
-            check('Section choices survive reopening the app', secs() == ['drv+', 'app-', 'atg-', 'put-'], secs())
+            check('Reopening the app lands collapsed', secs() == ['drv-', 'app-', 'atg-', 'put-'], secs())
             pg.screenshot(path='/tmp/secs390.png', full_page=True)
         pg.close()
     check('no uncaught errors', not errs, '; '.join(errs))

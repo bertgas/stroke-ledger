@@ -20,7 +20,7 @@ SETUP = """() => { const T = window.__SL_TEST, s = T.state;
   s.activeId = null; s.viewId = 'c'; s.view = 'summary'; s.scope = 'all'; s.tier = 'tour'; s.sub = 'break'; T.render(); }"""
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8731/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8731/'); pg.evaluate('localStorage.clear()'); pg.reload()
     T = lambda js: pg.evaluate(js)
     # ---------- Classification ----------
     r = T("() => { const f = window.__SL_TEST.shRes; return [f('dr','dr'), f('dr','hk'), f('dr','st'), f('dr','fd'), f('dr','sl'), f('fd','hk'), f('st','sl'), f('st','st'), f(null,'dr'), f('dr',null)] }")

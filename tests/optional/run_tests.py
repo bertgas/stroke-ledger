@@ -13,7 +13,7 @@ OPT = {'tee club': 'select[data-sel=tc]', 'approach club': 'select[data-sel=acs]
        'drive distance': 'input[data-hf=dd]', 'short-sided': 'button[data-a=ss]', 'miss reasons': 'button[data-a=pwc]'}
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8729/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8729/'); pg.evaluate('localStorage.clear()'); pg.reload()
     H = lambda: pg.evaluate("(() => { const s = window.__SL_TEST.state, r = s.rounds.find(x => x.id === s.activeId); return r.holes[r.cur] })()")
     def setup_hole():  # par 4, missed green, 2 putts: every optional control has a place to appear
         pg.click('button[data-a=fw][data-v=H]'); pg.click('button[data-a=ap][data-v=c]'); pg.click('button[data-a=gir][data-v=L]')
