@@ -31,17 +31,45 @@ with sync_playwright() as pw:
         s.activeId = 'e'; s.entryHide = ['clubs']; T.act('nav', 'play'); }""")
     check('New group starts collapsed even with an older saved list', pg.locator('button[data-a=shp]').count() == 0 and 'Shot shape' in pg.inner_text('.optbar'))
     pg.click('.optbar')
-    check('Show optional details reveals it on the tee shot and approach', pg.locator('button[data-a=shp][data-v^="T:"]').count() == 11 and pg.locator('button[data-a=shp][data-v^="A:"]').count() == 11)
-    pg.click('button[data-a=shp][data-v="T:i:dr"]'); pg.click('button[data-a=shp][data-v="T:l:R"]'); pg.click('button[data-a=shp][data-v="T:c:sl"]')
-    pg.click('button[data-a=shp][data-v="A:i:fd"]')
-    h = T("window.__SL_TEST.state.rounds[0].holes[0]")
-    check('Taps store intent, start line and curve', (h.get('iT'), h.get('lT'), h.get('cT'), h.get('iA')) == ('dr', 'R', 'sl', 'fd'), h)
-    pg.click('button[data-a=shp][data-v="T:c:sl"]')
-    check('Tapping again clears', T("window.__SL_TEST.state.rounds[0].holes[0].cT") is None)
+    H = lambda: T("window.__SL_TEST.state.rounds[0].holes[0]")
+    grid = lambda u: T(f"[...document.querySelectorAll('button[data-a=shg][data-v^=\"{u}:\"]')].map(b => b.dataset.v)")
+    check('Show optional details reveals it: intent row + one grid on the tee shot and the approach',
+          pg.locator('button[data-a=shp][data-v^="T:i:"]').count() == 3 and pg.locator('button[data-a=shp][data-v^="A:i:"]').count() == 3 and len(grid('T')) == 9 and len(grid('A')) == 9)
+    check('No logged intent yet: Straight shown (not stored), grid offers As intended / Curved left / Curved right',
+          pg.locator('button[data-a=shp][data-v="T:i:st"].on').count() == 1 and H().get('iT') is None and grid('T')[:3] == ['T:L:Y', 'T:L:CL', 'T:L:CR'])
+    check('Labels: Intended Shot Shape, Start Line (vs. Intended), Shot Shape (vs. Intended)',
+          all(x in pg.inner_text('main') for x in ['Intended Shot Shape', 'Start Line (vs. Intended)', 'Shot Shape (vs. Intended)']))
+    pg.click('button[data-a=shp][data-v="T:i:dr"]')
+    check('Draw intended: grid columns are As intended / Over / Under / Double cross',
+          grid('T')[:4] == ['T:L:Y', 'T:L:O', 'T:L:U', 'T:L:X'] and T("[...document.querySelectorAll('.shg')][0].innerText").count('Double cross') == 1)
+    pg.click('button[data-a=shg][data-v="T:R:X"]')
+    check('One tap stores start line and shape vs intent', (H().get('iT'), H().get('lT'), H().get('oT')) == ('dr', 'R', 'X'), H())
+    pg.click('button[data-a=shg][data-v="T:R:X"]')
+    check('Tapping the same cell again clears it (intent kept)', (H().get('iT'), H().get('lT'), H().get('oT')) == ('dr', None, None), H())
+    pg.click('button[data-a=shg][data-v="T:O:O"]'); pg.click('button[data-a=shp][data-v="T:i:fd"]')
+    check('Switching draw -> fade keeps the outcome (same scale)', (H().get('iT'), H().get('oT')) == ('fd', 'O'), H())
+    pg.click('button[data-a=shp][data-v="T:i:st"]')
+    check('Switching to Straight clears an outcome that no longer applies', (H().get('iT'), H().get('lT'), H().get('oT')) == ('st', 'O', None), H())
+    pg.click('button[data-a=shg][data-v="A:O:Y"]')
+    check('Approach: one tap with no intent chosen stores the shown intent too', (H().get('iA'), H().get('lA'), H().get('oA')) == ('st', 'O', 'Y'), H())
+    # Next hole remembers the intent per shot type
+    T("() => { const T = window.__SL_TEST, h = T.state.rounds[0].holes[0]; h.iT = 'fd'; h.iA = 'dr'; h.done = true; T.state.rounds[0].cur = 1; T.render() }")
+    check('Next hole: intent pre-filled from your last tee shot / approach, not stored until you tap',
+          pg.locator('button[data-a=shp][data-v="T:i:fd"].on').count() == 1 and pg.locator('button[data-a=shp][data-v="A:i:dr"].on').count() == 1
+          and T("window.__SL_TEST.state.rounds[0].holes[1].iT") is None and 'your last one' in pg.inner_text('main'))
+    pg.click('button[data-a=shg][data-v="T:L:U"]')
+    h1 = T("window.__SL_TEST.state.rounds[0].holes[1]")
+    check('...one tap is the whole entry: fade intended, started left, under-curved', (h1.get('iT'), h1.get('lT'), h1.get('oT')) == ('fd', 'L', 'U'), h1)
+    # Older entries (curve) convert
+    conv = T("""() => { const T = window.__SL_TEST, h = T.newHole(4); const f = (i, c) => { h.iT = i; h.cT = c; h.oT = null; return T.shOut(h, 'T') };
+        return [f('dr','dr'), f('dr','hk'), f('dr','st'), f('dr','fd'), f('dr','sl'), f('fd','sl'), f('fd','st'), f('fd','hk'), f('st','st'), f('st','hk'), f('st','fd')] }""")
+    check('Older curve entries convert: as intended / over / under / double cross / curved L-R', conv == ['Y', 'O', 'U', 'X', 'X', 'O', 'U', 'X', 'Y', 'CL', 'CR'], conv)
+    T("() => { const T = window.__SL_TEST, h = T.state.rounds[0].holes[2]; Object.assign(h, {iT: 'dr', lT: 'O', cT: 'hk'}); T.state.rounds[0].cur = 2; T.render() }")
+    check('Older entry shows on the grid as its converted cell (draw + hook = on line, over)', pg.locator('button[data-a=shg][data-v="T:O:O"].on').count() == 1)
     T("() => { const T = window.__SL_TEST; T.state.optOpen = false; T.act('opthide', 'shape'); T.render() }")
     check('Turning it on stores an opt-in marker', '+shape' in T("window.__SL_TEST.state.entryHide") and 'clubs' in T("window.__SL_TEST.state.entryHide"))
     T("() => { const T = window.__SL_TEST; T.act('nav', 'play') }")
-    check('Once on, shown without opening optional details', pg.locator('button[data-a=shp]').count() == 22)
+    check('Once on, shown without opening optional details', pg.locator('button[data-a=shp]').count() == 6 and pg.locator('button[data-a=shg]').count() >= 18)
     T("() => { const T = window.__SL_TEST; T.act('opthide', '*min') }")
     check('Essentials only turns it off again', '+shape' not in T("window.__SL_TEST.state.entryHide"))
     T("() => { const T = window.__SL_TEST; T.act('opthide', '*all') }")

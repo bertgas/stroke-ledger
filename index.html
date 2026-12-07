@@ -199,6 +199,11 @@ tr.grp2 td{border-top:1px solid var(--line)}
 .optbar span{font-size:12px;font-weight:400;color:var(--muted)}
 .optg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.optg .tog{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:48px;padding:6px 10px}
 .optg .tog span{font-size:11.5px;font-weight:400;opacity:.85}.optg .tog.on{background:var(--green-soft);border-color:var(--green);color:var(--ink)}
+.shcap{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px}
+.shg{display:grid;gap:4px;margin:4px 0 2px;align-items:stretch}.shg .shh{font-size:11px;color:var(--muted);text-align:center;align-self:end;line-height:1.15}
+.shg .shr{font-size:12.5px;color:var(--muted);display:flex;align-items:center}
+.shg button{min-height:40px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);color:#fff;font-weight:700;font-size:16px}
+.shg button.on{background:var(--green);border-color:var(--green)}
 .cn{margin-left:4px;font-size:10.5px;color:var(--muted);font-weight:400}
 .sebrow{grid-template-columns:112px 1fr 70px}
 .tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tiles3 .panel{min-width:0}
@@ -563,7 +568,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-05.3';
+const BUILD='2026-12-07.1';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -582,24 +587,37 @@ function pWhy(h,k){
 const whyTags=r=>r?Object.keys(r).flatMap(c=>r[c]?[c,c+':'+r[c]]:[c]):[];
 // Optional hole-entry groups (not used by strokes gained). Chosen on New round; collapsed groups sit behind one
 // "Show optional details" bar on each hole and open in their normal places. state.entryHide = [group keys]; synced.
-const OPTG=[['clubs','Clubs','tee club, approach club, edit bag'],['shape','Shot shape','intended shape vs start line and curve'],['disp','Dispersion','yds left/right and long/short of your aim point'],['strike','Strike','mishit / solid on every shot and putt'],['drive','Drive distance','slider and box'],['ss','Short-sided','on missed greens'],['why','Putt miss reasons','speed / read / stroke']];
+const OPTG=[['clubs','Clubs','tee club, approach club, edit bag'],['shape','Shot shape','intended shape, start line and shape vs intent'],['disp','Dispersion','yds left/right and long/short of your aim point'],['strike','Strike','mishit / solid on every shot and putt'],['drive','Drive distance','slider and box'],['ss','Short-sided','on missed greens'],['why','Putt miss reasons','speed / read / stroke']];
 // Groups added later start collapsed for everyone; showing one stores '+key' in entryHide (an opt-in marker), so older lists still read right.
 const OPTOFF=new Set(['shape','disp']);
 const optHidden=g=>{const L=Array.isArray(state.entryHide)?state.entryHide:[];return OPTOFF.has(g)?!L.includes('+'+g):L.includes(g)};
 const optOn=g=>!optHidden(g)||!!state.optOpen;
 /* ---------- Shot shape: intent vs outcome (optional) ----------
    Tee shot on par 4/5 (u='T') and the approach (u='A'): intended shape h.iT/h.iA (dr/st/fd), where it started vs the intended
-   start line h.lT/h.lA (L/O/R), and how it curved h.cT/h.cA (hk/dr/st/fd/sl). Recorded only; strokes gained never uses it. */
+   start line h.lT/h.lA (L/O/R), and the shape vs the intent h.oT/h.oA: Y as intended, O over, U under, X double cross; when
+   the intent is Straight: Y as intended, CL curved left, CR curved right. Entered as one tap on a start line x shape grid.
+   Older entries stored the curve itself (h.cT/h.cA: hk/dr/st/fd/sl); they convert on the fly (curveOut). Recorded only:
+   strokes gained never uses it. */
 const SHI=[['dr','Draw'],['st','Straight'],['fd','Fade']],SHL=[['L','Left'],['O','On line'],['R','Right']],SHC=[['hk','Hook'],['dr','Draw'],['st','Straight'],['fd','Fade'],['sl','Slice']];
 const SHV={hk:-2,dr:-1,st:0,fd:1,sl:2};
+const SHO=[['Y','As intended'],['O','Over'],['U','Under'],['X','Double cross']],SHOS=[['Y','As intended'],['CL','Curved left'],['CR','Curved right']];
+const SHON=Object.fromEntries([...SHO,...SHOS]),shOpts=i=>i==='st'?SHOS:SHO;
+// Older curve entry -> shape vs intent. Same way and more = Over, same way and less (or straight) = Under, other way = Double cross.
+function curveOut(i,c){if(!i||!c)return null;const a=SHV[i],b=SHV[c];if(a===0)return b===0?'Y':b<0?'CL':'CR';if(a===b)return 'Y';if(a*b<0)return 'X';return Math.abs(b)>Math.abs(a)?'O':'U'}
+const shOut=(h,u)=>h['o'+u]||curveOut(h['i'+u],h['c'+u]);
+const outRes=o=>!o?null:o==='Y'?'Y':o==='X'?'X':'W';
+// Intent shown before it is tapped: the hole's own, else the last one you logged for that shot type, else Straight.
+function lastIntent(u){const rs=sortedRounds();for(let i=rs.length-1;i>=0;i--){const hs=rs[i].holes;for(let j=hs.length-1;j>=0;j--)if(hs[j]&&hs[j]['i'+u])return hs[j]['i'+u]}return null}
 // Curve vs intent: Y = as intended; W = right way or neutral but wrong amount (over/under-curved, or a straight shot that curved); X = double-cross.
-const shRes=(i,c)=>!i||!c?null:SHV[i]===SHV[c]?'Y':SHV[i]*SHV[c]<0?'X':'W';
-const shpOf=(h,u)=>h['i'+u]||h['l'+u]||h['c'+u]?{i:h['i'+u]||null,l:h['l'+u]||null,c:h['c'+u]||null}:null;
+const shRes=(i,c)=>outRes(curveOut(i,c)); // older curve entries: Y / W (over or under) / X
+const shpOf=(h,u)=>h['i'+u]||h['l'+u]||h['c'+u]||h['o'+u]?{i:h['i'+u]||null,l:h['l'+u]||null,o:shOut(h,u)}:null;
 function shapeUI(h,u){
   if(!optOn('shape'))return '';
-  return `<div class="pdl"><b>Shot shape</b> · optional · pick the intent before you swing</div>${seg(SHI.map(([k,l])=>[u+':i:'+k,l]),u+':i:'+h['i'+u],'shp','tight')}`+
-    `<div class="pk">Started (vs your intended start line)</div>${seg(SHL.map(([k,l])=>[u+':l:'+k,l]),u+':l:'+h['l'+u],'shp','tight')}`+
-    `<div class="pk">Curved</div>${seg(SHC.map(([k,l])=>[u+':c:'+k,l]),u+':c:'+h['c'+u],'shp','tight')}`;
+  const it=h['i'+u]||lastIntent(u)||'st',op=shOpts(it),l=h['l'+u],o=shOut(h,u);
+  let g=`<div class="shg" style="grid-template-columns:64px repeat(${op.length},1fr)"><div class="shh"></div>${op.map(([,t])=>`<div class="shh">${t}</div>`).join('')}`;
+  SHL.forEach(([lk,lt])=>{g+=`<div class="shr">${lt}</div>`+op.map(([ok,ot])=>`<button class="${l===lk&&o===ok?'on':''}" data-a="shg" data-v="${u}:${lk}:${ok}" aria-label="Started ${lt.toLowerCase()}, ${ot.toLowerCase()}" aria-pressed="${l===lk&&o===ok}">${l===lk&&o===ok?'✓':''}</button>`).join('')});
+  return `<div class="pdl"><b>Intended Shot Shape</b> · ${h['i'+u]?'optional':'your last one · tap to change'}</div>${seg(SHI.map(([k,t])=>[u+':i:'+k,t]),u+':i:'+it,'shp','tight')}`+
+    `<div class="pdl shcap"><span><b>Start Line (vs. Intended)</b> ↓</span><span><b>Shot Shape (vs. Intended)</b> →</span></div>${g}</div>`;
 }
 /* ---------- Dispersion vs the aim point (optional) ----------
    Tee shot (u='T') and approach (u='A'): where the ball finished relative to the spot you aimed at, in yards.
@@ -1761,31 +1779,33 @@ function sgRow(l,a0,k,cls0){const a=a0.filter(x=>x.sg!=null).map(x=>x.sg),m=sgPe
 // Shot shape: intent vs outcome for drives and approaches, from the shot log. Execution classes need start line, intent and curve.
 function shapeTable(c){
   const cats=[['ott','Driving'],['app','Approach']].filter(([k])=>c.sh.some(x=>x.c===k&&x.sp));
-  if(!cats.length)return '<h3>Shot shape: intent vs outcome</h3><div class="sub">Turn on Shot shape (New round → Hole entry, or Show optional details on a hole), then log the shape you intend and how the tee shot or approach started and curved.</div>';
+  if(!cats.length)return '<h3>Shot shape: intent vs outcome</h3><div class="sub">Turn on Shot shape (New round → Hole entry, or Show optional details on a hole), then log the shape you intend and, with one tap, how the tee shot or approach started and shaped vs that intent.</div>';
   const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
   let t='<h3>Shot shape: intent vs outcome</h3>',take='',mx='';
   t+='<div class="cardg"><table class="dense"><thead><tr><th></th><th>Shots</th><th>SG/shot</th><th>Per 18</th></tr></thead><tbody>';
-  cats.forEach(([cat,lab])=>{const a=c.sh.filter(x=>x.c===cat),lg=a.filter(x=>x.sp),full=lg.filter(x=>x.sp.l&&shRes(x.sp.i,x.sp.c));
-    const sl=lg.filter(x=>x.sp.l),rs=lg.filter(x=>shRes(x.sp.i,x.sp.c));
+  cats.forEach(([cat,lab])=>{const a=c.sh.filter(x=>x.c===cat),lg=a.filter(x=>x.sp),full=lg.filter(x=>x.sp.l&&outRes(x.sp.o));
+    const sl=lg.filter(x=>x.sp.l),rs=lg.filter(x=>outRes(x.sp.o));
     t+=`<tr class="grp"><td colspan="4">${lab} · ${lg.length} logged</td></tr>`;
-    take+=`<div class="sub"><b>${lab}:</b> start line on ${pct(sl.filter(x=>x.sp.l==='O').length,sl.length)} · shape as intended ${pct(rs.filter(x=>shRes(x.sp.i,x.sp.c)==='Y').length,rs.length)} · double-cross ${pct(rs.filter(x=>shRes(x.sp.i,x.sp.c)==='X').length,rs.length)}</div>`;
-    const on=x=>x.sp.l==='O',ok=x=>shRes(x.sp.i,x.sp.c)==='Y';
+    take+=`<div class="sub"><b>${lab}:</b> start line on ${pct(sl.filter(x=>x.sp.l==='O').length,sl.length)} · shape as intended ${pct(rs.filter(x=>x.sp.o==='Y').length,rs.length)} · over ${pct(rs.filter(x=>x.sp.o==='O').length,rs.length)} · under ${pct(rs.filter(x=>x.sp.o==='U').length,rs.length)} · double-cross ${pct(rs.filter(x=>x.sp.o==='X').length,rs.length)}</div>`;
+    const on=x=>x.sp.l==='O',ok=x=>x.sp.o==='Y';
     const G={ex:full.filter(x=>on(x)&&ok(x)),sl:full.filter(x=>!on(x)&&ok(x)),sh:full.filter(x=>on(x)&&!ok(x)),both:full.filter(x=>!on(x)&&!ok(x))};
     t+=sgRow('Executed',G.ex,c.k)+sgRow('Start line miss',G.sl,c.k)+sgRow('Shape miss',G.sh,c.k)+sgRow('Both missed',G.both,c.k)+
-      sgRow('&nbsp;&nbsp;↳ Double-cross',full.filter(x=>shRes(x.sp.i,x.sp.c)==='X'),c.k)+sgRow('Partly logged',lg.filter(x=>!full.includes(x)),c.k,'dim')+sgRow('Not logged',a.filter(x=>!x.sp),c.k,'dim');
+      sgRow('&nbsp;&nbsp;↳ Over',full.filter(x=>x.sp.o==='O'),c.k)+sgRow('&nbsp;&nbsp;↳ Under',full.filter(x=>x.sp.o==='U'),c.k)+sgRow('&nbsp;&nbsp;↳ Curved (straight intended)',full.filter(x=>x.sp.o==='CL'||x.sp.o==='CR'),c.k)+sgRow('&nbsp;&nbsp;↳ Double-cross',full.filter(x=>x.sp.o==='X'),c.k)+sgRow('Partly logged',lg.filter(x=>!full.includes(x)),c.k,'dim')+sgRow('Not logged',a.filter(x=>!x.sp),c.k,'dim');
     // Takeaway: the miss class that costs the most strokes in total vs executed shots, with a range on the per-shot gap.
     const v=g=>g.filter(x=>x.sg!=null).map(x=>x.sg),e0=v(G.ex),m0=sgPer(e0);
     if(m0!=null&&e0.length>=3){let best=null;[['sl','start-line misses'],['sh','shape misses'],['both','start line and shape both missed']].forEach(([k,l])=>{const b=v(G[k]);if(b.length<3)return;
       const d=sgPer(b)-m0,cost=d*b.length;if(d<0&&(!best||cost<best.cost))best={l,d,cost,n:b.length,e:Math.hypot(ciMean(b)||0,ciMean(e0)||0)}});
       if(best)take+=`<div class="note">${lab}: costliest miss is ${best.l} (${best.n} shots), ${sg(best.d,2)} per shot vs executed ±${best.e.toFixed(2)}${-best.d>best.e?', a real difference':', not yet a clear difference'}.</div>`}
-    // Intent x outcome matrix (row %): curve by intent, and start line by intent.
-    const ri=SHI.map(([ik,il])=>{const r=lg.filter(x=>x.sp.i===ik),rc=r.filter(x=>x.sp.c),rl=r.filter(x=>x.sp.l);if(!r.length)return '';
-      return `<tr><td>${il}</td><td>${rc.length}</td>${SHC.map(([ck])=>{const n=rc.filter(x=>x.sp.c===ck).length;return `<td class="${SHV[ck]===SHV[ik]?'good':shRes(ik,ck)==='X'&&n?'bad':''}">${n?pct(n,rc.length):'–'}</td>`}).join('')}<td>${rl.length}</td>${SHL.map(([lk])=>{const n=rl.filter(x=>x.sp.l===lk).length;return `<td class="${lk==='O'?'good':''}">${n?pct(n,rl.length):'–'}</td>`}).join('')}</tr>`}).join('');
-    if(ri)mx+=`<tr class="grp"><td colspan="11">${lab} · intended</td></tr>`+ri;
+    // Intent x outcome matrix (row %): shape vs intent, and start line, by intended shape.
+    const MXO=['Y','O','U','X','CL','CR'];
+    const ri=SHI.map(([ik,il])=>{const r=lg.filter(x=>x.sp.i===ik),rc=r.filter(x=>x.sp.o),rl=r.filter(x=>x.sp.l);if(!r.length)return '';
+      const ok=shOpts(ik).map(x=>x[0]);
+      return `<tr><td>${il}</td><td>${rc.length}</td>${MXO.map(k=>{if(!ok.includes(k))return '<td class="dim"></td>';const n=rc.filter(x=>x.sp.o===k).length;return `<td class="${k==='Y'?'good':k==='X'&&n?'bad':''}">${n?pct(n,rc.length):'–'}</td>`}).join('')}<td>${rl.length}</td>${SHL.map(([lk])=>{const n=rl.filter(x=>x.sp.l===lk).length;return `<td class="${lk==='O'?'good':''}">${n?pct(n,rl.length):'–'}</td>`}).join('')}</tr>`}).join('');
+    if(ri)mx+=`<tr class="grp"><td colspan="12">${lab} · intended</td></tr>`+ri;
   });
   t+='</tbody></table></div>'+take;
-  if(mx)t+='<div class="cardg"><table class="dense shm"><thead><tr><th></th><th>n</th><th>Hk</th><th>Dr</th><th>St</th><th>Fd</th><th>Sl</th><th>n</th><th>L</th><th>On</th><th>R</th></tr></thead><tbody>'+mx+'</tbody></table></div>';
-  return t+'<details class="how"><summary>How this works</summary><div class="sub">Log the intended shape before you swing; outcomes are your own read of where the ball started (vs the line you picked) and how it curved. <b>Executed</b> = started on line and curved as intended. <b>Start line miss</b> = shape as intended but started off line. <b>Shape miss</b> = curved the right way but too much or too little, a straight shot that curved, or a double-cross. <b>Double-cross</b> (counted within the miss rows) = curved the opposite way from the intent (a draw that faded or sliced, a fade that drew or hooked): usually the costliest miss because it works against the aim. Matrix: row % of shots with that intent; Hk/Dr/St/Fd/Sl = hook, draw, straight, fade, slice; green = as intended, red = double-cross. Start line is relative to your intended line, not the target. SG/shot ± = 95% range ('+howPm()+'); the gap vs executed uses both ranges combined. Driving and approach strokes gained need the usual data; shots without it count in Shots but not in SG. Rows under 5 shots are dimmed. Your data only: no published baseline exists for shape execution.</div></details>';
+  if(mx)t+='<div class="cardg"><table class="dense shm"><thead><tr><th></th><th>n</th><th>As int.</th><th>Over</th><th>Under</th><th>Dbl X</th><th>Curv L</th><th>Curv R</th><th>n</th><th>L</th><th>On</th><th>R</th></tr></thead><tbody>'+mx+'</tbody></table></div>';
+  return t+'<details class="how"><summary>How this works</summary><div class="sub">Log the intended shape before you swing; outcomes are your own read of where the ball started (vs the line you picked) and how its shape compared with the intent. <b>Executed</b> = started on line and curved as intended. <b>Start line miss</b> = shape as intended but started off line. <b>Shape miss</b> = over (curved more than intended), under (less, or not at all), a straight shot that curved, or a double-cross. <b>Double-cross</b> (counted within the miss rows) = curved the opposite way from the intent (a draw that faded, a fade that drew): usually the costliest miss because it works against the aim. Matrix: row % of shots with that intent; Curv L / Curv R apply to an intended straight shot; green = as intended, red = double-cross. Entries made before Dec 2026 recorded the curve itself and are converted (e.g. draw intended + hook = over, + straight = under, + fade = double-cross). Start line is relative to your intended line, not the target. SG/shot ± = 95% range ('+howPm()+'); the gap vs executed uses both ranges combined. Driving and approach strokes gained need the usual data; shots without it count in Shots but not in SG. Rows under 5 shots are dimmed. Your data only: no published baseline exists for shape execution.</div></details>';
 }
 // Dispersion vs the aim point, from the shot log: average (bias, with its 95% range) and spread (SD) on each axis, by club where logged,
 // plus a scatter. Visible takeaways: any bias clear of its range, and the width that holds about 95% of shots (mean ± 2 SD).
@@ -1890,7 +1910,7 @@ const SXO=[['E','Executed'],['L','Start-line miss'],['S','Shape miss'],['B','Bot
 const SIO=[['dr','Intended draw'],['st','Intended straight'],['fd','Intended fade']];
 const DBX=[['L2','15+ yds left'],['L1','6–15 yds left'],['C','On line (±5 yds)'],['R1','6–15 yds right'],['R2','15+ yds right']];
 const DBY=[['S2','15+ yds short'],['S1','6–15 yds short'],['C','Right distance (±5 yds)'],['G1','6–15 yds long'],['G2','15+ yds long']];
-const shX=x=>{const p=x.sp;if(!p||!p.l)return null;const r=shRes(p.i,p.c);if(!r)return null;const on=p.l==='O',ok=r==='Y',k=on&&ok?'E':ok?'L':on?'S':'B';return r==='X'?[k,'X']:[k]};
+const shX=x=>{const p=x.sp;if(!p||!p.l)return null;const r=outRes(p.o);if(!r)return null;const on=p.l==='O',ok=r==='Y',k=on&&ok?'E':ok?'L':on?'S':'B';return r==='X'?[k,'X']:[k]};
 const dB=(v,n,p)=>v==null?null:Math.abs(v)<=5?'C':(v<0?n:p)+(Math.abs(v)>15?'2':'1');
 const wv=(x,f)=>f==='dv'?(x.dv==null?null:dvb(x.dv)):f==='sx'?shX(x):f==='si'?(x.sp&&x.sp.i||null):f==='bx'?dB(x.dx,'L','R'):f==='by'?dB(x.dy,'S','G'):x[f];
 function workSlices(c){const S=[];
@@ -2598,7 +2618,10 @@ function act(a,v){
     case 'dsd':if(h){const[u,ax,k]=v.split(':'),key=ax+u,cur=h[key],sd=DAX[ax].find(x=>x[0]===k)[2];
       if(dSide(cur,ax)===k)h[key]=null;else h[key]=sd===0?0:sd*(cur?Math.abs(cur):5)}break;
     case 'dst':if(h){const[u,ax,d]=v.split(':'),key=ax+u,cur=h[key];if(cur){const m=Math.max(1,Math.min(150,Math.abs(cur)+ +d));h[key]=Math.sign(cur)*m}}break;
-    case 'shp':if(h){const[u,f,x]=v.split(':'),k=f+u;h[k]=h[k]===x?null:x}break;
+    case 'shp':if(h){const[u,f,x]=v.split(':');if(f==='i'){const was=h['i'+u]||lastIntent(u)||'st';h['i'+u]=x;
+        if((was==='st')!==(x==='st')){h['o'+u]=null;h['c'+u]=null}else if(h['c'+u]&&!h['o'+u])h['o'+u]=curveOut(was,h['c'+u]),h['c'+u]=null}else{const k=f+u;h[k]=h[k]===x?null:x}}break;
+    case 'shg':if(h){const[u,lk,ok]=v.split(':');if(h['l'+u]===lk&&shOut(h,u)===ok){h['l'+u]=null;h['o'+u]=null;h['c'+u]=null}
+      else{h['i'+u]=h['i'+u]||lastIntent(u)||'st';h['l'+u]=lk;h['o'+u]=ok;h['c'+u]=null}}break;
     case 'stk':if(h){const[u,x]=v.split(':');h['s'+u]=stv(h['s'+u])===x?null:x;if(h['s'+u]!=='M')h['m'+u]=null}break;
     case 'mty':if(h){const[u,x]=v.split(':');h['m'+u]=h['m'+u]===x?null:x}break;
     case 'pk':if(h){const[k,x]=v.split(':');h.pk=h.pk||[];h.pk[+k]=stv(h.pk[+k])===x?null:x}break;
@@ -2817,7 +2840,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={shOut,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
