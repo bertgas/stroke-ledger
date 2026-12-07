@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     def hole(par, yds, mode, extra='{}'):
         pg.evaluate(f"""() => {{ const T = window.__SL_TEST, s = T.state, h = Object.assign(T.newHole({par}), {extra});
           s.rounds = [{{id: 'q', date: '2026-12-07', course: 'Q', nHoles: 18, holes: [h].concat(Array.from({{length: 17}}, () => T.newHole(4))), cur: 0, finished: false, yds: {yds}}}];
-          s.activeId = 'q'; s.optMode = {mode!r}; T.act('nav', 'play') }}""")
+          s.activeId = 'q'; s.entryHide = {mode!r} === 'all' ? ['+shape', '+disp'] : ['clubs', 'drive', 'pdx', 'ss', 'strike', 'why']; T.act('nav', 'play') }}""")
         return {k: pg.locator(sel).count() > 0 for k, sel in [('len', 'input[data-hl]'), ('left', 'input[data-hf=dl]'), ('slider', 'input[data-hf=dd]'),
                                                              ('apd', 'button[data-a=ap]'), ('putt2', 'button[data-a=pd][data-v^="1:"]')]}
     CARD = 'Array(18).fill(400)'
@@ -51,8 +51,15 @@ with sync_playwright() as pw:
     check('Typed hole length is stored for the hole and par-5 driving strokes gained now computes', before == 0 and info[0] == 530 and info[1] == 1 and info[2] == 1, (before, info))
     check('...and drive distance shows (530 − 250 = 280)', 'Drive: 280 yds' in pg.inner_text('.hsec[data-sec=drv]'))
     check('...the hole length box stays (typed, not from a scorecard), with the yardage under the hole number', pg.locator('input[data-hl]').input_value() == '530' and '530 yds' in pg.inner_text('.holehead'))
+    # iPhone keyboard open while the hole length is entered: the window reports a smaller height. The Score bar must stay on the tab bar.
+    pg.evaluate("() => { Object.defineProperty(window, 'innerHeight', {configurable: true, get: () => 420}) }")
+    pg.fill('input[data-hl]', '300'); pg.locator('input[data-hl]').dispatch_event('change'); pg.wait_for_timeout(150)
+    pg.evaluate("() => { delete window.innerHeight }"); pg.wait_for_timeout(100)
+    sb = pg.evaluate("(() => { const s = document.querySelector('.scorebar').getBoundingClientRect(), n = document.querySelector('nav').getBoundingClientRect(); return [Math.round(s.bottom), Math.round(n.top)] })()")
+    check('Keyboard open while typing the hole length: Score bar still sits on the tab bar afterwards', abs(sb[0] - sb[1]) <= 1, sb)
+    check('Short hole length is flagged (300 yds on a par 5)', 'short for a par 5' in pg.inner_text('.hsec[data-sec=drv]'))
     # Collapsing an optional group never hides a needed field: New round "Essentials only" preset
-    pg.evaluate("() => { const T = window.__SL_TEST; T.state.optMode = null; T.act('opthide', '*min'); T.state.activeId = 'q'; T.act('nav', 'play') }")
+    pg.evaluate("() => { const T = window.__SL_TEST; T.act('opthide', '*min'); T.state.activeId = 'q'; T.act('nav', 'play') }")
     check('Essentials preset (no Show all): par 5 without card still shows hole length and yards left', pg.locator('input[data-hl]').count() == 1 and pg.locator('input[data-hf=dl]').count() == 1)
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()

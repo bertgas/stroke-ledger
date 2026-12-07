@@ -84,8 +84,8 @@ with sync_playwright() as pw:
     # New round screen: layout order, and the bag editor keeps typed values
     pg.evaluate("() => { const T = window.__SL_TEST; T.state.rounds = []; T.state.activeId = null; T.state.bagOpen = false; T.act('nav', 'play') }")
     top = pg.evaluate("""() => { const q = s => Math.round(document.querySelector(s).getBoundingClientRect().top);
-        return [q('button[data-a=bagopen]'), q('#f-course'), q('#f-rating'), q('button[data-a=scopen]'), q('button[data-a=srchopen]'), q('#f-date'), q('button[data-a=start]')] }""")
-    check('New round: bag at top, then course, rating/slope, scorecard + search, then date', top[0] < top[1] < top[2] < top[3] and top[3] == top[4] and top[4] < top[5] < top[6], top)
+        return [q('button[data-a=bagopen]'), q('#f-course'), q('button[data-a=srchopen]'), q('#f-rating'), q('#f-date'), q('button[data-a=start]'), document.querySelectorAll('button[data-a=scopen]').length, document.querySelectorAll('button[data-a=hand]').length] }""")
+    check('New round: bag at top, course, course search right below it, rating/slope, date; no Add scorecard or Golfer toggle', top[0] < top[1] < top[2] < top[3] < top[4] < top[5] and top[6] == 0 and top[7] == 0, top)
     pg.fill('#f-course', 'Test CC'); pg.fill('#f-rating', '71.2'); pg.fill('#f-slope', '131')
     pg.click('button[data-a=bagopen]'); pg.click('button[data-a=baguse][data-v="t:7i"]'); pg.click('button[data-a=bagopen]')
     check('Using the bag editor keeps course, rating and slope typed on New round',
