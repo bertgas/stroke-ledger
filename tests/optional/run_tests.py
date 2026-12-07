@@ -10,7 +10,7 @@ results = []
 def check(name, ok, detail=''):
     results.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if not ok else ''))
 OPT = {'tee club': 'select[data-sel=tc]', 'approach club': 'select[data-sel=acs]', 'strike': 'button[data-a=stk]', 'putt strike': 'button[data-a=pk]',
-       'drive distance': 'input[data-hf=dd]', 'short-sided': 'button[data-a=ss]', 'miss reasons': 'button[data-a=pwc]'}
+       'drive distance': 'input[data-hf=dd]', 'short-sided': 'button[data-a=ss]', 'miss reasons': 'button[data-a=pwc]', 'later putt distances': 'button[data-a=pd][data-v^="1:"]', 'yards left (par 4)': 'input[data-hf=dl]'}
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8729/'); pg.evaluate('localStorage.clear()'); pg.reload()
@@ -22,8 +22,8 @@ with sync_playwright() as pw:
     height = lambda: pg.evaluate("document.getElementById('app').scrollHeight")
 
     pg.click('button[data-a=nav][data-v=play]')
-    check('New round: Hole entry panel lists the seven optional groups; all but Shot shape and Dispersion shown by default',
-          pg.locator('button[data-a=opthide]').count() == 9 and pg.locator('.optg .tog.on').count() == 5 and pg.locator('.optg .tog:not(.on)[data-v=shape]').count() == 1 and pg.locator('.optg .tog:not(.on)[data-v=disp]').count() == 1)
+    check('New round: Hole entry panel lists the eight optional groups; all but Shot shape and Dispersion shown by default',
+          pg.locator('button[data-a=opthide]').count() == 10 and pg.locator('.optg .tog.on').count() == 6 and pg.locator('.optg .tog:not(.on)[data-v=shape]').count() == 1 and pg.locator('.optg .tog:not(.on)[data-v=disp]').count() == 1)
     pg.click('button[data-a=start]'); setup_hole()
     v = visible(); full = height()
     check('Default: every optional control is on the hole; the bar offers only Shot shape and Dispersion (off by default)', all(v.values()) and pg.locator('.optbar').count() == 1
@@ -32,13 +32,13 @@ with sync_playwright() as pw:
     # Essentials only
     pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.rounds.find(x => x.id === s.activeId).finished = true; s.activeId = null; T.act('nav', 'play') }")
     pg.click('button[data-a=opthide][data-v="*min"]')
-    check('"Essentials only" collapses all five', pg.locator('.optg .tog.on').count() == 0 and sorted(pg.evaluate("window.__SL_TEST.state.entryHide")) == ['clubs', 'drive', 'ss', 'strike', 'why'])
+    check('"Essentials only" collapses all six', pg.locator('.optg .tog.on').count() == 0 and sorted(pg.evaluate("window.__SL_TEST.state.entryHide")) == ['clubs', 'drive', 'pdx', 'ss', 'strike', 'why'])
     pg.click('button[data-a=start]'); setup_hole()
     v = visible(); short = height()
     check('Essentials: none of the optional controls are on the hole', not any(v.values()), v)
     check('Essentials: hole screen is much shorter', short < full * 0.75, (full, short))
     check('Essentials: one bar says all optional details are collapsed, with Show all', pg.locator('.optbar').count() == 1 and 'all collapsed' in pg.inner_text('.optbar') and pg.inner_text('button[data-a=optmode]') == 'Show all')
-    check('Essentials: strokes-gained fields still all there', all(pg.locator(sel).count() for sel in ['button[data-a=fw]', 'input[data-hf=dl]', 'button[data-a=ap]', 'button[data-a=lie]', 'button[data-a=gir]', 'button[data-a=gd]', 'button[data-a=gl]', 'button[data-a=gc]', 'button[data-a=pen]', 'button[data-a=putts]', 'button[data-a=pd]']))
+    check('Essentials: strokes-gained fields still all there', all(pg.locator(sel).count() for sel in ['button[data-a=fw]', 'button[data-a=ap]', 'button[data-a=lie]', 'button[data-a=gir]', 'button[data-a=gd]', 'button[data-a=gl]', 'button[data-a=gc]', 'button[data-a=pen]', 'button[data-a=putts]', 'button[data-a=pd]']))
     check('Essentials: tee club is not auto-filled when clubs are collapsed', H().get('tc') in (None, ''), H().get('tc'))
     pg.click('button[data-a=optmode]')
     v = visible()
@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     check('...and they work (strike, approach club logged)', H().get('sA') == 'M' and H().get('ac') == '7i')
     pg.click('button[data-a=optmode]')
     check('Tap again: collapsed, values kept', not any(visible().values()) and H().get('sA') == 'M' and H().get('ac') == '7i')
-    pg.click('button[data-a=gd][data-v=b]'); pg.click('button[data-a=gl][data-v=R]'); pg.click('button[data-a=pd][data-v="0:d"]'); pg.click('button[data-a=pd][data-v="1:a"]')
+    pg.click('button[data-a=gd][data-v=b]'); pg.click('button[data-a=gl][data-v=R]'); pg.click('button[data-a=pd][data-v="0:d"]')
     pg.click('button[data-a=save]')
     check('Saving needs none of the optional details', pg.evaluate("(() => { const s = window.__SL_TEST.state; return s.rounds.find(x => x.id === s.activeId).cur })()") == 1)
 

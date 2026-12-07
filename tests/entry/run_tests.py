@@ -30,8 +30,8 @@ with sync_playwright() as pw:
     # Save is blocked only by the short-game detail; message is above the button and names it
     miss = pg.inner_text('.savemiss')
     check('Save names exactly what is missing, above the button', 'chip distance' in miss and 'lie' in miss and 'first putt distance' in miss, miss)
-    top = pg.evaluate("[document.querySelector('.savemiss').getBoundingClientRect().top, document.querySelector('button[data-a=save]').getBoundingClientRect().top]")
-    check('...and the message sits above the Save button', top[0] < top[1], top)
+    top = pg.evaluate("(() => { const m = document.querySelector('.savemiss'), s = document.querySelector('.scorebar'); return [m.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0, document.querySelector('.top button[data-a=save]').classList.contains('muted')] })()")
+    check('...the message sits at the end of the hole, just above Score; the top Save is dimmed', top == [1, True], top)
     pg.evaluate("window.scrollTo(0, document.body.scrollHeight)"); y0 = pg.evaluate("scrollY")
     pg.click('button[data-a=save]'); pg.wait_for_timeout(700)
     check('Tapping Save with gaps: stays on the hole and scrolls up to the first gap', R()['cur'] == 0 and pg.evaluate("scrollY") < y0 - 200 and pg.locator('.field.pulse').count() == 1, (y0, pg.evaluate("scrollY")))
