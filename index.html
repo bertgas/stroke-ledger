@@ -2095,8 +2095,11 @@ function workTop(c,S){const used=new Set(),T=[];
   for(const x of cand){if(T.length>=5)break;const ov=x.ids.filter(i=>used.has(i)).length;if(x.ids.length&&ov>x.ids.length/2)continue;T.push(x);x.ids.forEach(i=>used.add(i))}
   return T;
 }
+// Work on stops at situation level (distance, lie, hole length / par / tee result, short-sided). Equipment and technique splits
+// (clubs, drive distance, strike, mishit, shape, dispersion, putt miss reason) stay in Breakdown and Explorer.
+const WORK_DIMS={ott:['d','l','p'],app:['d','l','p'],arg:['d','l','ss'],putt:['d']};
 function workPanel(c,tier){
-  const S=workSlices(c),T=workTop(c,S);
+  const S=workSlices(c).filter(x=>WORK_DIMS[x.cat].includes(x.f)),T=workTop(c,S);
   let s=`<h3>Work on: where the strokes are vs ${TL[tier]}</h3>`;
   if(!T.length)s+='<div class="note">No area loses more than 0.05 strokes per 18 after allowing for sample size.</div>';
   else{const tot=T.slice(0,3).reduce((a,x)=>a-x.adj,0);
@@ -2109,7 +2112,7 @@ function workPanel(c,tier){
   Object.keys(WD).sort((a,b)=>catV[a]-catV[b]).forEach(cat=>{const[k,n]=cov(cat),rows=S.filter(x=>x.cat===cat),op=(state.woOpen||{})[cat];
     s+=`<details class="panel" data-wo="${cat}" style="padding:8px 10px;margin-bottom:6px"${op?' open':''}><summary style="display:flex;justify-content:space-between"><b>${WC[cat]}</b><span class="${cls(catV[cat])}"><b>${sg(catV[cat],1)}</b> /18 <span class="cn">${k}/${n} shots</span></span></summary>`;
     if(!rows.length)s+=`<div class="sub">No shots with strokes gained yet: needs ${QMISS[cat]}.</div>`;
-    WD[cat].forEach(([f,dim])=>{const R=rows.filter(x=>x.f===f);if(!R.length)return;const w=R.slice().sort((a,b)=>a.adj-b.adj)[0];
+    WD[cat].filter(([f])=>WORK_DIMS[cat].includes(f)).forEach(([f,dim])=>{const R=rows.filter(x=>x.f===f);if(!R.length)return;const w=R.slice().sort((a,b)=>a.adj-b.adj)[0];
       s+=`<table class="dense" style="width:100%;margin-top:6px;table-layout:fixed"><colgroup><col style="width:46%"><col><col><col></colgroup><thead><tr><th>${dim}</th><th>n</th><th>/shot</th><th>/18</th></tr></thead><tbody>`+R.map(x=>`<tr class="${x.n<5?'dim':''}"><td>${x===w&&x.adj<-0.05?'<b>'+x.label.split(' · ')[1]+'</b>':x.label.split(' · ')[1]}</td><td>${x.n}</td><td class="${cls(x.per,0.02)}">${sg(x.per,2)}</td><td class="${cls(x.p18)}">${sg(x.p18,1)}</td></tr>`).join('')+'</tbody></table>'});
     s+='</details>'});
   return s+`<details class="how"><summary>How this works</summary><div class="sub">Ranking: strokes lost per 18, shrunk toward the benchmark by ${WK} average shots so small samples rank lower (this app's own method). Rows under 5 shots are dimmed. Each category total here is the sum of its shot-level rows, so it can differ from the component chart above, which also counts holes that can't be split shot by shot (and treats par 5 approaches at hole level). Tap <b>Track</b> to follow a line in Practice tracking.</div></details>`;
