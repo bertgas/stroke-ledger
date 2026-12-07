@@ -38,9 +38,9 @@ with sync_playwright() as pw:
     for name, par, yds, mode, extra, exp in S:
         got = hole(par, yds, mode, extra)
         check(name, all(got[k] == v for k, v in exp.items()), got)
-    # Needed fields are flagged in amber until filled
+    # Needed fields are flagged in red until filled
     hole(5, 'null', 'none', "{fw:'H'}")
-    check('No yardage · par 5: both needed labels amber until filled', pg.locator('#need-hl em[style*=amber]').count() == 1 and 'needed for driving strokes gained' in pg.inner_text('.hsec[data-sec=drv]'))
+    check('No yardage · par 5: both needed labels red until filled', pg.locator('#need-hl em[style*=red]').count() == 1 and 'needed for driving strokes gained' in pg.inner_text('.hsec[data-sec=drv]'))
     # Typed hole length: par 5 splits driving / approach and gives drive distance
     pg.evaluate("""() => { const T = window.__SL_TEST, h = T.state.rounds[0].holes[0]; Object.assign(h, {score: 5, putts: 2, pd: ['c', 'b'], ap: 'c', lie: 'F', gir: 'Y', an: 3}); T.render() }""")
     before = pg.evaluate("(() => { const T = window.__SL_TEST, r = T.state.rounds[0]; r.holes[0].done = true; const c = T.calc([Object.assign({}, r, {holes: [r.holes[0]], nHoles: 1})]); r.holes[0].done = false; return c.ott5 })()")

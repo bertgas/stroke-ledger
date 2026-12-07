@@ -8,43 +8,43 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Stroke Ledger">
-<meta name="theme-color" content="#EDF0EC" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F1712" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#EDF0EC;--surface:#FBFCFA;--ink:#17231C;--muted:#5C6B62;--line:#D3DAD3;
-  --green:#1E6B4B;--green-soft:#DCEBE2;--red:#B93A26;--red-soft:#F6DDD7;
-  --blue:#2A6DA6;--amber:#A56F0C;--violet:#7B4FA3;--chip:#E3E8E2;--seg-ink:#fff;
+  --bg:#FFFFFF;--surface:#FAFAFA;--ink:#0A0A0A;--muted:#737373;--line:#E8E8E8;
+  --green:#0E9F55;--green-soft:#E7F6EE;--red:#E0312F;--red-soft:#FCEAEA;
+  --blue:#3D3D3D;--amber:#8C8C8C;--violet:#B5B5B5;--chip:#F1F1F1;--seg-ink:#FFFFFF;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#0F1712;--surface:#17221B;--ink:#E7EEE8;--muted:#93A399;--line:#263329;
-    --green:#58B888;--green-soft:#1E3327;--red:#E8735D;--red-soft:#3A1F19;
-    --blue:#6FA8DC;--amber:#D9A441;--violet:#B79AD9;--chip:#212E25;--seg-ink:#0F1712;
+    --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;
+    --green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;
+    --blue:#CFCFCF;--amber:#8F8F8F;--violet:#575757;--chip:#161616;--seg-ink:#000000;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0F1712;--surface:#17221B;--ink:#E7EEE8;--muted:#93A399;--line:#263329;
-  --green:#58B888;--green-soft:#1E3327;--red:#E8735D;--red-soft:#3A1F19;
-  --blue:#6FA8DC;--amber:#D9A441;--violet:#B79AD9;--chip:#212E25;--seg-ink:#0F1712;
+  --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;
+    --green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;
+    --blue:#CFCFCF;--amber:#8F8F8F;--violet:#575757;--chip:#161616;--seg-ink:#000000;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.35 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
-h1,h2,h3{font-family:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;margin:0;font-weight:700;letter-spacing:-.01em}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.35 "Geist",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Geist","Geist",system-ui,sans-serif;margin:0;font-weight:700;letter-spacing:-.01em}
 main{max-width:520px;margin:0 auto;padding:12px 14px 96px}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .sub{color:var(--muted);font-size:12px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
-.course{font:700 19px "Bricolage Grotesque",sans-serif}
+.course{font:700 19px "Geist",sans-serif}
 .ghost{background:none;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}
 .warn{background:var(--red-soft);color:var(--red);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
 .note{background:var(--green-soft);border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .row9+.row9{border-top:1px dashed var(--line);margin-top:2px;padding-top:2px}
 .cell{background:none;border:0;border-bottom:3px solid transparent;padding:3px 0 2px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:50px}
 .cell .hn{font-size:10px;color:var(--muted)}
-.cell .sv{display:grid;place-items:center;width:25px;height:25px;font:600 14px "Instrument Sans",sans-serif;font-variant-numeric:tabular-nums}
+.cell .sv{display:grid;place-items:center;width:25px;height:25px;font:600 14px "Geist",sans-serif;font-variant-numeric:tabular-nums}
 .cell.cur{background:var(--green-soft);border-bottom-color:var(--green);border-radius:8px 8px 0 0}
 .cell.bird .sv,.cell.eag .sv{border:1.5px solid var(--green);border-radius:50%;color:var(--green)}
 .cell.eag .sv{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--green)}
@@ -97,7 +97,7 @@ main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-b
 .seg button.on{background:var(--green);border-color:var(--green);color:var(--seg-ink)}
 .stepper{display:flex;align-items:center;gap:8px}
 .stepper button{width:72px;min-height:60px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font-size:30px;line-height:1}
-.stepper .big{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font:700 56px/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
+.stepper .big{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font:700 56px/1 "Geist",sans-serif;font-variant-numeric:tabular-nums}
 .big .rn{font:700 13px/1.1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
 .big .rn.s-cc,.big .rn.s-c{color:var(--green)}.big .rn.s-qq,.big .rn.s-q{color:var(--amber)}
 .big .num{display:inline-flex;align-items:center;justify-content:center;min-width:1.3em;height:1.3em;padding:0 .1em;box-sizing:border-box;border:2.5px solid transparent;margin:4px}
@@ -122,14 +122,14 @@ textarea{min-height:110px;font-size:12px;font-family:ui-monospace,Menlo,monospac
 .fl label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
 
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:6px 0 4px}
-.head .score{font:700 44px/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
+.head .score{font:700 44px/1 "Geist",sans-serif;font-variant-numeric:tabular-nums}
 .head .score small{font-size:20px;color:var(--muted);font-weight:500;margin-left:6px}
 .head .gap{text-align:right}
 table.dsp td:nth-child(n+2),table.dsp th:nth-child(n+2){text-align:right}.dscw{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}figure.dsc{margin:0;flex:1 1 140px;max-width:200px}figure.dsc figcaption{font-size:11.5px;color:var(--muted);text-align:center}
 table.shm td,table.shm th{padding-left:3px;padding-right:3px;text-align:center}table.shm td:first-child,table.shm th:first-child{text-align:left}
 details.how{font-size:12.5px;color:var(--muted);margin:4px 0 2px}details.how summary{cursor:pointer;min-height:28px;display:list-item;color:var(--muted)}details.how[open] summary{margin-bottom:2px}details.how .sub{margin-top:0}
 details.tots{font-size:12.5px;color:var(--muted);margin-top:2px}details.tots summary{cursor:pointer;min-height:24px}
-.head .gap b{display:block;font:700 30px/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
+.head .gap b{display:block;font:700 30px/1 "Geist",sans-serif;font-variant-numeric:tabular-nums}
 .good{color:var(--green)}.bad{color:var(--red)}.neu{color:var(--muted)}
 
 h3{font-size:14.5px;margin:16px 0 6px}
@@ -174,9 +174,9 @@ table.dense th,table.dense td{padding:2px 3px;font-size:11.5px;line-height:1.25}
    with later tiles (dense), so a full-width section never leaves a hole next to it. */
 .dgrid{grid-auto-flow:row dense;grid-auto-rows:4px;row-gap:0;align-items:start}.dgrid .dcell{margin-bottom:8px}
 .dcell.dstat,.dcell.dstat.df{grid-column:auto;height:112px;overflow:hidden;display:flex;flex-direction:column}
-.dstat .dlab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dstat .dlab{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dstat .dsub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
-.dfix{min-width:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);border-style:dashed}.dtv{display:block;font:700 26px/1.15 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums;margin:2px 0}
+.dfix{min-width:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);border-style:dashed}.dtv{display:block;font:700 26px/1.15 "Geist",sans-serif;font-variant-numeric:tabular-nums;margin:2px 0}
 .dlist{margin:8px 0}.drow{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.drow .dname{flex:1;min-width:0;font-size:14px}.drow .tog{min-width:44px;min-height:40px}
 .dadd{display:flex;flex-wrap:wrap;gap:6px}.dadd .tog{min-height:36px;font-size:13px}.dadd .tog.on{background:var(--green);color:#fff;border-color:var(--green)}
 .sectog button[data-v=shot].on{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -212,13 +212,13 @@ summary{cursor:pointer}
 .empty{padding:36px 8px;text-align:center;color:var(--muted)}
 .svgc{width:100%;height:auto;display:block}
 
-.tog{min-height:32px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);padding:0 10px;font-size:12.5px;font-weight:500;font-family:"Instrument Sans",system-ui,sans-serif;letter-spacing:0}
+.tog{min-height:32px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);padding:0 10px;font-size:12.5px;font-weight:500;font-family:"Geist",system-ui,sans-serif;letter-spacing:0}
 .bagrow{padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:6px}.tog.use{min-height:36px;padding:0 12px}.tog.use.on{background:var(--green);color:#fff;border-color:var(--green)}
 select.clubsel{width:100%;min-height:46px;font-size:16px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 tr.grp2 td{border-top:1px solid var(--line)}
 .gmx{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:340px;margin:4px 0 6px}
 .gmc{border:1px solid var(--line);border-radius:8px;min-height:62px;padding:5px 6px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1.15}
-.gmc span{font-size:11px;color:var(--muted)}.gmc b{font:700 18px/1.1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}.gmc i{font-style:normal;font-size:11px;color:var(--muted)}
+.gmc span{font-size:11px;color:var(--muted)}.gmc b{font:700 18px/1.1 "Geist",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}.gmc i{font-style:normal;font-size:11px;color:var(--muted)}
 .gmc.hit{border-color:var(--green)}
 .cta.muted{opacity:.6}.savemiss{margin:8px 0 6px}
 .field.pulse{animation:pulse 1.2s ease-out 1}@keyframes pulse{0%{box-shadow:0 0 0 0 var(--amber)}100%{box-shadow:0 0 0 10px transparent}}
@@ -312,7 +312,7 @@ nav button{min-height:50px}
 @media (min-width:1100px){
   .d-only{display:block}.m-only{display:none}
   nav{top:0;bottom:0;right:auto;width:184px;flex-direction:column;justify-content:flex-start;border-top:0;border-right:1px solid var(--line);padding:18px 10px;gap:2px}
-  nav::before{content:"Stroke Ledger";font:700 19px/1.2 "Bricolage Grotesque",sans-serif;color:var(--ink);padding:4px 12px 16px}
+  nav::before{content:"Stroke Ledger";font:700 19px/1.2 "Geist",sans-serif;color:var(--ink);padding:4px 12px 16px}
   nav button{flex:0 0 auto;min-height:42px;text-align:left;padding:0 12px;border-top:0;border-left:3px solid transparent;border-radius:0 8px 8px 0;font-size:14.5px}
   nav button.on{border-left-color:var(--green);background:var(--chip)}
   #sync{bottom:14px;right:18px}#upd{left:auto;right:18px;bottom:44px;max-width:440px}
@@ -351,6 +351,91 @@ nav button{min-height:50px}
 @media (min-width:1700px){
   .wgrid{columns:3 480px}
   .dcell.df{grid-column:span 3}.dcell.dstat,.dcell.dstat.df{grid-column:auto}
+}
+/* ==== Mono theme (Dec 2026). Black/white run the interface; green and red are reserved for what the data means
+   (strokes gained/lost, birdie/bogey, good/bad). Selected states invert ink instead of turning green. ==== */
+body{font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-feature-settings:"tnum" 1,"ss01" 1;letter-spacing:-.005em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,h2,h3{font-family:"Geist",system-ui,sans-serif;font-weight:600;letter-spacing:-.025em}
+h3{font-size:14px;font-weight:600;letter-spacing:-.015em;color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:1.5px solid var(--ink);outline-offset:2px}
+::selection{background:var(--ink);color:var(--bg)}
+.sub{font-size:12px}
+.course{font:600 19px/1.15 "Geist",sans-serif;letter-spacing:-.02em}
+/* Hairlines, one radius family */
+.ghost,.acts button,.tog,.chip,.seg button,.stepper button,input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],textarea,select.clubsel,.qg select,.qg input,.ogr,.optbar,.shg button,.gmc{border-width:1px}
+.seg button{border-radius:10px;background:transparent;font-weight:500;transition:background .12s,color .12s,border-color .12s}
+.seg button.on,.calc .seg button.on,.shg button.on,.tog.use.on,.dadd .tog.on,.sectog button[data-v=shot].on,.seg.mis button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip{background:transparent;font-weight:500;border-color:var(--line)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ghost{border-radius:999px;padding:7px 14px;font-weight:500}
+.acts button{border-radius:999px;background:transparent;padding:0 13px}
+.acts .savetop{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding:0 16px}
+.cta{background:var(--ink);color:var(--bg);border-radius:999px;font-weight:600;letter-spacing:-.01em}
+#upd button{background:var(--bg);color:var(--ink);border-radius:999px}
+.tog{background:transparent;font-family:"Geist",system-ui,sans-serif;border-radius:999px}
+.optg .tog{border-radius:10px}.optg .tog.on{background:var(--chip);border-color:var(--ink);color:var(--ink)}
+.stepper button{border-radius:999px;background:transparent;font-weight:300}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],textarea,select.clubsel{background:transparent;border-radius:10px}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
+/* Cards: barely-there surfaces, hairline borders */
+.panel,.dcell,.strip,.pblk,.hsec,.optbar{background:var(--surface);border-color:var(--line);border-radius:14px}
+.hsec{border-left-width:1px;border-left-color:var(--line)}
+.sech b{font:500 11px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.1em;color:var(--ink)}
+.sech .nd{color:var(--red)}.flag{color:var(--red)}
+.optbar{border-style:solid}
+.note{background:var(--chip);color:var(--ink);border-radius:10px}
+.warn{border-radius:10px}
+.pk{font-family:"Geist Mono",ui-monospace,monospace;letter-spacing:.06em}
+.pk{font-size:10.5px;font-weight:500}
+.field>label{font-weight:500}
+.field{border-top-color:var(--line)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--ink)}100%{box-shadow:0 0 0 10px transparent}}
+/* Scorecard strip: birdies ring green, bogeys box red; current hole is an ink underline */
+.strip{padding:6px 4px}
+.cell .hn{font:500 9.5px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.04em}
+.cell .sv{font:500 14px "Geist",sans-serif}
+.cell.cur{background:var(--chip);border-bottom:2px solid var(--ink);border-radius:8px 8px 0 0}
+.row9+.row9{border-top:1px solid var(--line)}
+.holehead h2{font-size:34px;font-weight:600;letter-spacing:-.04em}
+/* Big numbers: tight, light-weight display */
+.stepper .big,.head .score,.head .gap b,.dtv,.gmc b{font-family:"Geist",sans-serif;font-weight:600;letter-spacing:-.045em}
+.head .score{font-size:46px}
+.head .score small{font-size:18px;letter-spacing:-.01em;font-weight:400}
+.dtv{font-size:30px;line-height:1.1}
+.big .rn{font:500 11px/1.1 "Geist Mono",ui-monospace,monospace;letter-spacing:.12em;color:var(--muted)}
+.big .rn.s-qq,.big .rn.s-q{color:var(--red)}
+/* Bars: thin tracks, crisp zero line */
+.bt{background:var(--chip);border-radius:3px}
+.bar{top:4px;bottom:4px;border-radius:2px}
+.bz{background:var(--muted);opacity:.7;width:1px}
+.brow{font-size:12.5px}
+/* Tables */
+th{font:500 11px/1.3 "Geist Mono",ui-monospace,monospace;letter-spacing:.02em;border-bottom:1px solid var(--ink)}
+td{border-bottom-color:var(--line)}
+tr.grp td{font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.02em}
+.cardg th,.cardg td{border-bottom-color:var(--line)}
+.stack{border-radius:4px}
+.legend i{border-radius:50%}
+.src{font-family:"Geist Mono",ui-monospace,monospace;font-weight:500}
+.cite{color:var(--muted)}
+.srcl a{color:var(--ink);text-decoration-color:var(--muted)}
+.calc{border:1px solid var(--ink)}
+.calcbar{background:var(--ink);color:var(--bg)}
+.gmc.hit{border-color:var(--green)}
+#sync{background:var(--chip);font-family:"Geist Mono",ui-monospace,monospace;letter-spacing:.04em}
+#upd{background:var(--ink);color:var(--bg);border-radius:14px}
+/* Sticky bars: frosted black/white */
+.freeze,.scorebar{background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(18px);backdrop-filter:saturate(1.4) blur(18px);box-shadow:none}
+nav{background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(20px);backdrop-filter:saturate(1.4) blur(20px);border-top-color:var(--line)}
+nav button{font:500 10px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;border-top:2px solid transparent}
+nav button.on{color:var(--ink);border-top-color:var(--ink);font-weight:600}
+@media (min-width:1100px){
+  nav{background:var(--bg);border-right-color:var(--line);padding:22px 12px}
+  nav::before{content:"Stroke Ledger";font:600 17px/1.2 "Geist",sans-serif;letter-spacing:-.025em;padding:4px 12px 22px}
+  nav button{font:500 14px/1 "Geist",sans-serif;letter-spacing:-.01em;text-transform:none;border-left:0;border-top:0;border-radius:8px;padding:0 12px}
+  nav button.on{background:var(--chip);color:var(--ink);border-top:0}
+  nav button:hover:not(.on){color:var(--ink)}
+  .ahead .chip{min-height:30px}
 }
 </style>
 </head>
@@ -1654,7 +1739,7 @@ function viewPlay(){
   // hole length: no scorecard yardage, par 5 (splits driving from approach) or par 4 driven green. Yards left: par 5, or par 4
   // when the approach was not the 2nd shot (punch-out, re-tee). Elsewhere both only add exact yardage and drive distance.
   const cardY=!!yd&&!(r.ydsMan&&r.ydsMan[r.cur]),dlNeed=h.par===5||(h.par===4&&apShot(h)>2),hlNeed=!cardY&&(h.par===5||(h.par===4&&h.fw==='G'));
-  const amb=' style="color:var(--amber)"',HL=h.par>=4&&!cardY&&(hlNeed||optOn('drive'))?`<div class="field"><label id="need-hl">Hole length <em${hlNeed&&!yd?amb:''}>yds from your tee · ${hlNeed?(h.par===5?'needed to split driving from approach':'needed for driving strokes gained'):'optional · with yards left gives drive distance'}</em></label><input type="number" inputmode="numeric" data-hl="1" value="${yd||''}" placeholder="from the tee sign or GPS">${yd&&yd<(h.par===5?350:h.par===4?200:0)?`<div class="flag">${yd} yds is short for a par ${h.par}: check the number.</div>`:''}</div>`:'';
+  const amb=' style="color:var(--red)"',HL=h.par>=4&&!cardY&&(hlNeed||optOn('drive'))?`<div class="field"><label id="need-hl">Hole length <em${hlNeed&&!yd?amb:''}>yds from your tee · ${hlNeed?(h.par===5?'needed to split driving from approach':'needed for driving strokes gained'):'optional · with yards left gives drive distance'}</em></label><input type="number" inputmode="numeric" data-hl="1" value="${yd||''}" placeholder="from the tee sign or GPS">${yd&&yd<(h.par===5?350:h.par===4?200:0)?`<div class="flag">${yd} yds is short for a par ${h.par}: check the number.</div>`:''}</div>`:'';
   const DL=h.par>=4&&h.fw!=='G'&&(dlNeed||optOn('drive'))?`<div class="field"><label>Yards left after tee shot <em${dlNeed&&h.dl==null?amb:''}>${dlNeed?(h.par===5?'needed for driving strokes gained':'needed: approach was not your 2nd shot'):'optional · sets approach distance'+(yd?' and drive distance':'')}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:yd?'':`<div class="flag">Drive distance needs the hole length${HL?' above':' (Show all)'}.</div>`):''}</div>`:'';
   let D='',A='',G='',P='';if(h.par>=4)D+=`${HL}${optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div>`:''}<div class="field"><label id="need-fw">Fairway${h.par===4?' <em>Green = drove it on</em>':''}</label>${seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw')}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}</div>${DL}${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
   if(h.par===5&&h.fw!=='G')A+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
@@ -1663,7 +1748,7 @@ function viewPlay(){
   <div class="pdl"><b>Lie</b></div>${seg(LK.map((k,i)=>[k,LS[i]]),h.lie,'lie','tight')}
   ${optOn('clubs')?`<div class="pdl"><b>Club</b> · optional</div>${clubSelect(appClubs(),h.ac,'acs','Not logged')}`:''}${strikeUI(h,'A')}${shapeUI(h,'A')}${dispUI(h,'A')}${optOn('clubs')?`<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>`:''}</div>`;
   A+=`<div class="field"><label id="need-gir">Approach result <em>where the approach finished</em></label>${seg([['OL','Long-L'],['O','Long'],['OR','Long-R'],['L','Left'],['Y','On green'],['R','Right'],['SL','Short-L'],['S','Short'],['SR','Short-R']],h.gir,'gir','g3')}<div class="sub" style="margin-top:4px">Green in regulation: <b>${girReg(h)?'Yes':'No'}</b> · from score and putts (on in ${Math.max(0,h.score-h.putts)}${h.putts===0?', holed from off the green':''}, regulation is ${h.par-2}). A missed approach followed by a chip on can still be a GIR.</div></div>`;
-  if(h.gir&&h.gir!=='Y')G+=`<div class="field"><label id="need-arg">First shot off the green <em${need.length?' style="color:var(--amber)"':''}>${need.length?'needed: '+need.join(', '):'✓ short game captured'}</em></label>
+  if(h.gir&&h.gir!=='Y')G+=`<div class="field"><label id="need-arg">First shot off the green <em${need.length?' style="color:var(--red)"':''}>${need.length?'needed: '+need.join(', '):'✓ short game captured'}</em></label>
   <div class="pdl"><b>Distance to hole</b> · yds</div>${seg(GK.map((k,i)=>[k,GS[i]]),h.gd,'gd','tight')}
   <div class="pdl"><b>Lie</b></div>${seg(GLK.map((k,i)=>[k,GLS[i]]),h.gl,'gl','tight')}
   ${optOn('ss')?`<div class="pdl"><b>Short-sided?</b> · optional · little green between you and the hole</div>${seg([[1,'Yes'],[0,'No']],h.ss,'ss','tight')}`:''}
@@ -2340,7 +2425,7 @@ function statTile(id,x){
 }
 function dashView(x){
   const L=dashList(),ed=!!state.dashEdit;x=Object.assign({},x,{dash:true});
-  let s=`<div class="acts" style="justify-content:space-between;align-items:center;margin:4px 0 8px"><b>My dashboard</b><button data-a="dedit" style="${ed?'background:var(--green);color:#fff;border-color:var(--green);font-weight:600;padding:0 18px':''}">${ed?'Done':'Edit dashboard'}</button></div>`;
+  let s=`<div class="acts" style="justify-content:space-between;align-items:center;margin:4px 0 8px"><b>My dashboard</b><button data-a="dedit" style="${ed?'background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding:0 18px':''}">${ed?'Done':'Edit dashboard'}</button></div>`;
   if(ed){
     s+='<div class="sub">Reorder with ↑ ↓, choose half or full width for sections (number tiles are always one cell, all the same size), remove with ×. Add anything from the lists below. Your layout syncs with your account.</div><div class="dlist">';
     L.forEach((d,i)=>{s+=`<div class="drow"><div class="dname">${DTITLE[d.id]}</div>${/^(sg|m|x)\./.test(d.id)?'<span class="tog dfix" title="Number tiles are always one cell">Tile</span>':`<button class="tog" data-a="dsize" data-v="${i}" aria-label="Width">${d.w==='h'?'½':'Full'}</button>`}<button class="tog" data-a="dup" data-v="${i}" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="tog" data-a="ddn" data-v="${i}" ${i<L.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="tog" data-a="ddel" data-v="${i}" aria-label="Remove ${esc(DTITLE[d.id])}">×</button></div>`});
