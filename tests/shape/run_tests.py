@@ -29,8 +29,8 @@ with sync_playwright() as pw:
     T("""() => { const T = window.__SL_TEST, s = T.state;
         s.rounds = [{id: 'e', date: '2026-12-05', course: 'E', nHoles: 18, holes: Array.from({length: 18}, () => T.newHole(4)), cur: 0, finished: false}];
         s.activeId = 'e'; s.entryHide = ['clubs']; T.act('nav', 'play'); }""")
-    check('New group starts collapsed even with an older saved list', pg.locator('button[data-a=shp]').count() == 0 and 'Shot shape' in pg.inner_text('.optbar'))
-    pg.click('button[data-a=optmode]')
+    check('New group starts collapsed even with an older saved list', pg.locator('button[data-a=shp]').count() == 0 and 'Shot shape' not in pg.inner_text('.optbar'))
+    pg.click('button[data-a=optpanel]'); pg.click('.optpick button[data-v=shape]')
     H = lambda: T("window.__SL_TEST.state.rounds[0].holes[0]")
     grid = lambda u: T(f"[...document.querySelectorAll('button[data-a=shg][data-v^=\"{u}:\"]')].map(b => b.dataset.v)")
     check('Show optional details reveals it: intent row + one grid on the tee shot and the approach',
@@ -76,7 +76,6 @@ with sync_playwright() as pw:
     check('Older curve entries convert: as intended / over / under / double cross / curved L-R', conv == ['Y', 'O', 'U', 'X', 'X', 'O', 'U', 'X', 'Y', 'CL', 'CR'], conv)
     T("() => { const T = window.__SL_TEST, h = T.state.rounds[0].holes[2]; Object.assign(h, {iT: 'dr', lT: 'O', cT: 'hk'}); T.state.rounds[0].cur = 2; T.render() }")
     check('Older entry shows on the grid as its converted cell (draw + hook = on line, over)', pg.locator('button[data-a=shg][data-v="T:O:O"].on').count() == 1)
-    T("() => { const T = window.__SL_TEST; T.act('opthide', 'shape'); T.render() }")
     check('Turning it on stores an opt-in marker', '+shape' in T("window.__SL_TEST.state.entryHide") and 'clubs' in T("window.__SL_TEST.state.entryHide"))
     T("() => { const T = window.__SL_TEST; T.act('nav', 'play') }")
     check('Once on, shown without opening optional details', pg.locator('button[data-a=shp]').count() == 6 and pg.locator('button[data-a=shg]').count() >= 18)

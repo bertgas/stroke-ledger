@@ -74,7 +74,8 @@ main[data-view=play]{padding-bottom:var(--scoreH,96px)}
 .scorebar .field>label{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:0;min-width:58px}
 .scorebar .stepper{flex:1}.scorebar .stepper button{min-height:44px;width:58px;font-size:24px}.scorebar .stepper .big{font-size:28px;gap:1px}.scorebar .big .num{margin:2px}
 .acts .savetop{background:var(--green);color:var(--seg-ink);border-color:var(--green);font-weight:700;padding:0 12px}.acts .savetop.muted{opacity:.6}
-.freeze .optbar{margin:4px 0 6px;padding:4px 6px 4px 10px}.freeze .optbar .tog{min-height:36px}
+.freeze .optbar{margin:4px 0 6px;padding:4px 6px 4px 10px}.freeze .optbar .tog{min-height:36px}.freeze .optbar>div{min-width:0}.freeze .optbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.optpick{margin:0 0 8px}.optpick .tog{min-height:40px;justify-content:center}
 main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-bottom:var(--scoreH,0px)}
 .hsec{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:10px;margin:10px 0;background:var(--surface);overflow:hidden}
 .sech{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:0;background:none;text-align:left}
@@ -598,7 +599,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-07.11';
+const BUILD='2026-12-07.13';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -621,12 +622,11 @@ const OPTG=[['clubs','Clubs','tee club, approach club, edit bag'],['shape','Shot
 // Groups added later start collapsed for everyone; showing one stores '+key' in entryHide (an opt-in marker), so older lists still read right.
 const OPTOFF=new Set(['shape','disp']);
 const optHidden=g=>{const L=Array.isArray(state.entryHide)?state.entryHide:[];return OPTOFF.has(g)?!L.includes('+'+g):L.includes(g)};
-// state.optMode: 'all' = every optional detail shown, 'none' = all collapsed, null = the New round choice. Set from the
-// hole screen; changing the New round choice clears it.
+// One list of optional details (state.entryHide), chosen per detail on New round or from the hole screen's Optional details panel.
 // Hole-entry sections open on this hole only; landing on another hole starts them all collapsed again.
 const secList=r=>state.secOpen&&state.secOpen.key===r.id+':'+r.cur?state.secOpen.list:[];
 const secIsOpen=(r,k)=>window.__SL_SECS_OPEN===true||secList(r).includes(k); // test suites that tap fields directly set the flag
-const optOn=g=>state.optMode==='all'?true:state.optMode==='none'?false:!optHidden(g);
+const optOn=g=>!optHidden(g);
 /* ---------- Shot shape: intent vs outcome (optional) ----------
    Tee shot on par 4/5 (u='T') and the approach (u='A'): intended shape h.iT/h.iA (dr/st/fd), where it started vs the intended
    start line h.lT/h.lA (L/O/R), and the shape vs the intent h.oT/h.oA: Y as intended, O over, U under, X double cross; when
@@ -694,7 +694,7 @@ const clubOrder=(present,list)=>{const b=list||bag();return b.filter(k=>present[
 function lastClub(r){const b=teeClubs();for(let i=r.cur-1;i>=0;i--){const x=r.holes[i];if(x.par>=4&&x.tc)return b.includes(x.tc)?x.tc:b[0]}return b[0]}
 function bagPanel(){
   const b=bag(),max=BAG_MAX,ht=hideOf('t'),ha=hideOf('a');
-  let s='<div class="panel" style="margin-top:8px"><div class="sub" style="margin-bottom:6px"><b>My bag</b> · enter each club once. <b>Tee</b> and <b>Approach</b> choose which clubs the round-entry dropdowns offer for that shot. Renaming, hiding or removing a club never changes past rounds.</div>';
+  let s='<div class="panel" style="margin-top:8px"><div class="fl" style="margin-bottom:8px"><label>Golfer</label>'+seg([['R','Right-handed'],['L','Left-handed']],state.hand==='L'?'L':'R','hand')+'</div><div class="sub" style="margin-bottom:6px"><b>My bag</b> · enter each club once. <b>Tee</b> and <b>Approach</b> choose which clubs the round-entry dropdowns offer for that shot. Renaming, hiding or removing a club never changes past rounds.</div>';
   b.forEach((k,i)=>{const t=!ht.includes(k),a=!ha.includes(k),nm=esc(clubName(k));
     s+=`<div class="bagrow"><div style="display:flex;gap:6px;align-items:center"><input type="text" data-bag="${esc(k)}" value="${nm}" maxlength="16" aria-label="Club name" style="min-height:40px;flex:1;min-width:0"><button class="tog" data-a="bagdel" data-v="${esc(k)}" ${b.length>1?'':'disabled'} aria-label="Remove ${nm}">×</button></div>
     <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><button class="tog use${t?' on':''}" data-a="baguse" data-v="t:${esc(k)}" aria-pressed="${t}" aria-label="Offer ${nm} for tee shots">${t?'✓ ':''}Tee</button><button class="tog use${a?' on':''}" data-a="baguse" data-v="a:${esc(k)}" aria-pressed="${a}" aria-label="Offer ${nm} for approaches">${a?'✓ ':''}Approach</button><span style="flex:1"></span><button class="tog" data-a="bagup" data-v="${i}" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="tog" data-a="bagdn" data-v="${i}" ${i<b.length-1?'':'disabled'} aria-label="Move down">↓</button></div></div>`});
@@ -777,7 +777,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -1562,17 +1562,15 @@ function viewSetup(){
   const tee=tees.length?card.tees[s.tee]:null;
   let h=`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px"><h1 style="font-size:28px;margin:0">New round</h1><button class="ghost" data-a="clearsetup" aria-label="Clear all fields on this screen">Clear all</button></div>`;
   h+=`<div class="acts" style="margin:0 0 10px"><button data-a="bagopen">${state.bagOpen?'Close bag editor':'Edit my bag'}</button></div>`+(state.bagOpen?bagPanel():'');
-  h+=`<div class="fl"><label>Golfer</label>${seg([['R','Right-handed'],['L','Left-handed']],state.hand==='L'?'L':'R','hand')}</div>`;
   h+=`<div class="fl"><label for="f-course">Course</label><input id="f-course" type="text" list="courses" value="${esc(s.course||'')}" placeholder="Course name" autocomplete="off"><datalist id="courses">${names}</datalist></div>`;
+  h+=`<button class="ghost" data-a="srchopen" style="width:100%;margin:-4px 0 10px">${s.srchOpen?'Hide course search':'Search for a course'}</button>`;
+  if(s.srchOpen)h+=searchPanel();
   if(tees.length){
     h+='<div class="lab">Tees</div>'+chips(tees.map(t=>[t,esc(t)]),s.tee,'tee');
     if(tee)h+=`<div class="sub" style="margin-bottom:12px">Rating ${tee.rating||'–'} · Slope ${tee.slope||'–'}${tee.yds?' · '+tee.yds.reduce((a,b)=>a+b,0).toLocaleString()+' yds':''}</div>`;
   }
   if(!tee)h+=`<div class="two"><div class="fl"><label for="f-rating">Course rating (optional)</label><input id="f-rating" type="number" step="0.1" inputmode="decimal" value="${esc(s.rating||'')}"></div>
   <div class="fl"><label for="f-slope">Slope (optional)</label><input id="f-slope" type="number" step="1" inputmode="numeric" value="${esc(s.slope||'')}"></div></div>`;
-  h+=`<div class="two"><button class="ghost" data-a="scopen">${s.scOpen?'Hide scorecard import':card?'Update scorecard':'Add scorecard'}</button><button class="ghost" data-a="srchopen">${s.srchOpen?'Hide course search':'Search for a course'}</button></div>`;
-  if(s.scOpen)h+=scPanel();
-  if(s.srchOpen)h+=searchPanel();
   const full=!!(card&&card.pars&&(card.pars.length===9||card.pars.length===18)&&card.pars.every(Boolean));
   const editing=!!(state.scDraft&&state.scDraftSrc==='edit');
   if(card&&card.pars&&card.pars.length&&card.pars.every(Boolean))h+=`<div class="note" style="margin-top:0">Scorecard on file: ${card.pars.length} holes, par ${parTotal(card)}${card.si?', stroke index':''}${tees.length?'':'. No tee data yet.'}${card.srcAi?' · <b>AI-recalled, unverified</b> — confirm against the real card':card.srcOg?' · from OpenGolfAPI':''}${card.edited?' · numbers edited by you':''}</div>`;
@@ -1648,8 +1646,10 @@ function viewPlay(){
   let s=`<div class="freeze"><div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">${r.date} · ${doneCount(r)}/${r.nHoles} saved${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button><button class="savetop${saveMissing(h).length?' muted':''}" data-a="save" aria-label="Save hole${r.cur<r.nHoles-1?' and go to next':''}">${r.cur<r.nHoles-1?'Save ›':'Save'}</button></div></div>`;
   s+=strip(r);
   s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
-  {const hid=OPTG.filter(([g])=>!optOn(g)),open=!hid.length;
-   s+=`<div class="optbar"><div>Optional details<span>${open?'all shown':hid.length===OPTG.length?'all collapsed':'collapsed: '+hid.map(x=>x[1]).join(' · ')}</span></div><button class="tog" data-a="optmode" data-v="${open?'none':'all'}" aria-pressed="${open}">${open?'Collapse all':'Show all'}</button></div></div>`} // closes .freeze
+  {const on=OPTG.filter(([g])=>optOn(g)),op=!!state.optPanel;
+   s+=`<div class="optbar"><div>Optional details<span>${on.length?on.length+' of '+OPTG.length+' shown: '+on.map(x=>x[1]).join(' · '):'none shown'}</span></div><button class="tog" data-a="optpanel" aria-expanded="${op}">${op?'Done':'Choose'}</button></div>`;
+   s+='</div>'; // closes .freeze; the picker sits just below it and scrolls away
+   if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>`}
   // What strokes gained needs (everything else is optional and follows Show all / Collapse all and the New round choice):
   // hole length: no scorecard yardage, par 5 (splits driving from approach) or par 4 driven green. Yards left: par 5, or par 4
   // when the approach was not the 2nd shot (punch-out, re-tee). Elsewhere both only add exact yardage and drive distance.
@@ -2776,8 +2776,8 @@ function act(a,v){
     case 'ss':if(h)h.ss=h.ss===+v?null:+v;break;
     case 'reloadapp':{const go=()=>location.reload();Promise.all(['./','./index.html'].map(u=>fetch(u,{cache:'reload'}).then(r=>r.ok&&caches.open('stroke-ledger-v22').then(c=>c.put(u,r))).catch(()=>{}))).then(go,go);setTimeout(go,4000);return}
     case 'hand':state.hand=v==='L'?'L':'R';break;
-    case 'optmode':state.optMode=v==='all'||v==='none'?v:null;break;
-    case 'opthide':{capSetup();state.optMode=null;const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
+    case 'optpanel':state.optPanel=!state.optPanel;break;
+    case 'opthide':{capSetup();const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
       if(v==='*all'){L.clear();OPTOFF.forEach(g=>L.add('+'+g))}else if(v==='*min'){OPTG.forEach(([g])=>{if(OPTOFF.has(g))L.delete('+'+g);else L.add(g)})}
       else{const k=OPTOFF.has(v)?'+'+v:v;if(L.has(k))L.delete(k);else L.add(k)}state.entryHide=[...L];break}
     case 'sec':if(r){const S=new Set(secList(r));S.has(v)?S.delete(v):S.add(v);state.secOpen={key:r.id+':'+r.cur,list:[...S]}}break;

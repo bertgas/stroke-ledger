@@ -16,23 +16,23 @@ def check(name, ok, detail=''):
     results.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if not ok else ''))
 START = """() => { const T = window.__SL_TEST, s = T.state;
   s.rounds = [{id: 'e', date: '2026-12-07', course: 'Frozen Pines', nHoles: 18, holes: Array.from({length: 18}, () => T.newHole(4)), cur: 0, finished: false}];
-  s.activeId = 'e'; s.optMode = null; T.act('nav', 'play') }"""
+  s.activeId = 'e'; s.entryHide = []; T.act('nav', 'play') }"""
 with sync_playwright() as pw:
     br = pw.chromium.launch(); errs = []
     for W, H in [(390, 844), (1440, 900)]:
         pg = br.new_page(viewport={'width': W, 'height': H}); pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8733/'); pg.evaluate('localStorage.clear()'); pg.reload()
-        pg.evaluate(START); pg.click('button[data-a=optmode]'); open_all(pg)  # show everything so the hole is long
+        pg.evaluate(START); pg.evaluate("() => window.__SL_TEST.act('opthide', '*all')"); open_all(pg)  # show everything so the hole is long
         pg.click('button[data-a=fw][data-v=H]'); pg.click('button[data-a=gir][data-v=L]')
         fr = lambda: pg.evaluate("(() => { const r = document.querySelector('.freeze').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)] })()")
-        inside = pg.evaluate("(() => { const f = document.querySelector('.freeze'); return ['.course', '.strip', '.holehead h2', 'button[data-a=par]', 'button[data-a=save]', 'button[data-a=optmode]'].every(s => f.querySelector(s)) && !f.querySelector('.hsec') && !f.querySelector('button[data-a=step]') })()")
+        inside = pg.evaluate("(() => { const f = document.querySelector('.freeze'); return ['.course', '.strip', '.holehead h2', 'button[data-a=par]', 'button[data-a=save]', 'button[data-a=optpanel]'].every(s => f.querySelector(s)) && !f.querySelector('.hsec') && !f.querySelector('button[data-a=step]') })()")
         check(f'{W}px: top frozen block holds course line with Grid / Finish / Save, strip, hole, par and the optional-details toggle (Score is not there)', inside)
         check(f'{W}px: Save sits in the top bar beside Grid and Finish, and there is no Save button further down', pg.locator('.top .acts button[data-a=save]').count() == 1 and pg.locator('button[data-a=save]').count() == 1)
         pg.evaluate("window.scrollTo(0, 2000)"); pg.wait_for_timeout(150)
         t, b = fr()
         check(f'{W}px: after scrolling down, everything above Score is still on screen at the top', t == 0 and b > 100 and pg.locator('.freeze .holehead h2').is_visible(), (t, b))
-        vis = pg.evaluate("['button[data-a=par][data-v=\"5\"]', 'button[data-a=step][data-v=\"1\"]', 'button[data-a=step][data-v=\"-1\"]', 'button[data-a=optmode]', 'button[data-a=save]'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest(s) !== null })")
-        check(f'{W}px: after scrolling, Par, Score −/+, Show all/Collapse all and Save are on screen and tappable', all(vis), vis)
+        vis = pg.evaluate("['button[data-a=par][data-v=\"5\"]', 'button[data-a=step][data-v=\"1\"]', 'button[data-a=step][data-v=\"-1\"]', 'button[data-a=optpanel]', 'button[data-a=save]'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest(s) !== null })")
+        check(f'{W}px: after scrolling, Par, Score −/+, Optional details Choose and Save are on screen and tappable', all(vis), vis)
         sb = pg.evaluate("(() => { const s = document.querySelector('.scorebar').getBoundingClientRect(), n = document.querySelector('nav').getBoundingClientRect(); return [Math.round(s.bottom), n.width > n.height ? Math.round(n.top) : innerHeight] })()")
         check(f'{W}px: Score bar sits directly on top of the tab bar (bottom of screen on desktop)', abs(sb[0] - sb[1]) <= 1, sb)
         check(f'{W}px: frozen block takes at most 40% of the screen', b <= 0.4 * H, (b, H))
@@ -54,23 +54,26 @@ with sync_playwright() as pw:
         bot = pg.evaluate("(() => { const e = document.getElementById('need-arg').closest('.field').getBoundingClientRect(), s = document.querySelector('.scorebar').getBoundingClientRect(); return [Math.round(e.top), Math.round(s.top)] })()")
         check(f'{W}px: Save jumps to the missing field and it is visible below the frozen header', top >= b - 2 and bot[0] < bot[1], (top, b, bot))
         if W == 390:
-            # Show all / Collapse all
+            # Optional details: pick each one from the hole screen
             pg.evaluate(START)
-            check('Default New round choice: bar offers Show all (Shot shape, Dispersion collapsed)', pg.inner_text('button[data-a=optmode]') == 'Show all' and 'Shot shape' in pg.inner_text('.optbar'))
-            pg.click('button[data-a=optmode]'); open_all(pg)
-            check('Show all: every optional group on the hole, button becomes Collapse all',
-                  pg.locator('button[data-a=shg]').count() > 0 and pg.locator('button[data-a=dsd], input[data-dsp]').count() > 0 and pg.inner_text('button[data-a=optmode]') == 'Collapse all' and 'all shown' in pg.inner_text('.optbar'))
-            pg.click('button[data-a=optmode]')
-            check('Collapse all: no optional controls at all', pg.locator('select[data-sel=tc], button[data-a=stk], button[data-a=shg], input[data-hf=dd]').count() == 0 and 'all collapsed' in pg.inner_text('.optbar'))
+            check('Bar lists what is shown (default: all but Shot shape and Dispersion) with a Choose button', pg.inner_text('button[data-a=optpanel]') == 'Choose' and '6 of 8 shown' in pg.inner_text('.optbar') and pg.locator('.optpick').count() == 0)
+            pg.click('button[data-a=optpanel]')
+            check('Choose opens one toggle per optional detail, below the pinned header', pg.locator('.optpick button[data-a=opthide]').count() == 8 and pg.locator('.freeze .optpick').count() == 0 and pg.inner_text('button[data-a=optpanel]') == 'Done')
+            pg.click('.optpick button[data-v=clubs]'); open_all(pg)
+            check('Turning one off removes only it (clubs gone, strike still there)', pg.locator('select[data-sel=tc]').count() == 0 and pg.locator('button[data-a=stk]').count() > 0 and pg.locator('.optpick button[data-v=clubs][aria-pressed=false]').count() == 1)
+            pg.click('.optpick button[data-v=shape]')
+            check('Turning one on adds only it (shot shape appears, dispersion still off)', pg.locator('button[data-a=shg]').count() > 0 and pg.locator('button[data-a=dsd]').count() == 0)
+            for g in ['strike', 'drive', 'pdx', 'ss', 'why', 'shape']: pg.click(f'.optpick button[data-v={g}]')
+            check('All off: no optional controls at all', pg.locator('select[data-sel=tc], button[data-a=stk], button[data-a=shg], input[data-hf=dd], button[data-a=dsd]').count() == 0 and 'none shown' in pg.inner_text('.optbar'))
+            pg.click('.optpick button[data-v=strike]')
             pg.evaluate("() => { const T = window.__SL_TEST, r = T.state.rounds[0]; r.cur = 1; T.render() }")
-            check('...stays collapsed on the next hole', 'all collapsed' in pg.inner_text('.optbar'))
+            check('Choices carry to the next hole', '1 of 8 shown: Strike' in pg.inner_text('.optbar'))
             pg.reload(); pg.evaluate("() => window.__SL_TEST.act('nav', 'play')")
-            check('...and after reopening the app', pg.evaluate("window.__SL_TEST.state.optMode") == 'none' and 'all collapsed' in pg.inner_text('.optbar'))
+            check('...and after reopening the app; the picker starts closed', '1 of 8 shown: Strike' in pg.inner_text('.optbar') and pg.locator('.optpick').count() == 0)
             pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.rounds[0].finished = true; s.activeId = null; T.act('nav', 'play') }")
-            pg.click('button[data-a=opthide][data-v=clubs]')
-            check('Changing the New round choice goes back to following it', pg.evaluate("window.__SL_TEST.state.optMode") is None)
+            check('Same choices show on the New round screen', pg.locator('.optg .tog.on[data-a=opthide]').count() == 1 and pg.locator('.optg .tog.on[data-v=strike]').count() == 1)
             # On target, straight grid order
-            pg.evaluate(START); pg.click('button[data-a=optmode]'); open_all(pg)
+            pg.evaluate(START); pg.evaluate("() => window.__SL_TEST.act('opthide', '*all')"); open_all(pg)
             txt = pg.inner_text('main')
             check('Dispersion says "On target" (not "On aim")', 'On target' in txt and 'On aim' not in txt)
             cols = pg.evaluate("[...document.querySelector('.shg').querySelectorAll('.shh')].map(e => e.textContent).filter(Boolean)")
@@ -86,13 +89,13 @@ with sync_playwright() as pw:
             check('Score name sits above the number', [m[1] for m in marks.values()] == ['Ace', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double', 'Triple or worse'] and
                   pg.evaluate("document.querySelector('.scorebar .big .rn').getBoundingClientRect().bottom <= document.querySelector('.scorebar .big .num').getBoundingClientRect().top"), marks)
             # Shape grid axes
-            pg.evaluate(START); pg.click('button[data-a=optmode]'); pg.click('.hsec[data-sec=drv] .sech')
+            pg.evaluate(START); pg.evaluate("() => window.__SL_TEST.act('opthide', '*all')"); pg.click('.hsec[data-sec=drv] .sech')
             ax = pg.evaluate("(() => { const x = document.querySelector('.shx .shxt').getBoundingClientRect(), y = document.querySelector('.shx .shyt span').getBoundingClientRect(), g = document.querySelector('.shx .shg').getBoundingClientRect(), b = document.querySelector('.shx .shg button').getBoundingClientRect(); return [x.bottom <= g.top + 1, y.right <= g.left, y.top >= b.top - 2 && y.bottom <= g.bottom + 2, getComputedStyle(document.querySelector('.shx .shyt span')).writingMode, document.querySelector('.shx .shxt').textContent] })()")
             check('Shape grid: Shot Shape title above the columns, Start Line title sideways beside the rows', ax[:3] == [True, True, True] and ax[3] == 'vertical-rl' and ax[4] == 'Shot Shape (vs. Intended)', ax)
-            # Golfer handedness on New round
-            pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.activeId = null; T.act('nav', 'play') }")
-            check('New round: Golfer toggle defaults to Right-handed', pg.locator('button[data-a=hand][data-v=R].on').count() == 1)
-            pg.click('button[data-a=hand][data-v=L]'); pg.reload(); pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.activeId = null; T.act('nav', 'play') }")
+            # Golfer handedness lives in the bag editor
+            pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.activeId = null; s.bagOpen = true; T.act('nav', 'play') }")
+            check('Bag editor: Golfer toggle sits inside it and defaults to Right-handed', pg.locator('.panel button[data-a=hand]').count() == 2 and pg.locator('button[data-a=hand][data-v=R].on').count() == 1)
+            pg.click('button[data-a=hand][data-v=L]'); pg.reload(); pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.activeId = null; s.bagOpen = true; T.act('nav', 'play') }")
             check('Left-handed sticks after reopening', pg.locator('button[data-a=hand][data-v=L].on').count() == 1 and pg.evaluate("window.__SL_TEST.state.hand") == 'L')
             pg.click('button[data-a=hand][data-v=R]')
             # Four sections, all collapsed whenever a hole opens

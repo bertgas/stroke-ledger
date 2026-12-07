@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     T("""() => { const T = window.__SL_TEST, s = T.state;
         s.rounds = [{id: 'e', date: '2026-12-05', course: 'E', nHoles: 18, holes: Array.from({length: 18}, () => T.newHole(4)), cur: 0, finished: false}];
         s.activeId = 'e'; s.entryHide = null; T.act('nav', 'play'); }""")
-    check('Off by default', pg.locator('button[data-a=dsd]').count() == 0 and 'Dispersion' in pg.inner_text('.optbar'))
+    check('Off by default', pg.locator('button[data-a=dsd]').count() == 0 and 'Dispersion' not in pg.inner_text('.optbar'))
     T("() => { const T = window.__SL_TEST; T.act('opthide', 'disp'); T.act('nav', 'play') }")
     check('On: side buttons on the tee shot and approach', pg.locator('button[data-a=dsd][data-v^="T:"]').count() == 6 and pg.locator('button[data-a=dsd][data-v^="A:"]').count() == 6)
     check('No yardage box until a side is picked', pg.locator('input[data-dsp]').count() == 0)
