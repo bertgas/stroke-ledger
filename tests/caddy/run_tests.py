@@ -84,6 +84,19 @@ with sync_playwright() as pw:
     check('Deep rough: no driver or fairway woods', not any(t in ('D', '3W', '5W') for t in rk['deep']), rk['deep'])
     check('Driver only from the tee', 'D' not in rk['long'] and 'D' in rk['tee'], (rk['long'][:5], rk['tee'][:5]))
     check('Cost: penalty side pushes the aim away', rk['cost']['shift'] < 0 and rk['cost']['p']['R'] < 0.2, rk['cost'])
+    # ---------- Feel shot ----------
+    fs = T("""() => { const T = window.__SL_TEST, s = T.state; s.rounds = []; s.caddy = null; s.cdSit = null; const q = T.cdSit(); q.d = '40';
+      const a = T.cdAdvise(), f = a.feel; q.av.S = {k: 'pen', y: '6'}; const ps = T.cdAdvise().feel; q.av.S = {k: 'ok', y: ''}; q.av.G = {k: 'pen', y: '6'}; const pl = T.cdAdvise().feel;
+      q.av.G = {k: 'ok', y: ''}; q.av.L = {k: 'pen', y: '4'}; const pL = T.cdAdvise().feel; q.av.L = {k: 'ok', y: ''}; q.ws = '15'; q.wc = 12; const into = T.cdAdvise().feel; q.ws = '';
+      q.d = '150'; const none = T.cdAdvise().feel; q.d = '40';
+      return {club: f && f.cb.t, mu: f && f.mu, short: f && f.shortest.tot, psm: ps.m, psmu: ps.mu, plm: pl.m, pLaim: pL.aim, inC: into.calmCarry, inK: into.f.carry, none} }""")
+    check('40 yds (shorter than every shot type): feel shot with the shortest club', fs['club'] == 'LW' and fs['short'] > 40, fs)
+    check('Feel shot finishes at the target with no trouble', abs(fs['mu']) < 1.5, fs['mu'])
+    check('Penalty short: feel shot played long', fs['psm'] > 0 and fs['psmu'] > 0, (fs['psm'], fs['psmu']))
+    check('Penalty long: feel shot played short', fs['plm'] < 0, fs['plm'])
+    check('Penalty left: feel shot aims right', fs['pLaim'] > 0, fs['pLaim'])
+    check('Into the wind: swing for a longer calm carry', fs['inC'] > fs['inK'], (fs['inC'], fs['inK']))
+    check('No feel shot when a full shot type reaches', fs['none'] is None)
     # ---------- Screens ----------
     T("() => { const T = window.__SL_TEST; T.state.caddy = null; T.state.cdSit = null; T.state.hand = 'R'; T.render() }")
     pg.click('nav button[data-v=caddy]')
@@ -94,6 +107,9 @@ with sync_playwright() as pw:
     pg.fill('#cd-d', '150')
     check('Typing a distance shows three options without re-rendering the form', pg.locator('.cdopt').count() == 3 and pg.locator('#cd-d').evaluate('e => e === document.activeElement'))
     check('Plays-like shown', 'Plays like' in pg.inner_text('#cdout'))
+    pg.fill('#cd-d', '35'); ft = pg.locator('.cdopt').first.inner_text()
+    check('Short distance: first card is labelled Feel shot, then full-swing options numbered after it', 'Feel shot' in ft and '1.' in ft and (pg.locator('.cdopt').count() == 1 or '2.' in pg.locator('.cdopt').nth(1).inner_text()), ft)
+    pg.fill('#cd-d', '150')
     pg.click('button[data-a=cdwc][data-v="3"]'); pg.fill('input[data-cs=ws]', '10')
     check('Wind text: 10 mph from your right, pushing left', '10 mph from your right' in pg.inner_text('#cdwt') and 'pushing left' in pg.inner_text('#cdwt'), pg.inner_text('#cdwt'))
     check('Right-to-left wind: top option aims right', 'yds right of the target' in pg.locator('.cdopt').first.inner_text(), pg.locator('.cdopt').first.inner_text())

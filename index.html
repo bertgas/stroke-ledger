@@ -719,7 +719,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-08.2';
+const BUILD='2026-12-08.3';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -2873,7 +2873,36 @@ function cdAdvise(){
     });
   });
   out.sort((a,b)=>a.cost-b.cost);
-  return {D,q,list:out,pl:cdPlaysLike(D,q)};
+  return {D,q,list:out,pl:cdPlaysLike(D,q),feel:cdFeelIf(D,q)};
+}
+/* Feel shot: when the distance is shorter than every shot type with the two shortest clubs finishes, recommend a partial "feel"
+   swing with the shortest club. Ball speed is solved so it finishes at the chosen spot in the conditions; spin scales with ball
+   speed and roll with carry (estimates). The spot is moved long/short and the aim left/right to minimise the chance of the
+   trouble marked, with the club's spread scaled to the shorter shot x1.25 (estimate: feel shots are less repeatable). */
+function cdFeelIf(D,q){
+  const lie=CD_LIE[q.lie]||{},cl=bag().map(cdClub).filter(cb=>cb.t!=='D'&&!(lie.ex&&lie.ex.test(cb.t))).sort((a,b)=>a.carry-b.carry).slice(0,2);if(!cl.length)return null;
+  let min=Infinity,minS=null;cl.forEach(cb=>cdShots().forEach(s=>{const f=cdIn(cb,cdPlan(cb,s),s,q);if(f&&f.tot<min){min=f.tot;minS={cb,s,tot:f.tot}}}));
+  if(!(D<min))return null;
+  const f=cdFeel(cl[0],q,D);return f&&Object.assign(f,{shortest:minS});
+}
+function cdFeel(cb,q,D){
+  const L=CD_LIE[q.lie]||{},w=cdWind(q.ws,q.wc),h=cdElevFt(q)*CDK.ft,firm=CD_FIRM[q.gf||'M'][1],v0=cdCal(cb.la,cb.sp,cb.carry,0).v,k=Math.max(0.15,D/(cb.carry+cb.roll));
+  const sx=Math.max(2,cb.sx*k)*1.25,sy=Math.max(2,cb.sy*k)*1.25;
+  let best=null;for(let m=-15;m<=15;m+=0.5){const c=cdCost(m,sy,sx,q.av,5);if(!best||c.cost<best.cost-1e-9||(Math.abs(c.cost-best.cost)<1e-9&&Math.abs(m)<Math.abs(best.m)))best=Object.assign({m},c)}
+  const fly=(v,wind,hh)=>{const r=cdFly({v:v*(L.v||1),la:cb.la,sp:cb.sp*(v/v0)*(L.sp||1),w:wind,h:hh});if(!r)return null;const roll=cb.roll*(r.x/cb.carry)*firm*(L.ro||1);return {carry:r.x,roll,tot:r.x+roll,lat:-r.y,land:r.land,apex:r.apex}};
+  const F=Math.max(1,D+best.m+cb.by*k),fin=v=>{const r=fly(v,w,h);return r?r.tot:0};
+  const v=cdSolve(fin,F,2,v0*1.05,0.1),r=fly(v,w,h);if(!r||Math.abs(r.tot-F)>2)return null;
+  const calm=fly(v,[0,0],0);
+  return {feel:true,cb,club:cb.n,f:r,calmCarry:calm?calm.carry:null,mu:r.tot-D,aim:best.shift-(r.lat+cb.bx*k),sx,sy,pr:best.p,m:best.m};
+}
+function cdFeelCard(o){
+  const pc=x=>x<0.005?'<1%':Math.round(x*100)+'%',av=cdSit().av,tr=CD_SIDES.filter(([k])=>av[k]&&av[k].k!=='ok').map(([k,l])=>`${l.toLowerCase()} ${pc(o.pr[k])}${av[k].k==='pen'?' (penalty)':''}`);
+  const aim=Math.round(o.aim)===0?'at the target':cdYd(o.aim)+' yds '+(o.aim<0?'left':'right')+' of the target';
+  const why=Math.round(o.m)===0?'':` Played ${cdYd(o.m)} ${o.m>0?'long':'short'} of the target to stay clear of the trouble ${o.m>0?'short':'long'}.`;
+  const sh=o.shortest?` Your shortest shot, ${esc(o.shortest.cb.n)} ${esc(o.shortest.s.n)}, finishes at ${Math.round(o.shortest.tot)}.`:'';
+  return `<div class="cdopt cdtop"><div class="cdoh"><b>1. ${esc(o.club)} · Feel shot</b><span class="sub">shorter than any shot type</span></div>
+    <div>Aim ${aim}. Carry it ${Math.round(o.f.carry)}, rolls ${Math.round(o.f.roll)} → finishes ${cdSide(o.mu,'short','long')}.${why}</div>
+    <div class="sub">${tr.length?'Chance of trouble: '+tr.join(' · ')+'. ':''}${o.calmCarry!=null&&Math.abs(o.calmCarry-o.f.carry)>=1?`Swing for a ${Math.round(o.calmCarry)}-yd carry in calm air. `:''}Spread ±${Math.round(o.sx)} L/R, ±${Math.round(o.sy)} long/short (scaled from your ${esc(o.club)}, widened for a feel swing).${sh}</div></div>`;
 }
 // "Plays like": the calm carry that matches the stock shot of the club nearest the distance, split into wind and elevation parts.
 function cdPlaysLike(D,q){
@@ -2906,9 +2935,10 @@ function cdOut(){
   if(pl)s+=`<div class="cdpl"><div class="cdpln">${Math.round(pl.all)}</div><div><b>Plays like</b><div class="sub">${A.D} yds · wind ${sg(pl.wind)} · elevation ${sg(pl.elev)}. Based on your ${esc(pl.ref)}.</div></div></div>`;
   const q=A.q,tip=cdSlopeTip(q.sl);if(tip)s+=`<div class="flag">${tip}</div>`;
   if(q.lie!=='T'&&q.lie!=='F')s+=`<div class="sub" style="margin:4px 0">${CD_LIE[q.lie].n}: adjusted for less spin${CD_LIE[q.lie].v?' and less ball speed':''} (estimate).</div>`;
-  const per={},top=[];A.list.forEach(o=>{if(top.length<3&&(per[o.k]||0)<2){per[o.k]=(per[o.k]||0)+1;top.push(o)}}); // at most two shots per club
-  if(!top.length)return s+'<div class="flag">No club and shot in your bag finishes near this distance. Check your carries under My bag.</div>';
-  s+=top.map(cdOpt).join('');
+  const per={},top=[],nT=A.feel?2:3;A.list.forEach(o=>{if(top.length<nT&&(per[o.k]||0)<2){per[o.k]=(per[o.k]||0)+1;top.push(o)}}); // at most two shots per club
+  if(A.feel)s+=cdFeelCard(A.feel);
+  if(!top.length)return A.feel?s:s+'<div class="flag">No club and shot in your bag finishes near this distance. Check your carries under My yardages.</div>';
+  s+=top.map((o,i)=>cdOpt(o,i+(A.feel?1:0))).join('');
   const more=A.list.filter(o=>!top.includes(o)).slice(0,6);
   if(more.length)s+=`<details class="how"><summary>More options</summary><div class="sub">${more.map(o=>`${esc(o.club)} · ${esc(o.s.n)}: finishes ${cdSide(o.mu,'short','long')}, aim ${Math.round(o.aim)===0?'at target':cdYd(o.aim)+(o.aim<0?' L':' R')}`).join('<br>')}</div></details>`;
   return s;
@@ -2936,7 +2966,7 @@ function cdShotView(){
   s+=`<details class="how"><summary>How the caddy works · ⚠ model, not measurement</summary><div class="sub">
     <p><b>Flight.</b> Each option is flown through the wind to the target's height by a ball-flight model: drag and lift from the ball's spin ratio, fitted by this app to the Trackman PGA TOUR averages${cite('cdtour')}, checked against wind-tunnel data${cite('cdaero')}, spin decay 4%/s${cite('cdlyu')}. It is calibrated so each club and shot carries exactly your calm yardage. Checked against published wind effects${cite('cdtmwind','cdfore','cdgaus','cdgolfcom','cdrice')}: within a few yards for irons; drivers come out about 5% too wind-sensitive. Wind is taken as steady at every height.</p>
     <p><b>Your data.</b> Carries, roll and shot-type effects are what you enter. Spread left/right and long/short comes from your logged approach dispersion with that club once there are ${CD_LOGN} shots (Analysis → Dispersion), else what you enter, else an estimate. Launch and spin default to Tour averages scaled to your level${cite('cdr22')}.</p>
-    <p><b>Ranking.</b> Each club and shot type is scored on the chance of each miss you marked (Bad ≈ 0.35 strokes, Penalty ≈ 1), expected distance from the target and your comfort. The aim point is the left/right shift that minimises that score, after allowing for wind drift and shot shape. These weights, lie and roll effects and default spreads are this app's estimates. Lie slope is a rule of thumb${cite('cdslope')} and isn't modelled.</p></div></details>`;
+    <p><b>Ranking.</b> Each club and shot type is scored on the chance of each miss you marked (Bad ≈ 0.35 strokes, Penalty ≈ 1), expected distance from the target and your comfort. The aim point is the left/right shift that minimises that score, after allowing for wind drift and shot shape. When the distance is shorter than every shot type you have, the top option is a <b>feel shot</b> with your shortest club: its length is solved to finish at the spot, moved long or short and left or right to stay clear of the trouble you marked. These weights, lie and roll effects and default spreads are this app's estimates. Lie slope is a rule of thumb${cite('cdslope')} and isn't modelled.</p></div></details>`;
   return s;
 }
 function cdWindTxt(q){
@@ -3350,7 +3380,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={shOut,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,cdFly,cdCal,cdClub,cdPlan,cdIn,cdAdvise,cdPlaysLike,cdWind,cdType,cdCost,cdSit,cdData,cdLog,CD_SH,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={shOut,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,cdFly,cdCal,cdClub,cdPlan,cdIn,cdAdvise,cdPlaysLike,cdFeel,cdFeelIf,cdWind,cdType,cdCost,cdSit,cdData,cdLog,CD_SH,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
