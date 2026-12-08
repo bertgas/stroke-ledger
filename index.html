@@ -441,6 +441,12 @@ nav button.on{color:var(--ink);border-top-color:var(--ink);font-weight:600}
 main[data-view=play] .hsec{overflow:visible}
 main[data-view=play] .sech{position:sticky;top:calc(var(--freezeH,0px) - 8px);z-index:4;background:var(--surface);border-radius:14px 14px 0 0}
 main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
+/* Finish round sheet */
+.sheetbg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadein .15s ease-out}
+.sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:61;width:min(560px,100%);max-height:90vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;animation:sheetup .2s cubic-bezier(.2,.8,.2,1)}
+.sheet h2{margin:0;font-size:24px}.sheet .sub{margin-top:-8px}.sheet .cta{width:100%;margin:4px 0 0}.sheet .sheetx{align-self:center;border:0;color:var(--muted)}
+@media (min-width:700px){.sheet{bottom:auto;top:50%;transform:translate(-50%,-50%);border-bottom:1px solid var(--line);border-radius:20px}}
+@keyframes fadein{from{opacity:0}}@keyframes sheetup{from{transform:translate(-50%,24px);opacity:0}}
 </style>
 </head>
 <body>
@@ -1670,7 +1676,7 @@ function viewSetup(){
   if(!editing&&card&&card.pars&&card.pars.length&&card.pars.every(Boolean))h+=cardGrid(card,tee&&s.tee?[s.tee]:[])+(tee&&!tee.yds?'<div class="sub" style="margin:-4px 0 10px">No hole-by-hole yardages for this tee; rating and slope still apply.</div>':'')+(full?'<div class="acts" style="margin:-2px 0 12px"><button data-a="sceditsaved">Edit rating, slope &amp; yardages</button></div>':'');
   h+=`<div class="two"><div class="fl"><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(s.date||today())}"></div>
   <div class="fl"><label>Holes</label>${seg([[18,'18'],[9,'9']],s.nh||18,'nh')}</div></div>
-  <div class="fl"><label>Conditions <em>optional · tap again to clear</em></label>${condSeg(s.cw,s.cf,'scond','')}</div>`;
+`;
   {const hid=new Set(OPTG.map(([g])=>g).filter(optHidden));
    h+=`<div class="fl"><label>Hole entry <em>optional details · tap to collapse or show</em></label><div class="optg">${OPTG.map(([g,l,d])=>`<button class="tog${hid.has(g)?'':' on'}" data-a="opthide" data-v="${g}" aria-pressed="${!hid.has(g)}"><b>${hid.has(g)?'▸':'✓'} ${l}</b><span>${hid.has(g)?'collapsed':d}</span></button>`).join('')}</div>
    <div class="acts" style="margin:4px 0 0"><button data-a="opthide" data-v="*min">Essentials only</button><button data-a="opthide" data-v="*all">Show everything</button></div>
@@ -2702,7 +2708,7 @@ function startRound(){
   const ext=a=>Array.isArray(a)&&a.length?Array.from({length:nh},(_,i)=>at(a,i)??null):null;
   const r={id:'r'+Date.now().toString(36),date:s.date||today(),course:name,nHoles:nh,
     rating:(tee&&tee.rating)||num(s.rating)||null,slope:(tee&&tee.slope)||num(s.slope)||null,
-    tee:tee?s.tee:null,cond:(s.cw||s.cf)?{w:s.cw||null,f:s.cf||null}:null,yds:ext(tee&&tee.yds),si:ext(c&&c.si),holes,cur:0,finished:false};
+    tee:tee?s.tee:null,cond:null,yds:ext(tee&&tee.yds),si:ext(c&&c.si),holes,cur:0,finished:false};
   state.rounds.push(r);state.activeId=r.id;
 }
 // What still blocks saving, in screen order, each with the anchor of its field: [[anchor id, label], ...]
@@ -2719,6 +2725,14 @@ function saveHole(r){
     if(!c.pars)c.pars=[];c.pars[r.cur]=h.par;
     if(r.rating&&!c.tees)c.rating=r.rating;if(r.slope&&!c.tees)c.slope=r.slope;}
   if(r.cur<r.nHoles-1)r.cur++;
+}
+function finishSheet(){
+  const r=state.finishAsk&&activeRound();if(!r||r.id!==state.finishAsk){state.finishAsk=null;return ''}
+  const q=r.cond||{};
+  return `<div class="sheetbg" data-a="finishx"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fin-h"><h2 id="fin-h">Finish round</h2>
+    <div class="sub">${esc(r.course)} · ${doneCount(r)}/${r.nHoles} holes saved</div>
+    <div class="fl"><label>Conditions <em>optional · tap again to clear</em></label>${condSeg(q.w,q.f,'rcond',r.id+'|')}</div>
+    <button class="cta" data-a="finishgo">Finish round</button><button class="ghost sheetx" data-a="finishx">Keep playing</button></div>`;
 }
 function finish(r){
   if(!doneCount(r)){state.rounds=state.rounds.filter(x=>x.id!==r.id)}else{r.finished=true;state.viewId=r.id;state.scope='round';state.view='summary';state.sub='over'}
@@ -2878,7 +2892,10 @@ function act(a,v){
       save();render();if(stuck){const el=document.querySelector(`.hsec[data-sec="${v}"]`);if(el)window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-pin+4)}return}break;
     case 'save':if(r){const h0=r.holes[r.cur],miss=saveMissing(h0);if(miss.length){const k={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'}[miss[0][0]];if(k)state.secOpen={key:r.id+':'+r.cur,list:[...new Set(secList(r).concat(k))]};setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
     case 'jump':if(r)r.cur=+v;break;
-    case 'finish':if(r)finish(r);break;
+    // Finish asks for conditions in a sheet first (wind and course are judged best at the end of the round); a round with no holes saved just closes.
+    case 'finish':if(r){if(doneCount(r))state.finishAsk=r.id;else finish(r)}break;
+    case 'finishgo':state.finishAsk=null;if(r)finish(r);break;
+    case 'finishx':state.finishAsk=null;break;
     case 'scope':state.scope=v;if(v==='round'&&!state.viewId)state.viewId=state.activeId;break;
     case 'tier':state.tier=v;break;
     case 'cnt':state.showCnt=!state.showCnt;break;
@@ -2939,12 +2956,13 @@ function render(){
   const sec=['bench','stats','about'].includes(state.view)?seg([['bench','Benchmarks'],['stats','Reading ±'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
   app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
   requestAnimationFrame(pinLayout);
-  app.innerHTML=sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
+  app.innerHTML=finishSheet()+sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
   packDash();
   app.style.minHeight='';
   const nv={quick:'play',about:'bench',stats:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.finishAsk)act('finishx')});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.bk){
