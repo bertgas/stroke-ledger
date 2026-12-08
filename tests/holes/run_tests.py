@@ -20,7 +20,10 @@ with sync_playwright() as pw:
         pg.click('button[data-a=gir][data-v=Y]'); pg.click('button[data-a=save]')
     def new_round(course=None, nine=False):
         pg.click('button[data-a=nav][data-v=play]')
-        if pg.locator('button[data-a=finish]').count(): pg.click('button[data-a=finish]'); pg.click('button[data-a=nav][data-v=play]')
+        if pg.locator('button[data-a=finish]').count():
+            pg.click('button[data-a=finish]')
+            if pg.locator('button[data-a=finishgo]').count(): pg.click('button[data-a=finishgo]')
+            pg.click('button[data-a=nav][data-v=play]')
         if course: pg.fill('#f-course', course)
         if nine: pg.click('button[data-a=nh][data-v="9"]')
         pg.click('button[data-a=start]')

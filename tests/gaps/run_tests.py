@@ -144,11 +144,20 @@ with sync_playwright() as pw:
     pg.click('button[data-a=ss][data-v="0"]')
     check('UI: short-sided No stores 0', pg.evaluate("window.__SL_TEST.state.rounds[0].holes[0].ss") == 0)
 
-    # Setup conditions -> round
+    # Conditions live in the Finish round sheet, not on the New round screen
     pg.evaluate("() => { const s = window.__SL_TEST.state; s.activeId = null; s.rounds = []; window.__SL_TEST.act('nav', 'play') }")
-    pg.click('button[data-a=scond][data-v="w:W"]'); pg.click('button[data-a=scond][data-v="f:F"]'); pg.click('button[data-a=start]')
-    cond = pg.evaluate("window.__SL_TEST.state.rounds[0].cond")
-    check('Setup: conditions saved on the round', cond == {'w': 'W', 'f': 'F'}, cond)
+    check('Setup: no conditions on the New round screen', pg.locator('button[data-a=scond]').count() == 0 and 'Conditions' not in pg.inner_text('main'))
+    pg.click('button[data-a=start]'); pg.evaluate("() => { const T = window.__SL_TEST; Object.assign(T.state.rounds[0].holes[0], {done: true, score: 4, putts: 2}); T.render() }")
+    pg.click('button[data-a=finish]')
+    check('Finish opens a sheet with wind and course', pg.locator('.sheet button[data-a=rcond]').count() == 6 and not pg.evaluate("window.__SL_TEST.state.rounds[0].finished"))
+    pg.click('.sheet button[data-a=finishx]')
+    check('Keep playing closes the sheet, round still open', pg.locator('.sheet').count() == 0 and pg.evaluate("window.__SL_TEST.state.activeId") is not None)
+    pg.click('button[data-a=finish]'); rid = pg.evaluate("window.__SL_TEST.state.activeId")
+    pg.click(f'.sheet button[data-a=rcond][data-v="{rid}|w|W"]'); pg.click(f'.sheet button[data-a=rcond][data-v="{rid}|f|F"]')
+    check('Sheet chips stay open and show selection', pg.locator('.sheet').count() == 1 and pg.locator(f'.sheet button[data-v="{rid}|w|W"].on').count() == 1)
+    pg.click('.sheet button[data-a=finishgo]')
+    st = pg.evaluate("(() => { const r = window.__SL_TEST.state.rounds[0]; return [r.cond, r.finished, window.__SL_TEST.state.view] })()")
+    check('Finish round saves conditions and finishes', st == [{'w': 'W', 'f': 'F'}, True, 'summary'], st)
 
     # Analysis screens render with the new panels
     pg.evaluate("""() => { const T = window.__SL_TEST, s = T.state, mk = """ + H + """, R = """ + RND + """;
