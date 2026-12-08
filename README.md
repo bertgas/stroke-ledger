@@ -5,6 +5,7 @@ Golf stat tracker with strokes-gained output, as a standalone web app.
 - Open the GitHub Pages URL in Safari, then Share → Add to Home Screen.
 - Rounds are stored in the browser on that device. With cloud sync turned on (below), they are also saved to your account.
 - Works offline after the first load (service worker).
+- **Caddy** tab: enter your carries, shot types and the shot in front of you (distance, lie, wind, elevation, where not to miss) and it ranks club + shot options with an aim point. Wind and elevation come from a ball-flight model fitted to Trackman's Tour averages and checked against published wind tests; sources are in Reference → Sources and `NOTICE.md`.
 
 ## Cloud sync (optional, Firebase free plan)
 

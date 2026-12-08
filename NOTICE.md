@@ -16,6 +16,15 @@ Stroke Ledger is independent and is not affiliated with, sponsored by, or endors
 11. USGA, Rules of Handicapping Rule 1.2 (trademarks; authorization).
 12. DECADE Golf (Scott Fawcett), "Five Stats Every Golfer Should Be Tracking" (vendor material). Shown in the app as "Big 5 scoring mistakes".
 
+### Caddy (ball-flight model and validation)
+13. Trackman, "PGA TOUR Averages" by club (launch, spin, apex, land angle, carry). Flight-model coefficients fitted to it; default launch and spin. Cross-checked against GolfMagic and Golf Monthly copies.
+14. The R&A and USGA (2019), "Launch conditions of male and female golfers of different skill levels," report R22-01. Amateur-to-Tour ratios for default launch, spin and carry.
+15. Crabill, Witherden & Jameson (2018), *Sports Engineering*, quoting Bearman & Harvey (1976), *The Aeronautical Quarterly* 27: 112–122. Drag and lift coefficient check.
+16. Lyu, Kensrud, Smith & Tosaya (2018), "Aerodynamics of Golf Balls in Still Air," *Proceedings* 2(6): 238. Spin decay 4%/s.
+17. The R&A / USGA, Rules of Equipment Part 4 (ball mass and size).
+18. Validation only: Trackman, "Normalization feature explained"; Golf Digest (Foresight Sports GCQ wind simulations); Golf Australia (Feb 2020) wind test; GOLF.com (2019) Andrew Rice Trackman study; Golf Digest (2023) Rice/Broadie wind formula.
+19. Rules of thumb shown for comparison: CaddieHQ and Livestrong on elevation and sloping lies (secondary).
+
 Values marked **E** in Reference → Benchmarks, and the methods listed under "This app's own methods" in Reference → Sources, are this app's own estimates.
 
 ## Data licenses
@@ -33,7 +42,7 @@ Values marked **E** in Reference → Benchmarks, and the methods listed under "T
 - Instrument Sans, © 2022 The Instrument Sans Project Authors, SIL Open Font License 1.1.
 
 ## Trademarks
-World Handicap System™, WHS™, Handicap Index®, Score Differential™, Low Handicap Index™, Course Handicap™, Playing Handicap™, Course Rating™, Course Rating System™, SLOPE®, Bogey Rating™ and Slope Rating™ are trademarks or service marks owned or licensed by the USGA and The R&A. GHIN® is a trademark of the USGA. PGA TOUR and ShotLink are trademarks of PGA TOUR, Inc. All other names are trademarks of their respective owners.
+World Handicap System™, WHS™, Handicap Index®, Score Differential™, Low Handicap Index™, Course Handicap™, Playing Handicap™, Course Rating™, Course Rating System™, SLOPE®, Bogey Rating™ and Slope Rating™ are trademarks or service marks owned or licensed by the USGA and The R&A. GHIN® is a trademark of the USGA. PGA TOUR and ShotLink are trademarks of PGA TOUR, Inc. Trackman is a trademark of Trackman A/S. All other names are trademarks of their respective owners.
 
 ## Handicap notice
 The app's handicap figure is an unofficial estimate, not a Handicap Index®. Only an authorized golf association can issue a Handicap Index®, Course Rating™ or Slope Rating™.

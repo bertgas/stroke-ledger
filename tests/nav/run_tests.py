@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         pg = br.new_page(viewport={'width': W, 'height': H}); pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8728/'); pg.evaluate('localStorage.clear()'); pg.reload()
         labels = pg.evaluate("[...document.querySelectorAll('nav button')].map(b => b.textContent)")
-        check(f'{W}px: tabs are Play, Analysis, SG Calc, History, Reference', labels == ['Play', 'Analysis', 'SG Calc', 'History', 'Reference'], labels)
+        check(f'{W}px: tabs are Play, Analysis, SG Calc, Caddy, History, Reference', labels == ['Play', 'Analysis', 'SG Calc', 'Caddy', 'History', 'Reference'], labels)
         hs = pg.evaluate("[...document.querySelectorAll('nav button')].map(b => Math.round(b.getBoundingClientRect().height))")
         one = pg.evaluate("[...document.querySelectorAll('nav button')].every(b => b.scrollWidth <= b.clientWidth + 1)")
         check(f'{W}px: every tab label fits on one line', len(set(hs)) == 1 and one, (hs, one))

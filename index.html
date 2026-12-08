@@ -317,7 +317,7 @@ nav button{min-height:50px}
   nav button.on{border-left-color:var(--green);background:var(--chip)}
   #sync{bottom:14px;right:18px}#upd{left:auto;right:18px;bottom:44px;max-width:440px}
   main{max-width:none;margin:0 0 0 184px;padding:16px 28px 32px}
-  main[data-view=play],main[data-view=shot],main[data-view=quick]{max-width:640px;margin-left:calc(184px + max(0px,(100vw - 184px - 640px)/2))}
+  main[data-view=play],main[data-view=shot],main[data-view=caddy],main[data-view=quick]{max-width:640px;margin-left:calc(184px + max(0px,(100vw - 184px - 640px)/2))}
   main[data-view=bench],main[data-view=about]{max-width:1100px}
   /* Analysis: tabs, scope and benchmark in one bar */
   .ahead{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:8px}
@@ -447,6 +447,19 @@ main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
 .sheet h2{margin:0;font-size:24px}.sheet .sub{margin-top:-8px}.sheet .cta{width:100%;margin:4px 0 0}.sheet .sheetx{align-self:center;border:0;color:var(--muted)}
 @media (min-width:700px){.sheet{bottom:auto;top:50%;transform:translate(-50%,-50%);border-bottom:1px solid var(--line);border-radius:20px}}
 @keyframes fadein{from{opacity:0}}@keyframes sheetup{from{transform:translate(-50%,24px);opacity:0}}
+/* Caddy */
+.cdwind{display:flex;gap:14px;align-items:center}
+.cdclock{position:relative;width:150px;height:150px;flex:0 0 150px;border:1px solid var(--line);border-radius:50%}
+.cdclock button{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12px}
+.cdclock button.on{background:var(--green);border-color:var(--green);color:#fff}
+.cdme{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);font-size:11px;color:var(--muted)}.cdtg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:10px;color:var(--muted);white-space:nowrap}
+.cdav{display:grid;grid-template-columns:48px 1fr 64px;gap:6px;align-items:center;margin:4px 0}.cdav span{font-size:13px}.cdav input{min-height:40px;width:100%;box-sizing:border-box}
+.cdpl{display:flex;gap:12px;align-items:center;margin:10px 0}.cdpln{font-size:40px;font-weight:700;line-height:1;min-width:76px;text-align:center}
+.cdopt{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--surface)}.cdopt.cdtop{border-color:var(--green);box-shadow:inset 3px 0 0 var(--green)}
+.cdoh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:4px}
+.cdrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.cdrow label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);flex:1;min-width:70px}.cdrow input{min-height:40px;width:100%;box-sizing:border-box}
+.cdrow>b{flex:0 0 72px;overflow:hidden;text-overflow:ellipsis}.cdclub{padding:6px 10px}.cdclub .cdrow{margin:2px 0}.cdclub details.how{margin:0}
+.cdtype .seg{flex-wrap:nowrap}.cdtype .seg button{flex:1;min-width:0;padding:0 4px}.cdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.cdgrid label{display:flex;flex-direction:column;font-size:12px}.cdgrid input{min-height:36px;width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -457,6 +470,7 @@ main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
   <button data-a="nav" data-v="play">Play</button>
   <button data-a="nav" data-v="summary">Analysis</button>
   <button data-a="nav" data-v="shot">SG Calc</button>
+  <button data-a="nav" data-v="caddy">Caddy</button>
   <button data-a="nav" data-v="hist">History</button>
   <button data-a="nav" data-v="bench">Reference</button>
 </nav>
@@ -575,6 +589,17 @@ const SOURCES=[
  {id:'decade',t:'DECADE Golf (Scott Fawcett). Course-management system; “Five Stats Every Golfer Should Be Tracking (But Probably Don’t)” handout, which calls these the “Tiger 5.”',u:'https://mygolfspy.com/news-opinion/cracking-the-course-management-code-with-decade/',use:'Definitions of the five costly mistakes and the six-per-tournament goal. The handout itself has no public link on file; the link is a third-party profile of DECADE.',kind:'Vendor material'},
  {id:'ogapi',t:'OpenGolfAPI (“OpenGolf”). Community-maintained US golf course database and schema.',u:'https://courses.opengolfapi.org',u2:'https://github.com/opengolfapi/schema',use:'Course search: pars, stroke index, tee ratings, slopes and yardages. Licensed under the ODbL v1.0; the schema requires attribution as “OpenGolf.”',kind:'Data (ODbL 1.0)'},
  {id:'osm',t:'© OpenStreetMap contributors. Data available under the Open Database License (ODbL) v1.0.',u:'https://www.openstreetmap.org/copyright',u2:'https://opendatacommons.org/licenses/odbl/1-0/',use:'Underlying course geography in the OpenGolfAPI dataset.',kind:'Data (ODbL 1.0)'},
+ {id:'cdtour',t:'Trackman. “PGA TOUR Averages” (club speed, attack angle, ball speed, smash factor, launch angle, spin rate, max height, land angle and carry by club, Driver to PW).',u:'https://support.trackmangolf.com/hc/en-us/article_attachments/7349802113051',u2:'https://www.golfmagic.com/golf-news/page-4-iron-averages-tour',use:'Caddy: the 12 measured trajectories the ball-flight model’s drag and lift coefficients were fitted to; default launch angle and spin by club. Cross-checked against GolfMagic’s copy of the iron rows and Golf Monthly’s spin list.',kind:'Primary (vendor data) + secondary check'},
+ {id:'cdr22',t:'The R&A and USGA (2019). “Launch conditions of male and female golfers of different skill levels,” report R22-01, Tables 6–7.',u:'https://usga.org/content/dam/usga/pdf/Equipment/R22-01%20Launch%20conditions%20of%20male%20and%20female%20golfers%20of%20different%20skill%20levels.pdf',use:'Caddy: ball speed, launch, spin and carry of PGA TOUR players and amateur handicap categories 1–4 (driver and 6-iron). Their ratios scale the Tour defaults to your level.',kind:'Primary'},
+ {id:'cdaero',t:'Crabill, Witherden & Jameson (2018). “High-Order Computational Fluid Dynamics Simulations of a Spinning Golf Ball.” Sports Engineering; quoting Bearman & Harvey (1976), “Golf ball aerodynamics,” The Aeronautical Quarterly 27: 112–122.',u:'https://arxiv.org/abs/1806.00378',use:'Caddy: wind-tunnel and CFD drag and lift coefficients at spin ratios 0.10–0.15, used to sanity-check the fitted model (drag matches; lift runs higher).',kind:'Primary (peer-reviewed)'},
+ {id:'cdlyu',t:'Lyu, Kensrud, Smith & Tosaya (2018). “Aerodynamics of Golf Balls in Still Air.” Proceedings 2(6): 238.',u:'https://doi.org/10.3390/proceedings2060238',use:'Caddy: spin decay of 4% per second used in trajectory simulation (the paper takes it from Trackman).',kind:'Primary (peer-reviewed)'},
+ {id:'cdball',t:'The R&A / USGA. Rules of Equipment, Part 4 (Conformance of balls): weight not over 1.620 oz, diameter not under 1.680 in.',u:'https://www.randa.org/roe/the-rules-of-equipment/part-4-conformance-of-balls',u2:'https://www.usga.org/equipment-standards/equipment-rules-2019/equipment-rules/part-4-rule-1.html',use:'Caddy: ball mass and size in the flight model.',kind:'Primary'},
+ {id:'cdtmwind',t:'Trackman. “Normalization feature explained” (how wind changes carry, height and land angle; PGA and LPGA 6-iron tables).',u:'https://www.trackman.com/blog/normalization-feature-explained',use:'Caddy: validation. A headwind hurts more than the same tailwind helps (about twice at 20 mph) and wind does not change spin rate.',kind:'Primary (vendor)'},
+ {id:'cdfore',t:'Golf Digest. “We’ve taken the guesswork out of playing in the wind with this powerful new tool” (Foresight Sports GCQ simulations).',u:'https://golfdigest.com/story/weve-taken-the-guesswork-out-of-playing-in-the-wind-with-this-powerful-new-tool',use:'Caddy: validation. 7-iron +13 / −17 yds in a 10 mph tail / headwind; +25 / −64 at 30 mph.',kind:'Secondary (vendor simulation)'},
+ {id:'cdgaus',t:'Golf Australia (Feb 2020). “#4 Blowing in the wind,” launch-monitor test, via PressReader.',u:'https://www.pressreader.com/australia/golf-australia/20200201/282222307700577',use:'Caddy: validation. 7-iron carry change per 10 mph of head and tailwind (headwind losses grow, tailwind gains shrink).',kind:'Secondary (magazine test)'},
+ {id:'cdgolfcom',t:'GOLF.com (2019). “Check the weather! Here’s how atmospheric conditions affect ball flight,” Andrew Rice’s Trackman study.',u:'https://golf.com/instruction/weather-conditions-effect-golf-ball/',use:'Caddy: validation. A Tour drive carrying 300 in calm air carries 259 into a 20 mph headwind and 333 downwind.',kind:'Secondary'},
+ {id:'cdrice',t:'Golf Digest (2023). “Golf wind experts share 2 key findings,” Andrew Rice and Chris Broadie’s formula for golfers with 80–95 mph driver speed.',u:'https://www.golfdigest.com/story/wind-formula-mistake-downhead-headwind-effects',use:'Caddy: validation for amateurs. Add 1 yd per mph of headwind, subtract ½ yd per mph of tailwind; higher shots move more.',kind:'Secondary'},
+ {id:'cdslope',t:'CaddieHQ, “How to account for elevation in golf,” and Livestrong, “How to calculate elevation change in golf.”',u:'https://www.caddiehq.com/resources/how-to-account-for-elevation-in-golf',u2:'https://www.livestrong.com/article/516617-how-to-calculate-elevation-change-in-golf/',use:'Caddy: rules of thumb shown for comparison only (about 1 yd per 3 ft of elevation; uphill and downhill lie cues). No primary data on sloping lies was found, so those are not modelled.',kind:'Secondary (rules of thumb)'},
  {id:'fonts',t:'Bricolage Grotesque (© 2022 The Bricolage Grotesque Project Authors) and Instrument Sans (© 2022 The Instrument Sans Project Authors), served by Google Fonts.',u:'https://github.com/ateliertriay/bricolage',u2:'https://github.com/Instrument/instrument-sans',use:'Typefaces. Both are licensed under the SIL Open Font License 1.1.',kind:'Font license (OFL 1.1)'}
 ];
 const SRC_N=Object.fromEntries(SOURCES.map((x,i)=>[x.id,i+1]));
@@ -694,7 +719,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-07.13';
+const BUILD='2026-12-08.1';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -872,7 +897,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote']);
+const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -882,7 +907,7 @@ function save(){saveLocal();schedPush()}
 let db=null,ready=false,syncedSig={},pushT=null,pushing=false,again=false,retryT=null,syncGen=0,unsubSnap=null,queuedW=0;
 const rsig=r=>JSON.stringify(r,(k,v)=>k==='u'?undefined:v);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const metaOf=()=>({entryHide:Array.isArray(state.entryHide)?state.entryHide:null,bag:state.bag||null,bagV:2,abag:null,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[]});
+const metaOf=()=>({entryHide:Array.isArray(state.entryHide)?state.entryHide:null,bag:state.bag||null,bagV:2,abag:null,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[],caddy:state.caddy||null});
 function setSync(st,msg){
   const el=document.getElementById('sync');if(!el)return;
   const T={off:'',busy:'Syncing…',ok:'Synced',queued:'Saved on this device; will sync when back online',err:'Not synced yet: saved on this device, retrying'};
@@ -933,6 +958,7 @@ function mergeMeta(m){
   if(!Array.isArray(state.entryHide)&&Array.isArray(m.entryHide))state.entryHide=m.entryHide;
   if(!Array.isArray(state.bag)&&(Array.isArray(m.bag)||Array.isArray(m.abag))){const o={bag:m.bag,abag:m.abag,bagV:m.bagV,clubNames:Object.assign({},m.clubNames||{},state.clubNames||{})};unifyBag(o);if(Array.isArray(o.bag)){state.bag=o.bag;state.bagV=2}}
   if(!Array.isArray(state.dash)&&Array.isArray(m.dash))state.dash=m.dash;
+  if(m.caddy&&typeof m.caddy==='object'&&(!state.caddy||(m.caddy.u||0)>(state.caddy.u||0)))state.caddy=clone(m.caddy);
   state.clubNames=Object.assign({},m.clubNames||{},state.clubNames||{});
   const da=Object.assign({},m.delAt&&typeof m.delAt==='object'?m.delAt:{});
   Object.keys(state.delAt||{}).forEach(k=>{da[k]=Math.max(da[k]||0,state.delAt[k]||0)});state.delAt=da;
@@ -1060,7 +1086,7 @@ async function deleteAccount(pw,wipe){
     state.acctMsg='Deletion stopped partway ('+(c==='deadline'?'no connection':c||'error')+'). Nothing on this device was erased. Sign in again and tap Delete account to finish.';return;
   }
   state.owner=null;state.acctDel=false;state.acctEmail='';
-  if(wipe){Object.assign(state,{rounds:[],deleted:[],delAt:{},courses:{},bench:{},bag:null,clubNames:{},whsIndex:null,focus:[],activeId:null,viewId:null,setup:{nh:18}})}
+  if(wipe){Object.assign(state,{rounds:[],deleted:[],delAt:{},courses:{},bench:{},bag:null,caddy:null,cdSit:null,clubNames:{},whsIndex:null,focus:[],activeId:null,viewId:null,setup:{nh:18}})}
   state.acctMsg='Account deleted. Its rounds and settings were removed from the cloud'+(wipe?' and from this device.':'. Rounds on this device were kept; delete them in History or clear this site\'s data to remove them.');
   saveLocal();
 }
@@ -2672,10 +2698,10 @@ function viewAbout(){
   s+='<h3>Sources</h3>';
   SOURCES.forEach((x,i)=>{s+=`<div class="srcl${state.srcHl===x.id?' hl':''}" id="src-${x.id}"><b>[${i+1}]</b>${esc(x.t)}<div class="sub" style="margin-top:3px">${esc(x.kind)} · Used for: ${esc(x.use)}</div><div class="sub">${L(x.u)}${x.u2?' · '+L(x.u2):''}</div></div>`});
   s+=`<h3>This app's own methods</h3><div class="lg sub">
-  <p>Handicap-tier baselines marked <b>E</b> in Benchmarks, the bucket averaging of published tables, the lie adjustments, the handicap-tier offsets applied to Table B.1, the “course vs hole length” row, the par-5 shot-level approach value, the “plays like” handicap level, the Big 5 stroke costs and the shots-before-first-putt inference are this app's own estimates and methods. They are not taken from, endorsed by, or attributable to any source above.</p></div>`;
+  <p>Handicap-tier baselines marked <b>E</b> in Benchmarks, the bucket averaging of published tables, the lie adjustments, the handicap-tier offsets applied to Table B.1, the “course vs hole length” row, the par-5 shot-level approach value, the “plays like” handicap level, the Big 5 stroke costs and the shots-before-first-putt inference are this app's own estimates and methods. So are, in the Caddy, the fit of the ball-flight coefficients to Trackman's averages, the wedge rows beyond PW, default roll and spread, the lie, green-firmness and shot-type effects, and the ranking weights. They are not taken from, endorsed by, or attributable to any source above.</p></div>`;
   s+=`<h3>Trademarks</h3><div class="lg sub">
   <p>World Handicap System™, WHS™, Handicap Index®, Score Differential™, Low Handicap Index™, Course Handicap™, Playing Handicap™, Course Rating™, Course Rating System™, SLOPE®, Bogey Rating™ and Slope Rating™ are trademarks or service marks owned or licensed by the USGA and The R&A${cite('usgatm')}. GHIN® is a trademark of the USGA.</p>
-  <p>PGA TOUR and ShotLink are trademarks of PGA TOUR, Inc. Arccos, Shot Scope, DECADE, GOLF.com, Golf Monthly, MyGolfSpy, INFORMS, OpenStreetMap and OpenGolfAPI are trademarks or names of their respective owners.</p>
+  <p>PGA TOUR and ShotLink are trademarks of PGA TOUR, Inc. Arccos, Shot Scope, DECADE, Trackman, Foresight Sports, Golf Digest, Golf Australia, CaddieHQ, Livestrong, GolfMagic, GOLF.com, Golf Monthly, MyGolfSpy, INFORMS, OpenStreetMap and OpenGolfAPI are trademarks or names of their respective owners.</p>
   <p>These names are used only to identify the source of a fact, method or dataset. Stroke Ledger is independent and is not affiliated with, sponsored by, or endorsed by any of these organizations or by any player named in a cited source.</p></div>`;
   s+=`<h3>Handicap notice</h3><div class="lg sub"><p>The handicap figure in this app is an unofficial estimate calculated from rounds you log here, following the published Rules of Handicapping method${cite('usgaroh')}. It is not a Handicap Index® and cannot be used for posting or competition. Only an authorized golf association can issue a Handicap Index®, Course Rating™ or Slope Rating™${cite('usgatm')}.</p></div>`;
   s+=`<h3>Course data</h3><div class="lg sub"><p>Course search results come from OpenGolf (OpenGolfAPI)${cite('ogapi')}, built on © OpenStreetMap contributors${cite('osm')}, and are available under the ${L('https://opendatacommons.org/licenses/odbl/1-0/','Open Database License (ODbL) v1.0')}. Scorecards you type in or edit are your own entries; edits to database-sourced cards stay on your device. Ratings, slopes and yardages may be incomplete or out of date: check them against the course's official card.</p></div>`;
@@ -2683,6 +2709,274 @@ function viewAbout(){
   s+=`<h3>Fonts &amp; data</h3><div class="lg sub"><p>Typefaces: Bricolage Grotesque and Instrument Sans, SIL Open Font License 1.1${cite('fonts')}, loaded from Google Fonts (your browser contacts Google's servers to fetch them). Your rounds are stored only in this browser on this device; nothing is sent to a server.</p></div>`;
   return s;
 }
+/* ---------- Virtual caddy ----------
+   Ball-flight engine: 3D point-mass ball with drag, Magnus lift and spin decay, flown through wind to a target height.
+   Ball mass and diameter at the Rules of Equipment limits [cdball]. Drag and lift are functions of the spin ratio S = rω/v:
+   CD = 0.2335 + 0.2964·S, CL = 3.1339·S / (1 + 6.5922·S). The four coefficients were fitted by this app to the Trackman PGA TOUR
+   averages (carry, apex and land angle for 12 clubs) [cdtour]; at S = 0.15 the drag matches Bearman & Harvey's wind-tunnel value
+   (~0.28) and the lift runs ~30% above it (0.24 vs ~0.18) [cdaero]. Spin decays 4% a second [cdlyu]. Air density 1.194 kg/m³.
+   Validated (calibrated to each shot's calm carry) against published wind effects: Tour 7-iron 10 mph head/tail −18/+13 yds
+   (Foresight: −17/+13; Golf Australia: −16/+15), 30 mph −69/+25 (Foresight −64/+25); 20 mph headwind on a 300-yd drive 244 (Trackman
+   study via GOLF.com: 259, so drivers run ~5% too wind-sensitive). Average amateur 7-iron (145 carry): 10 mph headwind −9 yds vs the
+   Rice/Broadie rule of thumb −10 [cdrice]. Elevation is the same flight landing at the target's height, so uphill and downhill
+   differ and depend on the club: a 145-yd 7-iron to a green 30 ft up loses 15 yds (rule of thumb ft/3: 10). */
+const CDK={m:0.04593,d:0.04267,rho:1.194,g:9.81,yd:0.9144,mph:0.44704,ft:0.3048,a:0.2335,b:0.2964,c:3.1339,k:6.5922,decay:0.04};
+// Fly one shot. o: v m/s, la launch deg, sp rpm, ti spin-axis tilt deg (+ curves left), w [x,y] wind m/s (x toward target, y left),
+// h target height m. Returns yards: x carry along the line, y lateral (+ left), apex, land angle deg, t s. null if it never gets up to h.
+function cdFly(o){
+  const r=CDK.d/2,K=0.5*CDK.rho*Math.PI*r*r/CDK.m,la=o.la*Math.PI/180,ti=(o.ti||0)*Math.PI/180,w0=o.sp*Math.PI/30,h=o.h||0,w=o.w||[0,0];
+  const ax=0,ay=-Math.cos(ti),az=Math.sin(ti); // spin axis: backspin about the rightward axis, tilted up by ti
+  let px=0,py=0,pz=0,vx=o.v*Math.cos(la),vy=0,vz=o.v*Math.sin(la),t=0,apex=0;
+  const acc=(vx,vy,vz,t)=>{const rx=vx-w[0],ry=vy-w[1],rz=vz,s=Math.hypot(rx,ry,rz)||1e-9,S=r*w0*Math.exp(-CDK.decay*t)/s,cd=CDK.a+CDK.b*S,cl=CDK.c*S/(1+CDK.k*S);
+    let lx=ay*rz-az*ry,ly=az*rx-ax*rz,lz=ax*ry-ay*rx;const ln=Math.hypot(lx,ly,lz)||1;lx/=ln;ly/=ln;lz/=ln;
+    return [-K*cd*s*rx+K*cl*s*s*lx,-K*cd*s*ry+K*cl*s*s*ly,-K*cd*s*rz+K*cl*s*s*lz-CDK.g]};
+  const dt=0.02;
+  for(let i=0;i<1500;i++){
+    const a1=acc(vx,vy,vz,t),a2=acc(vx+a1[0]*dt/2,vy+a1[1]*dt/2,vz+a1[2]*dt/2,t+dt/2),a3=acc(vx+a2[0]*dt/2,vy+a2[1]*dt/2,vz+a2[2]*dt/2,t+dt/2),a4=acc(vx+a3[0]*dt,vy+a3[1]*dt,vz+a3[2]*dt,t+dt);
+    const nx=px+dt*(vx+dt/6*(a1[0]+a2[0]+a3[0])),ny=py+dt*(vy+dt/6*(a1[1]+a2[1]+a3[1])),nz=pz+dt*(vz+dt/6*(a1[2]+a2[2]+a3[2]));
+    const nvx=vx+dt/6*(a1[0]+2*a2[0]+2*a3[0]+a4[0]),nvy=vy+dt/6*(a1[1]+2*a2[1]+2*a3[1]+a4[1]),nvz=vz+dt/6*(a1[2]+2*a2[2]+2*a3[2]+a4[2]);
+    t+=dt;if(nz>apex)apex=nz;
+    if(nvz<0&&apex<h)return null;
+    if(nvz<0&&nz<=h){const f=(pz-h)/((pz-nz)||1e-9),Y=CDK.yd;
+      return {x:(px+(nx-px)*f)/Y,y:(py+(ny-py)*f)/Y,apex:apex/Y,land:Math.atan2(-(vz+(nvz-vz)*f),Math.hypot(vx+(nvx-vx)*f,vy+(nvy-vy)*f))*180/Math.PI,t:t-dt+dt*f}}
+    px=nx;py=ny;pz=nz;vx=nvx;vy=nvy;vz=nvz;
+  }
+  return null;
+}
+// Solve f(x)=target for monotonic f by secant with bisection fallback on [lo,hi].
+function cdSolve(f,target,lo,hi,tol){
+  let a=lo,b=hi,fa=f(a)-target,fb=f(b)-target;if(fa*fb>0)return Math.abs(fa)<Math.abs(fb)?a:b;
+  for(let i=0;i<40;i++){let m=b-fb*(b-a)/((fb-fa)||1e-9);if(!(m>Math.min(a,b)&&m<Math.max(a,b)))m=(a+b)/2;const fm=f(m)-target;if(Math.abs(fm)<tol)return m;
+    if(fa*fm<0){b=m;fb=fm}else{a=m;fa=fm}}
+  return (a+b)/2;
+}
+// Calibrate: ball speed (and tilt for a curved shot) so that calm, flat-ground carry and curve match what the golfer entered.
+const cdCache=new Map();
+function cdCal(la,sp,carry,curve){
+  const key=[la,sp,carry,curve].map(x=>Math.round(x*100)/100).join('|');if(cdCache.has(key))return cdCache.get(key);
+  const cx=(v,ti)=>{const r=cdFly({v,la,sp,ti});return r?r.x:0};
+  let ti=0,v=cdSolve(x=>cx(x,0),carry,8,95,0.2);
+  if(curve){for(let k=0;k<2;k++){ti=cdSolve(x=>{const r=cdFly({v,la,sp,ti:x});return r?r.y:0},curve,-45,45,0.2);v=cdSolve(x=>cx(x,ti),carry,8,95,0.2)}}
+  const out={v,ti,calm:cdFly({v,la,sp,ti})};cdCache.set(key,out);return out;
+}
+/* Defaults. Launch and spin by club: Trackman PGA TOUR averages [cdtour]; GW/SW/LW extend the table (estimate). Scaled to the golfer's
+   level with the R&A/USGA ratios of amateur category to Tour (6-iron for irons, woods and wedges; driver for the driver) [cdr22].
+   Default carries: Tour carries x the same study's 6-iron category-to-Tour carry ratio, for every club (its driver ratio would put
+   the driver behind the 3-wood). Roll, dispersion and shot-type values: estimates. */
+const CD_TOUR={D:[10.9,2686,275,20],'3W':[9.2,3655,243,15],'5W':[9.4,4350,230,10],HY:[10.2,4437,225,8],'2i':[10,4500,218,7],'3i':[10.4,4630,212,6],'4i':[11.0,4836,203,6],'5i':[12.1,5361,194,5],'6i':[14.1,6231,183,4],'7i':[16.3,7097,172,3],'8i':[18.1,7998,160,3],'9i':[20.4,8647,148,2],PW:[24.2,9304,136,2],GW:[27,9700,122,1],SW:[30,10000,108,1],LW:[33,10200,92,0]};
+const CD_TE=new Set(['2i','GW','SW','LW']); // not in the Trackman table: this app's extension
+const CD_LV=[['T','Tour'],['1','Cat 1 (≤5)'],['2','Cat 2 (6–12)'],['3','Cat 3 (13–20)'],['4','Cat 4 (21–28)']];
+// R22-01 Table 6/7 means, Category n / Pro: [iron launch, iron spin, iron carry, driver launch, driver spin, driver carry]
+const CD_R22={T:[1,1,1,1,1,1],'1':[12.4/12.8,5171/6097,164.4/176.4,11.4/11.1,3274/2259,215.1/262.2],'2':[12.1/12.8,4835/6097,145.5/176.4,10.7/11.1,3313/2259,183.6/262.2],'3':[12.5/12.8,4354/6097,129.9/176.4,12.2/11.1,3202/2259,163.3/262.2],'4':[11.7/12.8,4942/6097,119.2/176.4,10.2/11.1,3839/2259,163.1/262.2]};
+const CD_DSX={T:0.6,'1':0.8,'2':1,'3':1.2,'4':1.4}; // dispersion multiplier by level (estimate)
+const cdLvDef=()=>'2'; // Category 2 (handicap 6–12) until the golfer picks a level
+// Which Tour row a club is: its id, else its name (Driver, 3 wood, 4 hybrid, 7 iron, PW, 52°, sand wedge, ...). Falls back to 7i.
+function cdType(k){
+  if(CD_TOUR[k])return k;const n=clubName(k).toLowerCase().replace(/\s+/g,' ');let m;
+  if(/driver|^d$/.test(n))return 'D';if(/hy|hybrid|rescue|utility/.test(n))return 'HY';
+  if((m=n.match(/(\d)\s*-?\s*(w\b|wood)/)))return +m[1]<=3?'3W':'5W';if(/wood/.test(n))return '5W';
+  if((m=n.match(/(\d{2})\s*°?/))&&+m[1]>=44&&+m[1]<=64){const d=+m[1];return d<=48?'PW':d<=53?'GW':d<=57?'SW':'LW'}
+  if(/^pw|pitch/.test(n))return 'PW';if(/^(gw|aw)|gap|approach/.test(n))return 'GW';if(/^sw|sand/.test(n))return 'SW';if(/^lw|lob/.test(n))return 'LW';
+  if((m=n.match(/(\d)\s*-?\s*(i\b|iron)/)))return Math.min(9,Math.max(2,+m[1]))+'i';
+  return '7i';
+}
+const CD_SH=[
+  {id:'st',n:'Stock',cp:0,la:0,sp:0,sh:'st',cv:0,rf:1,cf:5},
+  {id:'dr',n:'Draw',cp:1,la:-1,sp:-8,sh:'dr',cv:8,rf:1.25,cf:3},
+  {id:'fd',n:'Fade',cp:-2,la:1,sp:8,sh:'fd',cv:8,rf:0.8,cf:3},
+  {id:'hi',n:'High',cp:-2,la:3,sp:10,sh:'st',cv:0,rf:0.6,cf:3},
+  {id:'lo',n:'Low / knockdown',cp:-6,la:-3,sp:-15,sh:'st',cv:0,rf:1.5,cf:3},
+  {id:'pu',n:'Punch',cp:-25,la:-6,sp:-25,sh:'st',cv:0,rf:2.5,cf:3},
+  {id:'q3',n:'¾ swing',cp:-10,la:-1,sp:-5,sh:'st',cv:0,rf:1,cf:3},
+  {id:'hf',n:'½ swing',cp:-25,la:-2,sp:-10,sh:'st',cv:0,rf:1,cf:2}];
+const CD_NOD=new Set(['pu','q3','hf']); // never with the driver
+// Lie effects (estimates): ball speed x, spin x, roll x; ex = clubs that can't be played from it.
+const CD_LIE={T:{n:'Tee'},F:{n:'Fairway'},C:{n:'First cut',sp:0.9},R:{n:'Rough',v:0.97,sp:0.7,ro:1.5},D:{n:'Deep rough',v:0.85,sp:0.6,ro:1.5,ex:/^(D|3W|5W)$/},S:{n:'Fairway sand',v:0.95,sp:0.85,ex:/^(D|3W)$/},H:{n:'Hardpan',sp:0.95,ro:1.2}};
+const CD_FIRM={S:['Soft',0.5],M:['Medium',1],F:['Firm',1.8]};
+const CD_SLOPE={F:'Flat',A:'Ball above feet',B:'Ball below feet',U:'Uphill lie',W:'Downhill lie'};
+const CD_SIDES=[['S','Short'],['G','Long'],['L','Left'],['R','Right']];
+const CD_COST={ok:0,bad:0.35,pen:1}; // strokes a miss of that kind roughly costs (estimate); proximity 0.02 per yard; comfort 0.04 per point below 5
+const CD_DEFY=12; // yards to trouble when a side is marked but no distance is typed (assumption)
+function cdData(){
+  const c=state.caddy||(state.caddy={});if(!c.cl)c.cl={};if(!Array.isArray(c.sh))c.sh=CD_SH.map(x=>Object.assign({on:true},x));if(!c.ov)c.ov={};return c;
+}
+const cdLv=()=>{const c=state.caddy;return c&&CD_R22[c.lv]?c.lv:cdLvDef()};
+// One club, with every value resolved: {k,n,t,carry,roll,la,sp,sx,sy,bx,by,est:{carry,ls,disp},logN}
+function cdClub(k){
+  const c=cdData(),u=c.cl[k]||{},t=cdType(k),T=CD_TOUR[t],lv=cdLv(),R=CD_R22[lv],dr=t==='D';
+  const carryD=Math.round(T[2]*R[2]),carry=num(u.c)>0?num(u.c):carryD,roll=num(u.t)>0&&num(u.t)>=carry?num(u.t)-carry:Math.round(T[3]*carry/T[2]);
+  const la=num(u.la)>0?num(u.la):Math.round(T[0]*(dr?R[3]:R[0])*10)/10,sp=num(u.sp)>0?num(u.sp):Math.round(T[1]*(dr?R[4]:R[1])/10)*10;
+  const L=cdLog(k);let sx,sy,bx=0,by=0,ds;
+  if(num(u.sx)>0&&num(u.sy)>0){sx=num(u.sx);sy=num(u.sy);ds='yours'}
+  else if(L.n>=CD_LOGN){sx=L.sx;sy=L.sy;bx=L.bx;by=L.by;ds='logged'}
+  else{const m=CD_DSX[lv];sx=Math.max(3,0.05*carry*m);sy=Math.max(3,0.06*carry*m);ds='est'}
+  return {k,n:clubName(k),t,carry,roll,la,sp,sx,sy,bx,by,ds,logN:L.n,est:{carry:!(num(u.c)>0),ls:!(num(u.la)>0&&num(u.sp)>0)||CD_TE.has(t)}};
+}
+// Logged approach dispersion with this club: finish vs aim point, yards (+ right, + long).
+const CD_LOGN=8;
+function cdLog(k){
+  const xs=[],ys=[];(state.rounds||[]).forEach(r=>(r.holes||[]).forEach(h=>{if(h&&h.ac===k&&h.xA!=null&&h.yA!=null){xs.push(h.xA);ys.push(h.yA)}}));
+  const n=xs.length;if(n<2)return {n};const m=a=>a.reduce((s,x)=>s+x,0)/a.length,sd=(a,u)=>Math.sqrt(a.reduce((s,x)=>s+(x-u)*(x-u),0)/(a.length-1));
+  const bx=m(xs),by=m(ys);return {n,bx,by,sx:Math.max(2,sd(xs,bx)),sy:Math.max(2,sd(ys,by))};
+}
+const cdShots=()=>cdData().sh.filter(s=>s.on!==false&&(s.cf|0)>0);
+// Curve for a shot in yards, + = left (the flight frame). Righty draw curves left; a lefty's draw curves right.
+const cdCurve=s=>!s.sh||s.sh==='st'||!(num(s.cv)>0)?0:num(s.cv)*((s.sh==='dr')===(state.hand!=='L')?1:-1);
+// Calm-air plan for club k hitting shot s: launch, spin, carry, curve, and the calibrated ball speed and tilt.
+function cdPlan(cb,s){
+  const o=(cdData().ov[s.id]||{})[cb.k],carry=num(o)>0?num(o):cb.carry*(1+(num(s.cp)||0)/100);
+  const la=Math.max(2,cb.la+(num(s.la)||0)),sp=Math.max(500,cb.sp*(1+(num(s.sp)||0)/100)),curve=cdCurve(s);
+  return Object.assign({carry,la,sp,curve,ovr:num(o)>0},cdCal(la,sp,carry,curve));
+}
+// Wind from a clock position (12 = into your face, 3 = from your right) at mph -> [x toward target, y left] m/s.
+function cdWind(mph,clk){const th=(clk%12)*Math.PI/6,s=(num(mph)||0)*CDK.mph;return [-s*Math.cos(th),s*Math.sin(th)]}
+function cdSit(){
+  const q=state.cdSit&&typeof state.cdSit==='object'?state.cdSit:{};if(q.ok)return q;
+  const av=Object.assign({},q.av&&typeof q.av==='object'?q.av:{});CD_SIDES.forEach(([k])=>{av[k]=Object.assign({k:'ok',y:''},av[k]||{})});
+  return state.cdSit=Object.assign({d:'',lie:'F',ws:'',wc:12,eu:'L',ef:'',sl:'F',gf:'M'},q,{av,ok:1});
+}
+const cdElevFt=q=>q.eu==='L'?0:(num(q.ef)||0)*(q.eu==='D'?-1:1);
+// Fly a plan in the conditions. Returns carry, roll, finish, lateral (+ right of the start line), land angle.
+function cdIn(cb,p,s,q,parts){
+  const L=CD_LIE[q.lie]||{},w=parts&&parts.noWind?[0,0]:cdWind(q.ws,q.wc),h=parts&&parts.noElev?0:cdElevFt(q)*CDK.ft;
+  const r=cdFly({v:p.v*(L.v||1),la:p.la,sp:p.sp*(L.sp||1),ti:p.ti,w,h});if(!r)return null;
+  const tl=x=>Math.tan(Math.max(5,Math.min(80,x))*Math.PI/180),lf=Math.min(3,Math.max(0.3,tl(p.calm.land)/tl(r.land)));
+  const roll=cb.roll*(num(s.rf)||1)*CD_FIRM[q.gf||'M'][1]*(L.ro||1)*lf;
+  return {carry:r.x,roll,tot:r.x+roll,lat:-r.y,land:r.land,apex:r.apex};
+}
+const cdPhi=z=>{const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+// Rules-based ranking. Every candidate club x shot type is flown in the conditions; it finishes mu yds past the target (depth) and
+// can be aimed anywhere left/right. Cost = Σ miss-kind cost x chance of that miss (normal dispersion) + 0.02/yd expected distance from
+// the target + 0.04 per comfort point below 5. Lowest cost first. Built so an expected-strokes model can replace cdCost later.
+function cdCost(mu,sy,sx,av,cf){
+  const side=k=>{const a=av[k]||{};return {w:CD_COST[a.k]||0,y:num(a.y)>0?num(a.y):CD_DEFY}};
+  const S=side('S'),G=side('G'),Lf=side('L'),Rt=side('R');
+  const pS=cdPhi((-S.y-mu)/sy),pG=1-cdPhi((G.y-mu)/sy);
+  let best=null;for(let a=-30;a<=30;a+=0.5){const pL=cdPhi((-Lf.y-a)/sx),pR=1-cdPhi((Rt.y-a)/sx),c=Lf.w*pL+Rt.w*pR+0.02*Math.sqrt(a*a+sx*sx);if(!best||c<best.c-1e-9||(Math.abs(c-best.c)<1e-9&&Math.abs(a)<Math.abs(best.a)))best={a,c,pL,pR}}
+  const cost=S.w*pS+G.w*pG+0.02*Math.sqrt(mu*mu+sy*sy)+best.c+0.04*(5-cf);
+  return {cost,shift:best.a,p:{S:pS,G:pG,L:best.pL,R:best.pR}};
+}
+const CD_CFM=[1.6,1.4,1.25,1.1,1]; // dispersion multiplier by comfort 1..5 (estimate)
+function cdAdvise(){
+  const q=cdSit(),D=num(q.d);if(!(D>0))return {need:'distance'};
+  const lie=CD_LIE[q.lie]||{},out=[];
+  bag().forEach(k=>{
+    const cb=cdClub(k);if(cb.t==='D'&&q.lie!=='T')return;if(lie.ex&&lie.ex.test(cb.t))return;
+    cdShots().forEach(s=>{
+      if(cb.t==='D'&&CD_NOD.has(s.id))return;
+      const est=((num((cdData().ov[s.id]||{})[k])||cb.carry*(1+(num(s.cp)||0)/100))+cb.roll);if(est<D*0.6||est>D*1.6+20)return; // far off: skip before flying it
+      const p=cdPlan(cb,s),f=cdIn(cb,p,s,q);if(!f)return;
+      const mu=f.tot-D+cb.by,m=CD_CFM[Math.min(5,Math.max(1,s.cf|0))-1],sx=cb.sx*m,sy=cb.sy*m;
+      if(Math.abs(mu)>Math.max(15,0.12*D)+sy)return;
+      const c=cdCost(mu,sy,sx,q.av,s.cf|0),aim=c.shift-(f.lat+cb.bx);
+      out.push({k,club:cb.n,s,cb,p,f,mu,sx,sy,aim,cost:c.cost,pr:c.p});
+    });
+  });
+  out.sort((a,b)=>a.cost-b.cost);
+  return {D,q,list:out,pl:cdPlaysLike(D,q)};
+}
+// "Plays like": the calm carry that matches the stock shot of the club nearest the distance, split into wind and elevation parts.
+function cdPlaysLike(D,q){
+  const st=cdData().sh.find(s=>s.id==='st')||CD_SH[0];let best=null;
+  bag().forEach(k=>{const cb=cdClub(k);if(cb.t==='D')return;const d=Math.abs(cb.carry+cb.roll-D);if(!best||d<best.d)best={cb,d}});if(!best)return null;
+  const cb=best.cb,p=cdPlan(cb,Object.assign({},st,{sh:'st',cv:0})),f=x=>{const r=cdIn(cb,p,st,q,x);return r?r.carry:null};
+  const all=f(),nw=f({noWind:1}),ne=f({noElev:1});if(all==null)return null;
+  const pl=x=>x==null?null:p.carry/x*D;
+  return {all:pl(all),wind:ne==null?null:pl(ne)-D,elev:nw==null?null:pl(nw)-D,ref:cb.n};
+}
+// Rules of thumb for a sloping lie: direction only, not modelled [cdslope].
+function cdSlopeTip(sl){
+  const R=state.hand!=='L',l=R?'left':'right',r=R?'right':'left';
+  return ({A:`Ball above your feet: it tends to start and curve ${l}. Aim a little ${r}, grip down.`,B:`Ball below your feet: it tends to go ${r}. Aim a little ${l}, keep your height through the shot.`,
+    U:'Uphill lie: the slope adds loft, so the ball flies higher and shorter. Usually one more club.',W:'Downhill lie: the slope takes loft off, so it comes out lower and runs more. Usually one less club, and favour the front.'})[sl]||'';
+}
+const cdYd=x=>Math.round(Math.abs(x));
+const cdSide=(x,a,b)=>Math.round(x)===0?'at the target':cdYd(x)+' yds '+(x<0?a:b);
+function cdOpt(o,i){
+  const pc=x=>x<0.005?'<1%':Math.round(x*100)+'%',av=o.f&&cdSit().av,tr=CD_SIDES.filter(([k])=>av[k]&&av[k].k!=='ok').map(([k,l])=>`${l.toLowerCase()} ${pc(o.pr[k])}${av[k].k==='pen'?' (penalty)':''}`);
+  const aim=Math.round(o.aim)===0?'at the target':cdYd(o.aim)+' yds '+(o.aim<0?'left':'right')+' of the target';
+  const ds=o.cb.ds==='logged'?`your ${o.cb.logN} logged shots`:o.cb.ds==='yours'?'your entered spread':'estimated spread';
+  return `<div class="cdopt${i?'':' cdtop'}"><div class="cdoh"><b>${i+1}. ${esc(o.club)} · ${esc(o.s.n)}</b><span class="sub">comfort ${o.s.cf|0}/5</span></div>
+    <div>Aim ${aim}. Carries ${Math.round(o.f.carry)}, rolls ${Math.round(o.f.roll)} → finishes ${cdSide(o.mu,'short','long')}.</div>
+    <div class="sub">${tr.length?'Chance of trouble: '+tr.join(' · ')+'. ':''}Calm carry ${Math.round(o.p.carry)}${o.p.ovr?' (your yardage)':''}, lands at ${Math.round(o.f.land)}°, apex ${Math.round(o.f.apex)} yds. Spread ±${Math.round(o.sx)} L/R, ±${Math.round(o.sy)} long/short from ${ds}.</div></div>`;
+}
+function cdOut(){
+  const A=cdAdvise();if(A.need)return '<div class="sub">Enter the distance to see options.</div>';
+  let s='';const pl=A.pl,sg=x=>x==null?'n/a':Math.round(x)===0?'0':(x>0?'+':'−')+Math.abs(Math.round(x));
+  if(pl)s+=`<div class="cdpl"><div class="cdpln">${Math.round(pl.all)}</div><div><b>Plays like</b><div class="sub">${A.D} yds · wind ${sg(pl.wind)} · elevation ${sg(pl.elev)}. Based on your ${esc(pl.ref)}.</div></div></div>`;
+  const q=A.q,tip=cdSlopeTip(q.sl);if(tip)s+=`<div class="flag">${tip}</div>`;
+  if(q.lie!=='T'&&q.lie!=='F')s+=`<div class="sub" style="margin:4px 0">${CD_LIE[q.lie].n}: adjusted for less spin${CD_LIE[q.lie].v?' and less ball speed':''} (estimate).</div>`;
+  const per={},top=[];A.list.forEach(o=>{if(top.length<3&&(per[o.k]||0)<2){per[o.k]=(per[o.k]||0)+1;top.push(o)}}); // at most two shots per club
+  if(!top.length)return s+'<div class="flag">No club and shot in your bag finishes near this distance. Check your carries under My bag.</div>';
+  s+=top.map(cdOpt).join('');
+  const more=A.list.filter(o=>!top.includes(o)).slice(0,6);
+  if(more.length)s+=`<details class="how"><summary>More options</summary><div class="sub">${more.map(o=>`${esc(o.club)} · ${esc(o.s.n)}: finishes ${cdSide(o.mu,'short','long')}, aim ${Math.round(o.aim)===0?'at target':cdYd(o.aim)+(o.aim<0?' L':' R')}`).join('<br>')}</div></details>`;
+  return s;
+}
+function viewCaddy(){
+  const sub=['shot','bag','types'].includes(state.cdSub)?state.cdSub:'shot';
+  let s='<h1 style="font-size:26px;margin:4px 0 4px">Caddy</h1><div class="sub">What to hit, from your own yardages, shots and dispersion. Wind and elevation come from a ball-flight model.</div><div style="height:8px"></div>';
+  s+=seg([['shot','This shot'],['bag','My yardages'],['types','Shot types']],sub,'cdsub','sm')+'<div style="height:10px"></div>';
+  return s+(sub==='bag'?cdBagView():sub==='types'?cdTypesView():cdShotView());
+}
+function cdShotView(){
+  const q=cdSit(),est=bag().some(k=>cdClub(k).est.carry);
+  let s='';if(est)s+=`<div class="flag">Some carries are estimates. Enter yours under <button class="cite" data-a="cdsub" data-v="bag" style="font-size:13px;vertical-align:baseline">My yardages</button> for advice you can trust.</div>`;
+  s+='<div class="panel">';
+  s+=`<div class="field"><label for="cd-d">Distance to target <em>yards</em></label><input id="cd-d" data-cs="d" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.d)}" placeholder="yards"></div>`;
+  s+=`<div class="field"><label>Lie</label>${seg(Object.entries(CD_LIE).map(([k,v])=>[k,v.n]),q.lie,'cdlie','tight')}</div>`;
+  s+=`<div class="field"><label>Wind <em>where it blows from · 12 = into your face</em></label><div class="cdwind">${cdClock(q.wc)}<div style="flex:1"><input data-cs="ws" type="number" inputmode="decimal" min="0" max="60" step="any" value="${esc(q.ws)}" placeholder="mph" aria-label="Wind speed in mph"><div class="sub" id="cdwt" style="margin-top:6px">${cdWindTxt(q)}</div></div></div></div>`;
+  s+=`<div class="field"><label>Target vs you <em>feet</em></label>${seg([['U','Uphill'],['L','Level'],['D','Downhill']],q.eu,'cdeu','tight')}${q.eu==='L'?'':`<input data-cs="ef" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.ef)}" placeholder="feet ${q.eu==='U'?'above':'below'} you" style="margin-top:6px">`}</div>`;
+  s+=`<div class="field"><label>Lie slope <em>rule of thumb only</em></label>${seg(Object.entries(CD_SLOPE),q.sl,'cdsl','tight')}</div>`;
+  s+=`<div class="field"><label>Green</label>${seg(Object.entries(CD_FIRM).map(([k,v])=>[k,v[0]]),q.gf,'cdgf','tight')}</div>`;
+  s+=`<div class="field"><label>Where not to miss <em>yards from the target to trouble · blank = ${CD_DEFY}</em></label>`+CD_SIDES.map(([k,l])=>{const a=q.av[k]||{k:'ok'};
+    return `<div class="cdav"><span>${l}</span>${seg([[k+':ok','OK'],[k+':bad','Bad'],[k+':pen','Penalty']],k+':'+a.k,'cdav','tight')}${a.k==='ok'?'<span></span>':`<input data-cs="av:${k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(a.y)}" placeholder="${CD_DEFY}" aria-label="${l} yards to trouble">`}</div>`}).join('')+'</div>';
+  s+='</div>';
+  s+=`<div id="cdout">${cdOut()}</div>`;
+  s+=`<details class="how"><summary>How the caddy works · ⚠ model, not measurement</summary><div class="sub">
+    <p><b>Flight.</b> Each option is flown through the wind to the target's height by a ball-flight model: drag and lift from the ball's spin ratio, fitted by this app to the Trackman PGA TOUR averages${cite('cdtour')}, checked against wind-tunnel data${cite('cdaero')}, spin decay 4%/s${cite('cdlyu')}. It is calibrated so each club and shot carries exactly your calm yardage. Checked against published wind effects${cite('cdtmwind','cdfore','cdgaus','cdgolfcom','cdrice')}: within a few yards for irons; drivers come out about 5% too wind-sensitive. Wind is taken as steady at every height.</p>
+    <p><b>Your data.</b> Carries, roll and shot-type effects are what you enter. Spread left/right and long/short comes from your logged approach dispersion with that club once there are ${CD_LOGN} shots (Analysis → Dispersion), else what you enter, else an estimate. Launch and spin default to Tour averages scaled to your level${cite('cdr22')}.</p>
+    <p><b>Ranking.</b> Each club and shot type is scored on the chance of each miss you marked (Bad ≈ 0.35 strokes, Penalty ≈ 1), expected distance from the target and your comfort. The aim point is the left/right shift that minimises that score, after allowing for wind drift and shot shape. These weights, lie and roll effects and default spreads are this app's estimates. Lie slope is a rule of thumb${cite('cdslope')} and isn't modelled.</p></div></details>`;
+  return s;
+}
+function cdWindTxt(q){
+  if(!(num(q.ws)>0))return 'No wind';const c=q.wc%12,h=c===0?'into your face':c===6?'from behind you':c===3?'from your right':c===9?'from your left':`from ${c} o'clock`;
+  const w=cdWind(q.ws,q.wc),hw=-w[0]/CDK.mph,cw=w[1]/CDK.mph,p=[];
+  if(Math.abs(hw)>=0.5)p.push(Math.round(Math.abs(hw))+' mph '+(hw>0?'against':'helping'));if(Math.abs(cw)>=0.5)p.push(Math.round(Math.abs(cw))+' mph pushing '+(cw>0?'left':'right'));
+  return `${Math.round(num(q.ws))} mph ${h} · ${p.join(', ')}`;
+}
+function cdClock(cur){
+  let s='<div class="cdclock" role="group" aria-label="Wind direction, clock face, 12 is into your face">';
+  for(let i=1;i<=12;i++){const a=i*Math.PI/6,x=50+40*Math.sin(a),y=50-40*Math.cos(a);s+=`<button class="${cur%12===i%12?'on':''}" data-a="cdwc" data-v="${i}" style="left:${x}%;top:${y}%" aria-label="${i} o'clock" aria-pressed="${cur%12===i%12}">${i}</button>`}
+  return s+'<span class="cdme" aria-hidden="true">you</span><span class="cdtg" aria-hidden="true">▲ target</span></div>';
+}
+function cdBagView(){
+  const c=cdData(),lv=cdLv();
+  let s=`<div class="panel"><div class="fl"><label>Default launch and spin</label>${seg(CD_LV,lv,'cdlv','tight')}<div class="sub" style="margin-top:4px">Used until you enter your own. Tour averages${cite('cdtour')} scaled by the R&amp;A/USGA amateur category ratios${cite('cdr22')}. ${c.lv?'':'Category 2 until you pick one.'}</div></div></div>`;
+  s+='<div class="sub" style="margin-bottom:6px">Calm-air yards on flat ground, stock shot. <b>Total</b> = carry plus roll on a medium green; leave blank to use an estimate. Clubs come from your bag (edit it on New round).</div>';
+  bag().forEach(k=>{const cb=cdClub(k),u=c.cl[k]||{},inp=(f,v,ph,lab)=>`<input type="number" inputmode="decimal" min="0" step="any" id="cc_${esc(k)}_${f}" data-cc="${esc(k)}:${f}" value="${esc(v==null?'':v)}" placeholder="${ph}" aria-label="${esc(cb.n)} ${lab}">`;
+    s+=`<div class="panel cdclub"><div class="cdrow"><b>${esc(cb.n)}</b><label>Carry${inp('c',u.c,Math.round(cb.carry),'carry')}</label><label>Total${inp('t',u.t,Math.round(cb.carry+cb.roll),'total')}</label></div>
+    <details class="how"><summary>Launch, spin, spread${cb.logN?` · ${cb.logN} logged shot${cb.logN===1?'':'s'}`:''}</summary><div class="cdrow"><label>Launch °${inp('la',u.la,cb.la,'launch angle')}</label><label>Spin rpm${inp('sp',u.sp,cb.sp,'spin')}</label></div>
+    <div class="cdrow"><label>Spread L/R ±${inp('sx',u.sx,Math.round(cb.sx),'left right spread yards')}</label><label>Long/short ±${inp('sy',u.sy,Math.round(cb.sy),'long short spread yards')}</label></div>
+    <div class="sub">Spread = one standard deviation in yards. ${cb.ds==='logged'?`Using your ${cb.logN} logged approaches (bias ${cdSide(cb.bx,'left','right')}, ${cdSide(cb.by,'short','long')}). Typing values overrides them.`:cb.logN>=2?`${cb.logN} logged approaches so far; the caddy uses them from ${CD_LOGN}.`:'Log approach dispersion with this club to replace the estimate.'}${CD_TE.has(cb.t)?' Launch and spin for this club extend the Tour table (estimate).':''}</div></details></div>`});
+  return s;
+}
+function cdTypesView(){
+  const c=cdData(),R=state.hand!=='L';
+  let s=`<div class="sub" style="margin-bottom:6px">How each shot changes your stock shot. <b>Carry %</b> applies to every club; a yardage typed for a club overrides it. Launch and spin changes set how much the wind moves it. Comfort 0 hides a shot.</div>`;
+  c.sh.forEach((x,i)=>{const f=(k,v,lab,st)=>`<label>${lab}<input type="number" inputmode="decimal" step="any" id="ct_${i}_${k}" data-ct="${i}:${k}" value="${esc(v==null?'':v)}" style="${st||''}"></label>`;
+    s+=`<div class="panel cdtype"><div class="cdrow"><input type="text" maxlength="24" id="ct_${i}_n" data-ct="${i}:n" value="${esc(x.n)}" aria-label="Shot name" style="flex:2"><span class="sub">Comfort</span></div>${seg([0,1,2,3,4,5].map(n=>[i+':'+n,n?String(n):'Off']),i+':'+(x.cf|0),'cdcf','tight')}
+    <div class="cdrow">${f('cp',x.cp,'Carry %')}${f('rf',x.rf,'Roll ×')}${f('la',x.la,'Launch ±°')}${f('sp',x.sp,'Spin ±%')}</div>
+    <div class="cdrow"><span class="sub">Shape</span>${seg([[i+':st','Straight'],[i+':dr','Draw'],[i+':fd','Fade']],i+':'+(x.sh||'st'),'cdsh','tight')}${x.sh&&x.sh!=='st'?f('cv',x.cv,'Curve yds'):''}</div>
+    <details class="how"><summary>Yardage by club${Object.keys(c.ov[x.id]||{}).length?' · '+Object.keys(c.ov[x.id]).length+' set':''}</summary><div class="cdgrid">${bag().map(k=>{const cb=cdClub(k),d=Math.round(cb.carry*(1+(num(x.cp)||0)/100));return `<label>${esc(cb.n)}<input type="number" inputmode="decimal" min="0" step="any" id="co_${esc(x.id)}_${esc(k)}" data-co="${esc(x.id)}:${esc(k)}" value="${esc((c.ov[x.id]||{})[k]??'')}" placeholder="${d}"></label>`}).join('')}</div></details>
+    ${CD_SH.some(d=>d.id===x.id)?'':`<button class="tog" data-a="cdshdel" data-v="${i}" style="margin-top:6px">Remove</button>`}</div>`});
+  s+=`<div class="acts"><button data-a="cdshadd">Add a shot type</button><button data-a="cdshreset">Reset to defaults</button></div>`;
+  s+=`<div class="sub">Defaults are starting estimates: change them to match how you hit each shot. Curve = yards the ball bends in calm air (${R?'draw left, fade right':'draw right, fade left'}).</div>`;
+  return s;
+}
+// Edits to caddy data: stamp the time so the newer copy wins when devices sync.
+const cdTouch=()=>{cdData().u=Date.now()};
+
 /* ---------- Actions ---------- */
 function capSetup(){
   const g=id=>{const e=document.getElementById(id);return e?e.value:undefined},s=state.setup;
@@ -2738,7 +3032,7 @@ function finish(r){
   if(!doneCount(r)){state.rounds=state.rounds.filter(x=>x.id!==r.id)}else{r.finished=true;state.viewId=r.id;state.scope='round';state.view='summary';state.sub='over'}
   state.activeId=null;
 }
-const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,bagV:2,bagHide:state.bagHide||null,entryHide:Array.isArray(state.entryHide)?state.entryHide:null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{}});
+const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,bagV:2,bagHide:state.bagHide||null,entryHide:Array.isArray(state.entryHide)?state.entryHide:null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},caddy:state.caddy||null});
 function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
   // Bag editor actions re-render the New round screen: keep what was typed there (course, rating, slope, ...).
@@ -2753,6 +3047,19 @@ function act(a,v){
     case 'spen':state.shot.pen=+v;break;
     case 'nav':state.view=v;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
     case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
+    case 'cdsub':state.cdSub=v;window.scrollTo(0,0);break;
+    case 'cdlie':cdSit().lie=v;break;
+    case 'cdwc':cdSit().wc=+v;break;
+    case 'cdeu':cdSit().eu=v;break;
+    case 'cdsl':cdSit().sl=v;break;
+    case 'cdgf':cdSit().gf=v;break;
+    case 'cdav':{const[k,x]=v.split(':'),q=cdSit();q.av[k]=Object.assign({y:''},q.av[k]||{},{k:x});break}
+    case 'cdlv':cdData().lv=v;cdTouch();break;
+    case 'cdcf':{const[i,n]=v.split(':'),x=cdData().sh[+i];if(x){x.cf=+n;x.on=+n>0;cdTouch()}break}
+    case 'cdsh':{const[i,k]=v.split(':'),x=cdData().sh[+i];if(x){x.sh=k;if(k!=='st'&&!(num(x.cv)>0))x.cv=8;cdTouch()}break}
+    case 'cdshadd':{const c=cdData();c.sh.push({id:'u'+Date.now().toString(36),n:'New shot',cp:0,la:0,sp:0,sh:'st',cv:0,rf:1,cf:3,on:true});cdTouch();break}
+    case 'cdshdel':{const c=cdData(),x=c.sh[+v];if(x&&!CD_SH.some(d=>d.id===x.id)){c.sh.splice(+v,1);delete c.ov[x.id];cdTouch()}break}
+    case 'cdshreset':{const c=cdData();c.sh=null;c.ov={};cdData();cdTouch();break}
     case 'nh':capSetup();state.setup.nh=+v;break;
     case 'tee':capSetup();state.setup.tee=v;break;
     case 'scond':{capSetup();const[k,x]=v.split(':'),f=k==='w'?'cw':'cf';state.setup[f]=state.setup[f]===x?null:x;break}
@@ -2925,6 +3232,7 @@ function act(a,v){
         if(state.delAt)add.forEach(x=>{delete state.delAt[x.id]});
         Object.assign(state.courses,d.courses||{});
         state.clubNames=Object.assign({},d.clubNames||{},state.clubNames||{});if(!state.bagHide&&d.bagHide&&typeof d.bagHide==='object')state.bagHide=d.bagHide;if(!Array.isArray(state.entryHide)&&Array.isArray(d.entryHide))state.entryHide=d.entryHide;if(!Array.isArray(state.bag)&&(Array.isArray(d.bag)||Array.isArray(d.abag))){const o={bag:d.bag,abag:d.abag,bagV:d.bagV,clubNames:state.clubNames};unifyBag(o);if(Array.isArray(o.bag)){state.bag=o.bag;state.bagV=2}}if(!Array.isArray(state.dash)&&Array.isArray(d.dash))state.dash=d.dash;
+        if(d.caddy&&typeof d.caddy==='object'&&(!state.caddy||(d.caddy.u||0)>(state.caddy.u||0)))state.caddy=d.caddy;
         if(from>=3&&d.bench&&typeof d.bench==='object')Object.keys(d.bench).forEach(t=>{state.bench[t]=Object.assign({},d.bench[t],state.bench[t]||{})});
         state.io='Imported '+add.length+' round'+(add.length===1?'':'s')+'. Existing rounds were kept; new ones were added.';
       }catch(e){state.io='Import failed: paste the exported text exactly.'}
@@ -2951,7 +3259,7 @@ window.addEventListener('resize',()=>{clearTimeout(packDash.t);packDash.t=setTim
 function render(){
   const app=document.getElementById('app');if(!app)return;
   const hgt=app.offsetHeight;app.style.minHeight=hgt+'px';
-  const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='stats'?viewStats():state.view==='hist'?viewHist():viewPlay();
+  const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='caddy'?viewCaddy():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='stats'?viewStats():state.view==='hist'?viewHist():viewPlay();
   // The shot SG calculator has its own tab (SG Calc), so Play no longer carries a Round entry / calculator toggle.
   const sec=['bench','stats','about'].includes(state.view)?seg([['bench','Benchmarks'],['stats','Reading ±'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
   app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
@@ -2974,6 +3282,12 @@ document.addEventListener('change',e=>{
     const k=t.dataset.bag,n=cleanName(t.value,16);
     if(n&&!bag().some(x=>x!==k&&clubName(x).toLowerCase()===n.toLowerCase())){state.clubNames=Object.assign({},state.clubNames||{},{[k]:n});save()}
     else t.value=clubName(k);
+  }else if(t.dataset&&(t.dataset.cc||t.dataset.ct||t.dataset.co)){
+    const c=cdData(),d=t.dataset,raw=t.value,n=num(raw);
+    if(d.cc){const i=d.cc.lastIndexOf(':'),k=d.cc.slice(0,i),f=d.cc.slice(i+1),o=c.cl[k]=Object.assign({},c.cl[k]);if(n>0)o[f]=n;else delete o[f]}
+    else if(d.ct){const[i,f]=d.ct.split(':'),x=c.sh[+i];if(!x)return;if(f==='n'){const nm=cleanName(raw,24);if(nm)x.n=nm;else t.value=x.n}else if(n!=null)x[f]=n;else t.value=x[f]??''}
+    else{const i=d.co.indexOf(':'),sid=d.co.slice(0,i),k=d.co.slice(i+1),o=c.ov[sid]=Object.assign({},c.ov[sid]);if(n>0)o[k]=n;else delete o[k]}
+    cdTouch();save();setTimeout(()=>{const f=document.activeElement,id=f&&f.id;render();if(id){const e=document.getElementById(id);if(e&&e!==f)e.focus()}},0);
   }else if(t.dataset&&t.dataset.ce){
     // Scorecard edit cell: write into the draft without re-rendering, so tapping the next cell keeps focus.
     const d=state.scDraft;if(!d)return;
@@ -3023,7 +3337,7 @@ if(hasClaude){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='f-ssd'||t.id==='f-sed'){state.shot[t.id==='f-ssd'?'sd':'ed']=t.value;const o=document.getElementById('ssout');if(o)o.innerHTML=ssOut();return}if(t.dataset&&t.dataset.hf==='dd'){const o=document.getElementById('ddv');if(o)o.textContent=+t.value>0?t.value+' yds':'not set'}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.cs){const q=cdSit(),f=t.dataset.cs;if(f.startsWith('av:')){const k=f.slice(3);q.av[k]=Object.assign({k:'ok'},q.av[k]||{},{y:t.value})}else q[f]=t.value;saveLocal();const o=document.getElementById('cdout');if(o)o.innerHTML=cdOut();const w=document.getElementById('cdwt');if(w)w.textContent=cdWindTxt(q);return}if(t.id==='f-ssd'||t.id==='f-sed'){state.shot[t.id==='f-ssd'?'sd':'ed']=t.value;const o=document.getElementById('ssout');if(o)o.innerHTML=ssOut();return}if(t.dataset&&t.dataset.hf==='dd'){const o=document.getElementById('ddv');if(o)o.textContent=+t.value>0?t.value+' yds':'not set'}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='f-scq'&&!state.scSearchBusy){e.preventDefault();act('ogsearch')}});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.wo)(state.woOpen=state.woOpen||{})[t.dataset.wo]=t.open},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushAll();else checkUpdate()});
@@ -3036,7 +3350,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={shOut,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={shOut,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,cdFly,cdCal,cdClub,cdPlan,cdIn,cdAdvise,cdPlaysLike,cdWind,cdType,cdCost,cdSit,cdData,cdLog,CD_SH,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
