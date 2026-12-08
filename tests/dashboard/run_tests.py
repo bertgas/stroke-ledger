@@ -101,6 +101,8 @@ with sync_playwright() as pw:
     check('Reset returns to the default', st() is None and pg.locator('.drow').count() == 8)
     pg.evaluate("() => { const T = window.__SL_TEST; T.state.dash = [{id: 'gone.widget', w: 'h'}, {id: 'm.gir', w: 'h'}]; T.state.dashEdit = false; T.render() }")
     check('Unknown widget ids are skipped', pg.locator('.dgrid .dcell').count() == 1)
+    edge = pg.evaluate("(() => { const p = document.querySelector('.panel, .dcell'), f = document.createElement('div'); f.style.borderTop = '1px solid var(--line)'; document.body.appendChild(f); const r = [getComputedStyle(p).borderTopColor, getComputedStyle(f).borderTopColor]; f.remove(); return r })()")
+    check('Section cards use the stronger edge (#C6C6C6), darker than inner dividers', edge[0] == 'rgb(198, 198, 198)' and edge[0] != edge[1], edge)
     pg.evaluate("() => { const T = window.__SL_TEST; T.state.dash = []; T.state.rounds = []; T.render() }")
     check('No rounds: no crash', 'Save at least one hole' in pg.inner_text('body'))
     # Every number tile the same size, phone and desktop; tiles set to full width still take one cell; gaps backfilled

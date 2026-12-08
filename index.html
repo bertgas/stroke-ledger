@@ -18,20 +18,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#FFFFFF;--surface:#FAFAFA;--ink:#0A0A0A;--muted:#737373;--line:#E8E8E8;
+  --bg:#FFFFFF;--surface:#FAFAFA;--ink:#0A0A0A;--muted:#737373;--line:#E8E8E8;--edge:#C6C6C6;
   --green:#0E9F55;--green-soft:#E7F6EE;--red:#E0312F;--red-soft:#FCEAEA;
   --blue:#3D3D3D;--amber:#8C8C8C;--violet:#B5B5B5;--chip:#F1F1F1;--seg-ink:#FFFFFF;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;
+    --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;--edge:#3A3A3A;
     --green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;
     --blue:#CFCFCF;--amber:#8F8F8F;--violet:#575757;--chip:#161616;--seg-ink:#000000;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;
+  --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;--edge:#3A3A3A;
     --green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;
     --blue:#CFCFCF;--amber:#8F8F8F;--violet:#575757;--chip:#161616;--seg-ink:#000000;
 }
@@ -379,6 +379,10 @@ input[type=text],input[type=email],input[type=password],input[type=date],input[t
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
 /* Cards: barely-there surfaces, hairline borders */
 .panel,.dcell,.strip,.pblk,.hsec,.optbar{background:var(--surface);border-color:var(--line);border-radius:14px}
+/* Section edges: one step darker than inner dividers so cards read as separate at a glance */
+.panel,.dcell,.strip,.pblk,.hsec,.cdopt,.sheet{border-color:var(--edge)}.hsec{border-left-color:var(--green)}.cdopt.cdtop{border-color:var(--green)}
+/* Unboxed sections (History, Reference, ...) get a top rule so each heading starts a visibly new block */
+main>h3:not(:first-child),.hgrid>div>h3:first-child{border-top:1px solid var(--edge);padding-top:14px;margin-top:22px}
 .hsec{border-left-width:1px;border-left-color:var(--line)}
 .sech b{font:500 11px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.1em;color:var(--ink)}
 .sech .nd{color:var(--red)}.flag{color:var(--red)}
@@ -722,7 +726,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-08.4';
+const BUILD='2026-12-08.5';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
