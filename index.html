@@ -719,7 +719,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-08.1';
+const BUILD='2026-12-08.2';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -2964,10 +2964,10 @@ function cdBagView(){
 function cdTypesView(){
   const c=cdData(),R=state.hand!=='L';
   let s=`<div class="sub" style="margin-bottom:6px">How each shot changes your stock shot. <b>Carry %</b> applies to every club; a yardage typed for a club overrides it. Launch and spin changes set how much the wind moves it. Comfort 0 hides a shot.</div>`;
-  c.sh.forEach((x,i)=>{const f=(k,v,lab,st)=>`<label>${lab}<input type="number" inputmode="decimal" step="any" id="ct_${i}_${k}" data-ct="${i}:${k}" value="${esc(v==null?'':v)}" style="${st||''}"></label>`;
+  c.sh.forEach((x,i)=>{const f=(k,v,lab,st)=>`<label>${lab}<input type="number" ${['cp','la','sp'].includes(k)?'':'inputmode="decimal" '}step="any" id="ct_${i}_${k}" data-ct="${i}:${k}" value="${esc(v==null?'':v)}" style="${st||''}"></label>`;
     s+=`<div class="panel cdtype"><div class="cdrow"><input type="text" maxlength="24" id="ct_${i}_n" data-ct="${i}:n" value="${esc(x.n)}" aria-label="Shot name" style="flex:2"><span class="sub">Comfort</span></div>${seg([0,1,2,3,4,5].map(n=>[i+':'+n,n?String(n):'Off']),i+':'+(x.cf|0),'cdcf','tight')}
     <div class="cdrow">${f('cp',x.cp,'Carry %')}${f('rf',x.rf,'Roll ×')}${f('la',x.la,'Launch ±°')}${f('sp',x.sp,'Spin ±%')}</div>
-    <div class="cdrow"><span class="sub">Shape</span>${seg([[i+':st','Straight'],[i+':dr','Draw'],[i+':fd','Fade']],i+':'+(x.sh||'st'),'cdsh','tight')}${x.sh&&x.sh!=='st'?f('cv',x.cv,'Curve yds'):''}</div>
+    <div class="sub" style="margin-top:6px">Shape</div>${seg([[i+':st','Straight'],[i+':dr','Draw'],[i+':fd','Fade']],i+':'+(x.sh||'st'),'cdsh','tight')}${x.sh&&x.sh!=='st'?`<div class="cdrow">${f('cv',x.cv,'Curve yds')}</div>`:''}
     <details class="how"><summary>Yardage by club${Object.keys(c.ov[x.id]||{}).length?' · '+Object.keys(c.ov[x.id]).length+' set':''}</summary><div class="cdgrid">${bag().map(k=>{const cb=cdClub(k),d=Math.round(cb.carry*(1+(num(x.cp)||0)/100));return `<label>${esc(cb.n)}<input type="number" inputmode="decimal" min="0" step="any" id="co_${esc(x.id)}_${esc(k)}" data-co="${esc(x.id)}:${esc(k)}" value="${esc((c.ov[x.id]||{})[k]??'')}" placeholder="${d}"></label>`}).join('')}</div></details>
     ${CD_SH.some(d=>d.id===x.id)?'':`<button class="tog" data-a="cdshdel" data-v="${i}" style="margin-top:6px">Remove</button>`}</div>`});
   s+=`<div class="acts"><button data-a="cdshadd">Add a shot type</button><button data-a="cdshreset">Reset to defaults</button></div>`;
