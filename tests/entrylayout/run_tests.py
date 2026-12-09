@@ -102,6 +102,11 @@ with sync_playwright() as pw:
             pg.evaluate(START)
             secs = lambda: pg.evaluate("[...document.querySelectorAll('.hsec')].map(e => e.dataset.sec + (e.classList.contains('shut') ? '-' : '+'))")
             check('Par 4: lands with Driving, Approach, Around the green, Putting all collapsed', secs() == ['drv-', 'app-', 'atg-', 'put-'], secs())
+            sgo = lambda: pg.evaluate("[...document.querySelectorAll('.hsec')].map(e => e.dataset.sec + ':' + ((e.querySelector('.sgo') || {}).textContent || '-'))")
+            check('Each section header ends in a bordered Start ▾ button (Around the green: arrow until the green is missed)', sgo() == ['drv:Start ▾', 'app:Start ▾', 'atg:-', 'put:Start ▾'], sgo())
+            pg.click('.hsec[data-sec=drv] .sech')
+            check('An open section shows Close ▴', sgo()[0] == 'drv:Close ▴', sgo())
+            pg.click('.hsec[data-sec=drv] .sech')
             check('Collapsed headers say what Save needs', 'needs fairway' in pg.inner_text('.hsec[data-sec=drv] .sech') and 'needs approach result' in pg.inner_text('.hsec[data-sec=app] .sech'))
             open_all(pg)
             check('Fairway sits in Driving, approach result in Approach, putts in Putting',
