@@ -2666,9 +2666,10 @@ function ssOut(){
   if(r.est.length)s+=`<div class="flag">${badge('E')} Estimate, not in the source table: ${r.est.map(esc).join('; ')}.</div>`;
   return s;
 }
+const ssDefault=()=>({sl:'T',sd:'',el:'F',ed:'',pen:0});
 function viewShot(){
-  const q=state.shot||(state.shot={sl:'T',sd:'',el:'F',ed:'',pen:0});
-  let s='<div class="calcbar">🧮 Calculator only · separate from your round · nothing here is saved</div><h1 style="font-size:26px;margin:4px 0 4px">Single-shot strokes gained</h1><div class="sub">Where the shot started, where it finished, and what that shot was worth against the PGA TOUR average.</div><div class="panel calc" style="margin-top:10px">';
+  const q=state.shot||(state.shot=ssDefault());
+  let s='<div class="calcbar">🧮 Calculator only · separate from your round · nothing here is saved</div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 4px"><h1 style="font-size:26px;margin:0">Single-shot strokes gained</h1><button class="ghost" data-a="ssreset" aria-label="Reset the calculator to its defaults" style="flex:none">Reset</button></div><div class="sub">Where the shot started, where it finished, and what that shot was worth against the PGA TOUR average.</div><div class="panel calc" style="margin-top:10px">';
   s+=`<div class="field"><label>Start lie</label>${seg(SSL,q.sl,'ssl','tight')}</div>`;
   s+=`<div class="field"><label for="f-ssd">Start distance to hole <em>${ssUnit(q.sl)}</em></label><input id="f-ssd" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.sd)}" placeholder="${q.sl==='G'?'feet':'yards'}"></div>`;
   s+=`<div class="field"><label>Finished</label>${seg(SSL.concat([['H','Holed']]),q.el,'sel','tight')}</div>`;
@@ -3093,6 +3094,7 @@ function act(a,v){
     case 'ssl':state.shot.sl=v;break;
     case 'sel':state.shot.el=v;break;
     case 'spen':state.shot.pen=+v;break;
+    case 'ssreset':state.shot=ssDefault();break;
     case 'nav':state.view=v;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
     case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
     case 'cdsub':state.cdSub=v;window.scrollTo(0,0);break;
