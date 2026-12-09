@@ -62,9 +62,9 @@ with sync_playwright() as pw:
             pg.click('.optpick button[data-v=clubs]'); open_all(pg)
             check('Turning one off removes only it (clubs gone, strike still there)', pg.locator('select[data-sel=tc]').count() == 0 and pg.locator('button[data-a=stk]').count() > 0 and pg.locator('.optpick button[data-v=clubs][aria-pressed=false]').count() == 1)
             pg.click('.optpick button[data-v=shape]')
-            check('Turning one on adds only it (shot shape appears, dispersion still off)', pg.locator('button[data-a=shg]').count() > 0 and pg.locator('button[data-a=dsd]').count() == 0)
+            check('Turning one on adds only it (shot shape appears, dispersion still off)', pg.locator('button[data-a=shp][data-v*=":o:"]').count() > 0 and pg.locator('button[data-a=dsd]').count() == 0)
             for g in ['strike', 'drive', 'pdx', 'ss', 'why', 'shape']: pg.click(f'.optpick button[data-v={g}]')
-            check('All off: no optional controls at all', pg.locator('select[data-sel=tc], button[data-a=stk], button[data-a=shg], input[data-hf=dd], button[data-a=dsd]').count() == 0 and 'none shown' in pg.inner_text('.optbar'))
+            check('All off: no optional controls at all', pg.locator('select[data-sel=tc], button[data-a=stk], button[data-a=shp], input[data-hf=dd], button[data-a=dsd]').count() == 0 and 'none shown' in pg.inner_text('.optbar'))
             pg.click('.optpick button[data-v=strike]')
             pg.evaluate("() => { const T = window.__SL_TEST, r = T.state.rounds[0]; r.cur = 1; T.render() }")
             check('Choices carry to the next hole', '1 of 8 shown: Strike' in pg.inner_text('.optbar'))
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
             pg.evaluate(START); pg.evaluate("() => window.__SL_TEST.act('opthide', '*all')"); open_all(pg)
             txt = pg.inner_text('main')
             check('Dispersion says "On target" (not "On aim")', 'On target' in txt and 'On aim' not in txt)
-            cols = pg.evaluate("[...document.querySelector('.shg').querySelectorAll('.shh')].map(e => e.textContent).filter(Boolean)")
+            cols = pg.evaluate("[...document.querySelectorAll('button[data-a=shp]')].filter(b => b.dataset.v.startsWith('T:o:')).map(b => b.textContent)")
             check('Straight intended: Curved left · As intended · Curved right', cols == ['Curved left', 'As intended', 'Curved right'], cols)
             pg.evaluate("window.scrollTo(0, 900)"); pg.wait_for_timeout(100); pg.screenshot(path='/tmp/freeze390.png')
             # Score name above the number, scorecard mark around it (par 4)
@@ -88,10 +88,10 @@ with sync_playwright() as pw:
                   [m[0] for m in marks.values()] == ['s-cc', 's-cc', 's-c', 's-p', 's-q', 's-qq', 's-qq'], marks)
             check('Score name sits above the number', [m[1] for m in marks.values()] == ['Ace', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double', 'Triple or worse'] and
                   pg.evaluate("document.querySelector('.scorebar .big .rn').getBoundingClientRect().bottom <= document.querySelector('.scorebar .big .num').getBoundingClientRect().top"), marks)
-            # Shape grid axes
+            # Shape: three single-choice rows, no matrix
             pg.evaluate(START); pg.evaluate("() => window.__SL_TEST.act('opthide', '*all')"); pg.click('.hsec[data-sec=drv] .sech')
-            ax = pg.evaluate("(() => { const x = document.querySelector('.shx .shxt').getBoundingClientRect(), y = document.querySelector('.shx .shyt span').getBoundingClientRect(), g = document.querySelector('.shx .shg').getBoundingClientRect(), b = document.querySelector('.shx .shg button').getBoundingClientRect(); return [x.bottom <= g.top + 1, y.right <= g.left, y.top >= b.top - 2 && y.bottom <= g.bottom + 2, getComputedStyle(document.querySelector('.shx .shyt span')).writingMode, document.querySelector('.shx .shxt').textContent] })()")
-            check('Shape grid: Shot Shape title above the columns, Start Line title sideways beside the rows', ax[:3] == [True, True, True] and ax[3] == 'vertical-rl' and ax[4] == 'Shot Shape (vs. Intended)', ax)
+            rows = pg.evaluate("[...document.querySelectorAll('.hsec[data-sec=drv] .pdl b')].map(e => e.textContent)")
+            check('Shape: Intended shape, Start line, Curve as separate rows in that order', [x for x in rows if x in ('Intended shape', 'Start line', 'Curve')] == ['Intended shape', 'Start line', 'Curve'] and pg.locator('.shx').count() == 0, rows)
             # Golfer handedness lives in the bag editor
             pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.activeId = null; s.bagOpen = true; T.act('nav', 'play') }")
             check('Bag editor: Golfer toggle sits inside it and defaults to Right-handed', pg.locator('.panel button[data-a=hand]').count() == 2 and pg.locator('button[data-a=hand][data-v=R].on').count() == 1)

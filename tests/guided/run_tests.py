@@ -107,7 +107,7 @@ with sync_playwright() as pw:
     check('Picking a club stays on the card', q() == 'xT.clubs'); nxt()
     tap('stk', 'T:S')
     check('Strike Solid stays on the card', q() == 'xT.strike' and H(4)['sT'] == 'S'); nxt()
-    pg.locator('.gcard button[data-a=shg]').first.click()
+    pg.locator('.gcard button[data-a=shp][data-v^="T:l:"]').first.click()
     check('Shape tap stays on the card', q() == 'xT.shape'); nxt()
     check('Dispersion card', q() == 'xT.disp' and pg.locator('.gcard button[data-a=dsd]').count() == 6); nxt()
     check('Drive distance card is last: Done', q() == 'xT.drive' and pg.inner_text('.gcard .gnext').startswith('Done')); nxt()
