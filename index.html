@@ -477,6 +477,11 @@ main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
 .cdrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.cdrow label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);flex:1;min-width:70px}.cdrow input{min-height:40px;width:100%;box-sizing:border-box}
 .cdrow>b{flex:0 0 72px;overflow:hidden;text-overflow:ellipsis}.cdclub{padding:6px 10px}.cdclub .cdrow{margin:2px 0}.cdclub details.how{margin:0}
 .cdtype .seg{flex-wrap:nowrap}.cdtype .cdrow label{flex:1 1 40%}.cdtype .seg button{flex:1;min-width:0;padding:0 4px}.cdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}.cdgrid label{display:flex;flex-direction:column;font-size:12px}.cdgrid input{min-height:36px;width:100%;box-sizing:border-box}
+/* Inputs vs outputs. Anything you tap or type into keeps a bordered button or field; read-only results are flat:
+   the Greens miss grid in Analysis is shaded tiles with no border (unlike the Approach result buttons it mirrors), and the
+   dispersion yards read as a number on an underline next to its side, not as another button. */
+.gmx{gap:3px}.gmc{border:0!important;border-radius:3px;box-shadow:none}.gmc.hit{border:0!important;box-shadow:inset 0 -3px 0 var(--green)}
+input.dval{border:0!important;border-bottom:2px solid var(--ink)!important;border-radius:0!important;background:transparent!important;font:600 22px/1.2 "Geist",sans-serif;font-variant-numeric:tabular-nums;padding:2px 0;min-height:40px;box-shadow:none}
 </style>
 </head>
 <body>
@@ -812,7 +817,7 @@ function dispUI(h,u){
   if(!optOn('disp'))return '';
   const row=(ax,lab)=>{const v=h[ax+u],sd=dShown(h,ax,u);
     return `<div class="pk">${lab}</div>${seg(DAX[ax].map(([k,l])=>[u+':'+ax+':'+k,l]),sd?u+':'+ax+':'+sd:null,'dsd','tight')}`+
-      (sd&&sd!=='O'?`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button class="tog" data-a="dst" data-v="${u}:${ax}:-5" aria-label="5 yards less" style="min-width:56px;min-height:44px;font-size:15px">−5</button><input type="number" inputmode="numeric" min="0" max="150" data-dsp="${u}:${ax}" value="${Math.abs(v||0)}" aria-label="${lab} yards" style="flex:1;min-width:0;text-align:center"><button class="tog" data-a="dst" data-v="${u}:${ax}:5" aria-label="5 yards more" style="min-width:56px;min-height:44px;font-size:15px">+5</button><span class="sub" style="white-space:nowrap">yds ${DAX[ax].find(x=>x[0]===sd)[1].toLowerCase()}</span></div>`:'')};
+      (sd&&sd!=='O'?`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button class="tog" data-a="dst" data-v="${u}:${ax}:-5" aria-label="5 yards less" style="min-width:56px;min-height:44px;font-size:15px">−5</button><input class="dval" type="number" inputmode="numeric" min="0" max="150" data-dsp="${u}:${ax}" value="${Math.abs(v||0)}" aria-label="${lab} yards" style="flex:1;min-width:0;text-align:center"><button class="tog" data-a="dst" data-v="${u}:${ax}:5" aria-label="5 yards more" style="min-width:56px;min-height:44px;font-size:15px">+5</button><span class="sub" style="white-space:nowrap">yds ${DAX[ax].find(x=>x[0]===sd)[1].toLowerCase()}</span></div>`:'')};
   return `<div class="pdl"><b>Dispersion</b> · optional · yards from your aim point</div>`+row('x','Left / right')+row('y','Short / long');
 }
 function strikeUI(h,u,lab){
@@ -1823,27 +1828,29 @@ function holeParts(r,h){
   return p;
 }
 const entryMode=()=>state.entryMode==='guided'?'guided':'all';
-// Guided questions for this hole, in shot order. done = answered (or fixed by earlier answers: par 3 tee lie, a hit fairway's
-// fairway lie on a 2nd-shot approach, putts when score and the approach leave only one count). opt = optional details card.
-const GQT={fw:'Tee shot',hl:'Hole length',dl:'Yards left',ap:'Approach distance',lie:'Approach lie',gir:'Approach result',gd:'Chip distance',gl:'Chip lie',score:'Score',ps:'Penalty',putts:'Putts',xT:'Tee shot details?',xA:'Approach details?',xG:'Short game details?',xP:'Putting details?',end:'Review & save'};
+// Guided: the hole opens on the four collapsed sections (as in All at once). Tapping a section runs its questions one card at a
+// time; a tap fills in the answer and Next moves on (nothing advances by itself); Next on its last card goes back to the sections.
+// Questions per section, in shot order. done = answered, or fixed by earlier answers (par 3 tee lie; a hit fairway's fairway lie
+// on a 2nd-shot approach), which are not asked. opt = optional detail, one card each, after the section's own questions.
+const GQT={fw:'Tee shot',hl:'Hole length',dl:'Yards left',ap:'Approach distance',lie:'Approach lie',gir:'Approach result',gd:'Chip distance',gl:'Chip lie',score:'Score',ps:'Penalty',putts:'Putts'};
+const GSEC={drv:'Driving',app:'Approach',atg:'Around the green',put:'Putting'};
 function gQs(r,h,p){
-  p=p||holeParts(r,h);const Q=[],q=(id,done,opt)=>Q.push({id,done:!!done,opt:!!opt});
-  // Each section (driving, approach, around the green, putting) ends with an optional-details prompt when any of its details is on.
+  p=p||holeParts(r,h);const Q=[];let sec='';const q=(id,done,opt)=>Q.push({id,done:!!done,opt:!!opt,sec});
   const px=u=>gxGroups(h,u).forEach(g=>q('x'+u+'.'+g,0,1));
-  if(h.par>=4){q('fw',h.fw);if(p.hlNeed)q('hl',p.yd);if(h.fw&&h.fw!=='G'&&p.dlNeed)q('dl',h.dl!=null);px('T')}
-  if(h.par===3||h.fw!=='G'){q('ap',h.ap);q('lie',h.lie&&(h.lt||h.par===3||(h.fw==='H'&&h.lie==='F'&&apShot(h)===2)))}
+  if(h.par>=4){sec='drv';q('fw',h.fw);if(p.hlNeed)q('hl',p.yd);if(h.fw&&h.fw!=='G'&&p.dlNeed)q('dl',h.dl!=null);px('T')}
+  sec='app';
+  if(h.par===3||h.fw!=='G'){q('ap',h.ap);if(!(h.lie&&!h.lt&&(h.par===3||(h.fw==='H'&&h.lie==='F'&&apShot(h)===2))))q('lie',h.lie&&h.lt)}
   q('gir',h.gir);px('A');
-  if(p.miss){q('gd',h.gd);q('gl',h.gl);px('G')}
-  q('score',h.t||h.done);
+  if(p.miss){sec='atg';q('gd',h.gd);q('gl',h.gl);px('G')}
+  sec='put';q('score',h.t||h.done);
   if(h.pen>0)q('ps',h.ps);
-  // Putts and the first putt's distance share one card: done when the count is set (or fixed) and, if any putts, the distance.
+  // Putts and the first putt's distance share one card.
   q('putts',(h.pt||h.done||p.pLo===p.pHi)&&(h.putts===0||(h.pd||[])[0]));px('P');
-  Q.push({id:'end',done:false,opt:true});
   return Q;
 }
 // Optional details after each section, one card per detail: every detail switched on (New round or Optional details ·
 // Choose) that applies to this hole, opened as its card comes up. Card id 'x' + section + '.' + detail, e.g. xT.clubs.
-// Switching one off mid-round removes its card. Single-choice details move on once answered (see GXADV).
+// Switching one off mid-round removes its card.
 const GXG={T:['clubs','strike','shape','disp','drive'],A:['clubs','strike','shape','disp'],G:['ss','strike'],P:['strike','pdx','why']};
 function gxGroups(h,u){
   const ok=u==='T'?h.par>=4:u==='A'?h.fw!=='G':u==='G'?!!(h.gir&&h.gir!=='Y'):h.putts>=1;
@@ -1864,31 +1871,30 @@ function gxOne(r,h,p,u,g){
     if(x)b+=`<div class="pblk"><div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${g==='pdx'?' · ft':''}</div>${x}</div>`}
   return b;
 }
-// Single-choice details move on once answered: club picked, strike Solid (Mishit waits for its type), mishit type, shape, short-sided.
-const GXADV={tc:(h,u)=>u==='T',acs:(h,u)=>u==='A',stk:(h,u)=>stv(h['s'+u])==='S',mty:(h,u)=>!!h['m'+u],shg:(h,u)=>!!(h['l'+u]&&shOut(h,u)),ss:h=>h.ss!=null};
-// Landing on a hole: a saved hole opens on Review; otherwise the first open required question (else the first details card).
-const gFirst=Q=>(Q.find(x=>!x.opt&&!x.done)||Q.find(x=>!x.done)).id;
+// The card on screen: state.gPos = {key: round:hole, sec, id}; id null = the sections. Landing on a hole shows the sections.
 function gCur(r,h,Q){
-  const k=r.id+':'+r.cur;Q=Q||gQs(r,h);
-  if(!state.gPos||state.gPos.key!==k)state.gPos={key:k,id:h.done?'end':gFirst(Q)};
-  // The card on screen can disappear (a detail switched off, an answer that removes a question): go to the next open card from its place.
+  const k=r.id+':'+r.cur;
+  if(!state.gPos||state.gPos.key!==k)state.gPos={key:k,id:null,sec:null};
+  if(!state.gPos.id)return null;
+  Q=Q||gQs(r,h);
+  // The card on screen can disappear (a detail switched off, an answer that removes a question): go to the card that now
+  // follows the last one before it in the same section, or back to the sections if there is none.
   if(!Q.some(x=>x.id===state.gPos.id)){
     const old=state.gPos.ids||[],o=old.indexOf(state.gPos.id),ids=Q.map(x=>x.id);
-    let j=-1;for(let k=o-1;k>=0&&j<0;k--)j=ids.indexOf(old[k]); // last card before it that still exists
-    const nx=o>=0?Q.slice(j+1).find(x=>!x.done):null;
-    state.gPos.id=(nx||{id:gFirst(Q)}).id;
+    let j=-1;for(let k=o-1;k>=0&&j<0;k--)j=ids.indexOf(old[k]);
+    const nx=Q.slice(j+1).find(x=>x.sec===state.gPos.sec);
+    state.gPos.id=nx?nx.id:null;
   }
   state.gPos.ids=Q.map(x=>x.id);
   return state.gPos.id;
 }
+const gTo=(r,id,sec)=>{state.gPos={key:r.id+':'+r.cur,id:id||null,sec:id?sec:null}};
+function gStart(r,h,sec){const S=gQs(r,h).filter(x=>x.sec===sec);if(S.length)gTo(r,S[0].id,sec)}
 function gGo(r,h,dir){
-  const Q=gQs(r,h),i=Q.findIndex(x=>x.id===gCur(r,h,Q));
-  state.gPos={key:r.id+':'+r.cur,id:dir==='back'?Q[Math.max(0,i-1)].id:(Q.slice(i+1).find(x=>!x.done)||Q[Q.length-1]).id};
+  const Q=gQs(r,h),id=gCur(r,h,Q);if(!id)return;
+  const it=Q.find(x=>x.id===id),S=Q.filter(x=>x.sec===it.sec),i=S.indexOf(it),nx=S[dir==='back'?i-1:i+1];
+  gTo(r,nx&&nx.id,it.sec);
 }
-// Taps that answer a guided question move on once its card is complete; tapping the answer already shown (e.g. the pre-selected
-// lie) confirms it. Action -> card it answers (first putt distance sits on the Putts card).
-const GCARD={fw:'fw',ap:'ap',lie:'lie',gir:'gir',gd:'gd',gl:'gl',putts:'putts',pd:'putts',ps:'ps'};
-const gVal=(h,a)=>String(a==='pd'?'0:'+(h.pd||[])[0]:a==='putts'?h.putts:h[a]);
 function viewPlay(){
   const r=activeRound();if(!r)return viewSetup();
   const h=r.holes[r.cur];if(!h.done){if(h.ga){h.gir=null;h.ga=0}autoGc(h);if(!optHidden('clubs')&&h.par>=4&&(!h.tc||(!h.tcT&&!teeClubs().includes(h.tc))))h.tc=lastClub(r)}const rel=h.score-h.par,ok=h.gir&&(h.par===3||h.fw),need=argNeeds(h),okArg=!need.length||h.argSkip;
@@ -1940,8 +1946,8 @@ function viewPlay(){
   let MISS='';
   if(miss.length)MISS+=`<div class="flag savemiss" role="status">To save this hole, add: <b>${miss.map(x=>x[1]).join(', ')}</b>.${!ok?'':' Or save without the short-game detail below.'}</div>`;
   if(ok&&!okArg)MISS+=`<div class="hint">Missed green: chip distance, lie and first putt distance give short-game strokes gained.</div><div class="acts" style="justify-content:center"><button data-a="argskip">Save without short-game detail</button></div>`;
-  if(G1)return s+gCard(r,h,p,SEC,MISS);
-  s+=SEC+MISS;
+  if(G1&&gCur(r,h))return s+gCard(r,h,p);
+  s+=(G1?gSummary(h):'')+SEC+MISS;
   // Score sits last and stays pinned just above the tab bar while the hole scrolls.
   s+=`<div class="scorebar"><div class="field"><label>Score</label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big"><div class="rn ${scSym(rel,h.score)}">${resName(rel,h.score)}</div><span class="num ${scSym(rel,h.score)}" aria-label="${h.score}, ${resName(rel,h.score)}">${h.score}</span></div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div></div>`;
   return s;
@@ -1959,28 +1965,28 @@ function gSummary(h){
   return `<div class="gsum" aria-label="This hole">${pc.join('<i aria-hidden="true">·</i>')}</div>`;
 }
 // One guided card: progress dots (tap to jump), the question, Back / Skip or Next. Review shows the folded sections and Save.
-function gCard(r,h,p,SEC,MISS){
-  const Q=gQs(r,h,p),id=gCur(r,h,Q),i=Q.findIndex(x=>x.id===id),it=Q[i],req=Q.filter(x=>!x.opt);
-  let lab=gTitle(id),sub='',body='',nxt=it.opt||it.done?'Next':'Skip';
+// One guided card: section name and position, dots for the section's cards (tap to jump), the question, Back and Next.
+function gCard(r,h,p){
+  const Q=gQs(r,h,p),id=gCur(r,h,Q),it=Q.find(x=>x.id===id),S=Q.filter(x=>x.sec===it.sec),i=S.indexOf(it),last=i===S.length-1;
+  let lab=gTitle(id),sub='',body='';
   if(id[0]==='x'&&id[2]==='.'){sub='Optional';body=gxOne(r,h,p,id[1],id.slice(3))}
   switch(id){
     case 'fw':sub=h.par===4?'Fairway result · Green = drove it on':'Fairway result';body=p.fwSeg;break;
-    case 'hl':lab='';body=p.HL;nxt='Next';break;
-    case 'dl':lab='';body=p.DL;nxt='Next';break;
+    case 'hl':lab='';body=p.HL;break;
+    case 'dl':lab='';body=p.DL;break;
     case 'ap':sub='yds, shot at the green';body=p.apSeg+p.an;break;
-    case 'lie':sub=h.lie&&!h.lt&&h.par>=4?'Pre-selected from your tee shot · tap it to confirm, or pick another':'';body=p.lieSeg;break;
+    case 'lie':sub=h.lie&&!h.lt&&h.par>=4?'Pre-selected from your tee shot · Next keeps it, or pick another':'';body=p.lieSeg;break;
     case 'gir':sub='Where the approach finished';body=p.girSeg;break;
     case 'gd':sub='yds to the hole · first shot off the green';body=p.gdSeg;break;
     case 'gl':sub='Lie for the first shot off the green';body=p.glSeg;break;
-    case 'score':body=p.stepper+(h.pen>0||state.gPenKey===r.id+':'+r.cur?`<div class="pdl"><b>Penalty strokes</b> · water, OB, unplayable</div>`+p.penSeg:`<button class="ghost gpen" data-a="gpen">+ Penalty stroke</button>`);nxt='Next';break;
+    case 'score':body=p.stepper+(h.pen>0||state.gPenKey===r.id+':'+r.cur?`<div class="pdl"><b>Penalty strokes</b> · water, OB, unplayable</div>`+p.penSeg:`<button class="ghost gpen" data-a="gpen">+ Penalty stroke</button>`);break;
     case 'ps':sub='Which shot caused the penalty?';body=p.psSeg;break;
     case 'putts':sub=p.puttEm;body=p.puttSeg+(h.putts>=1?`<div class="pdl"><b>First putt</b> · ft · drives putting strokes gained</div>`+p.pdSeg:'')+(p.miss?p.gc:'');break;
-    case 'end':sub='Tap any part to change it, or open a section below for every field.';body=gSummary(h)+SEC+MISS+`<button class="cta" data-a="save">${r.cur<r.nHoles-1?'Save hole ›':'Save hole'}</button>`;break;
   }
-  const dots=Q.map((x,j)=>`<button class="gdot${x.done?' done':''}${x.opt?' opt':''}${j===i?' cur':''}" data-a="gto" data-v="${x.id}" aria-label="${esc(gTitle(x.id))}${x.done?', answered':''}" title="${esc(gTitle(x.id))}"></button>`).join('');
-  return `<section class="gcard" data-q="${id}"><div class="gprog"><span>${req.filter(x=>x.done).length} of ${req.length} answered</span><div class="gdots">${dots}</div></div>`+
+  const dots=S.map((x,j)=>`<button class="gdot${x.done?' done':''}${x.opt?' opt':''}${j===i?' cur':''}" data-a="gto" data-v="${x.id}" aria-label="${esc(gTitle(x.id))}${x.done?', answered':''}" title="${esc(gTitle(x.id))}"></button>`).join('');
+  return `<section class="gcard" data-q="${id}" data-sec="${it.sec}"><div class="gprog"><span>${GSEC[it.sec]} · ${i+1} of ${S.length}</span><div class="gdots">${dots}</div></div>`+
     (lab?`<h3 class="gq">${lab}</h3>`:'')+(sub?`<div class="sub">${sub}</div>`:'')+`<div class="gbody">${body}</div>`+
-    `<div class="gnav">${i>0?'<button class="ghost" data-a="gback">‹ Back</button>':'<span></span>'}${id==='end'?'':`<button class="ghost" data-a="gnext">${nxt} ›</button>`}</div></section>`;
+    `<div class="gnav"><button class="ghost" data-a="gback">${i>0?'‹ Back':'‹ Sections'}</button><button class="ghost gnext" data-a="gnext">${last?'Done ✓':'Next ›'}</button></div></section>`;
 }
 // Approach result as a 3x3 grid laid out like the green from the fairway: long misses on top, short at the bottom, hit in
 // the middle. Each cell: count and share of approaches; shading scales with that share (green for hits, red for misses).
@@ -3244,20 +3250,12 @@ function act(a,v){
   if(/^bag/.test(a)&&document.getElementById('f-course'))capSetup();
   // Where the person is: screen, round and hole. When any of these changes (Start round, Save hole, Finish, ...), start at the top.
   const where=()=>{const q=activeRound();return state.view+'|'+(state.sub||'')+'|'+(q?q.id+':'+q.cur:'')+'|'+(entryMode()==='guided'&&state.gPos?state.gPos.id:'')},w0=where();
-  // Guided entry: a tap that answers the question on screen moves to the next open one; the answer already shown confirms it.
-  let gAdv=null;
-  if(h&&state.view==='play'&&entryMode()==='guided'&&GCARD[a]&&gCur(r,h)===GCARD[a]){
-    if(gVal(h,a)===String(v)){if(a==='lie')h.lt=1;if(a==='putts')h.pt=1;const it=gQs(r,h).find(x=>x.id===GCARD[a]);if(it&&it.done){gGo(r,h,'next');save();render();window.scrollTo(0,0)}else{save();render()}return}
-    gAdv=GCARD[a]}
-  let gxAdv=null;
-  if(h&&state.view==='play'&&entryMode()==='guided'&&GXADV[a]){const id=gCur(r,h);if(id[0]==='x'&&id[2]==='.'){const u=id[1],g=id.slice(3),au=a==='tc'?'T':a==='acs'?'A':a==='ss'?'G':String(v).split(':')[0];
-    if(au===u&&({tc:'clubs',acs:'clubs',stk:'strike',mty:'strike',shg:'shape',ss:'ss'})[a]===g)gxAdv=u}}
   switch(a){
     case 'acct':acct(v);return;
     case 'emode':capSetup();state.entryMode=v==='guided'?'guided':'all';state.gPos=null;state.secOpen=null;break;
-    case 'gnext':if(r&&h){if(gCur(r,h)==='score'){h.t=1;autoGc(h);clampPutts(h)}gGo(r,h,'next')}break;
+    case 'gnext':if(r&&h){const id=gCur(r,h);if(id==='score'){h.t=1;autoGc(h);clampPutts(h)}if(id==='lie'&&h.lie)h.lt=1;if(id==='putts')h.pt=1;gGo(r,h,'next')}break;
     case 'gback':if(r&&h)gGo(r,h,'back');break;
-    case 'gto':if(r)state.gPos={key:r.id+':'+r.cur,id:v};break;
+    case 'gto':if(r&&h){const x=gQs(r,h).find(q=>q.id===v);if(x)gTo(r,x.id,x.sec)}break;
     case 'gpen':if(r)state.gPenKey=r.id+':'+r.cur;break;
     case 'sub':state.sub=v;window.scrollTo(0,0);break;
     case 'ssl':state.shot.sl=v;break;
@@ -3414,11 +3412,11 @@ function act(a,v){
     case 'opthide':{capSetup();const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
       if(v==='*all'){L.clear();OPTOFF.forEach(g=>L.add('+'+g))}else if(v==='*min'){OPTG.forEach(([g])=>{if(OPTOFF.has(g))L.delete('+'+g);else L.add(g)})}
       else{const k=OPTOFF.has(v)?'+'+v:v;if(L.has(k))L.delete(k);else L.add(k)}state.entryHide=[...L];break}
-    case 'sec':if(r){const closing=secIsOpen(r,v);secSet(r,v,!closing);
+    case 'sec':if(r){if(entryMode()==='guided'&&gQs(r,h).some(x=>x.sec===v)){gStart(r,h,v);break}const closing=secIsOpen(r,v);secSet(r,v,!closing);
       // Collapsing from a pinned header deep in the section: after the redraw, park that section just under the top bar so it doesn't vanish off-screen.
       const el0=document.querySelector(`.hsec[data-sec="${v}"]`),pin=parseFloat(getComputedStyle(document.getElementById('app')).getPropertyValue('--freezeH'))||0,stuck=closing&&el0&&el0.getBoundingClientRect().top<pin-8;
       save();render();if(stuck){const el=document.querySelector(`.hsec[data-sec="${v}"]`);if(el)window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-pin+4)}return}break;
-    case 'save':if(r){const h0=r.holes[r.cur],miss=saveMissing(h0);if(miss.length&&entryMode()==='guided'){state.gPos={key:r.id+':'+r.cur,id:gFirst(gQs(r,h0))};break}if(miss.length){const k={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'}[miss[0][0]];if(k)secSet(r,k,true);setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
+    case 'save':if(r){const h0=r.holes[r.cur],miss=saveMissing(h0);if(miss.length&&entryMode()==='guided'){const id={'need-fw':'fw','need-gir':'gir','need-arg':h0.gd?'gl':'gd','need-pd':'putts'}[miss[0][0]],x=gQs(r,h0).find(q=>q.id===id);if(x){gTo(r,x.id,x.sec);break}}if(miss.length){const k={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'}[miss[0][0]];if(k)secSet(r,k,true);setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
     case 'jump':if(r)r.cur=+v;break;
     // Finish asks for conditions in a sheet first (wind and course are judged best at the end of the round); a round with no holes saved just closes.
     case 'finish':if(r){if(doneCount(r))state.finishAsk=r.id;else finish(r)}break;
@@ -3459,8 +3457,6 @@ function act(a,v){
       }catch(e){state.io='Import failed: paste the exported text exactly.'}
       break}
   }
-  if(gAdv){const it=gQs(r,h).find(x=>x.id===gAdv);if(it&&it.done)gGo(r,h,'next')}
-  if(gxAdv&&GXADV[a](h,gxAdv))gGo(r,h,'next');
   const moved=where()!==w0;save();render();if(moved)window.scrollTo(0,0);
 }
 
