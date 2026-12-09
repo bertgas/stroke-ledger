@@ -1939,12 +1939,13 @@ function viewPlay(){
      atg:p.miss?[lab(GK,GS,h.gd)?lab(GK,GS,h.gd)+' yds':'',lab(GLK,GLS,h.gl)]:[h.gir?'not needed: on the green':'only after a missed green'],
      put:[h.putts+' putt'+(h.putts===1?'':'s'),h.putts?h.pd.filter(Boolean).length+'/'+h.putts+' distances':'']};
    if(!p.miss)G=`<div class="field"><div class="sub">Only used when the approach misses the green.</div></div>`;
-   // Guided: a section with questions opens its cards, so its header ends in a bordered Start / Continue / Edit button
-   // instead of the expand arrow (Start: nothing answered; Edit: everything Save needs answered; Continue: in between).
-   const GQ=G1?gQs(r,h,p):null;
-   const go=k=>{const S=GQ&&GQ.filter(x=>x.sec===k&&!x.opt);if(!S||!GQ.some(x=>x.sec===k))return '';const d=S.filter(x=>x.done).length;return d===0?'Start':d===S.length?'Edit':'Continue'};
-   const sec=(k,t,body)=>{const o=secIsOpen(r,k),n=nd(k),su=sm[k].filter(Boolean).join(' · '),gl=go(k);
-     return `<section class="hsec${o?'':' shut'}${gl?' gsec':''}" data-sec="${k}"><button class="sech" data-a="sec" data-v="${k}" ${gl?`aria-label="${t}: ${gl.toLowerCase()}"`:`aria-expanded="${o}"`}><b>${t}</b><span class="sum">${n?`<em class="nd">needs ${esc(n)}</em>`:o?'':esc(su)}</span>${gl?`<span class="sgo">${gl} ›</span>`:`<i aria-hidden="true">${o?'▴':'▾'}</i>`}</button>${o?`<div class="secb">${body}</div>`:''}</section>`};
+   // A section with questions ends its header in a bordered Start / Continue / Edit button instead of the arrow (Start: nothing
+   // answered; Edit: everything Save needs answered; Continue: in between). Guided: › opens its cards. All at once: ▾ expands it,
+   // and an open section shows Close ▴. A section with nothing to ask (around the green after hitting the green) keeps the arrow.
+   const GQ=gQs(r,h,p);
+   const go=k=>{const S=GQ.filter(x=>x.sec===k&&!x.opt);if(!GQ.some(x=>x.sec===k))return '';const d=S.filter(x=>x.done).length;return d===0?'Start':d===S.length?'Edit':'Continue'};
+   const sec=(k,t,body)=>{const o=secIsOpen(r,k),n=nd(k),su=sm[k].filter(Boolean).join(' · '),gl=go(k),bt=!gl?'':G1?gl+' ›':o?'Close ▴':gl+' ▾';
+     return `<section class="hsec${o?'':' shut'}${gl?' gsec':''}" data-sec="${k}"><button class="sech" data-a="sec" data-v="${k}" ${G1&&gl?`aria-label="${t}: ${gl.toLowerCase()}"`:`aria-expanded="${o}"`}><b>${t}</b><span class="sum">${n?`<em class="nd">needs ${esc(n)}</em>`:o?'':esc(su)}</span>${bt?`<span class="sgo">${bt}</span>`:`<i aria-hidden="true">${o?'▴':'▾'}</i>`}</button>${o?`<div class="secb">${body}</div>`:''}</section>`};
    if(h.par>=4)SEC+=sec('drv','Driving',D);SEC+=sec('app','Approach',A)+sec('atg','Around the green',G)+sec('put','Putting',P)+p.PEN;}
   // Save stays tappable. If something is missing, the list sits right above the button (amber), and a tap jumps to the first gap.
   const miss=saveMissing(h);
