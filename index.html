@@ -238,15 +238,6 @@ tr.grp2 td{border-top:1px solid var(--line)}
 .optbar span{display:block;font-size:12px;font-weight:400;color:var(--muted)}.optbar .tog{min-height:40px;white-space:nowrap;flex:0 0 auto}
 .optg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.optg .tog{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:48px;padding:6px 10px}
 .optg .tog span{font-size:11.5px;font-weight:400;opacity:.85}.optg .tog.on{background:var(--green-soft);border-color:var(--green);color:var(--ink)}
-.shx{display:grid;grid-template-columns:32px 1fr;grid-template-rows:auto 1fr;column-gap:4px;margin-top:8px}
-.shx .shxt{grid-column:2;margin-left:68px;padding-bottom:3px;border-bottom:2px solid var(--green);text-align:center;font-size:12.5px;font-weight:700;color:var(--ink)}
-.shx .shyt{grid-column:1;grid-row:2;display:flex;align-items:center;justify-content:center;border-right:2px solid var(--green);margin:22px 0 2px}
-.shx .shyt span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;line-height:1.15;font-weight:700;color:var(--ink);text-align:center;max-height:100%}
-.shx .shg{grid-column:2;grid-row:2;margin-top:0}
-.shg{display:grid;gap:4px;margin:4px 0 2px;align-items:stretch}.shg .shh{font-size:11px;color:var(--muted);text-align:center;align-self:end;line-height:1.15}
-.shg .shr{font-size:12.5px;color:var(--muted);display:flex;align-items:center}
-.shg button{min-height:40px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);color:#fff;font-weight:700;font-size:16px}
-.shg button.on{background:var(--green);border-color:var(--green)}
 .cn{margin-left:4px;font-size:10.5px;color:var(--muted);font-weight:400}
 .sebrow{grid-template-columns:112px 1fr 70px}
 .tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tiles3 .panel{min-width:0}
@@ -374,9 +365,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .sub{font-size:12px}
 .course{font:600 19px/1.15 "Geist",sans-serif;letter-spacing:-.02em}
 /* Hairlines, one radius family */
-.ghost,.acts button,.tog,.chip,.seg button,.stepper button,input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],textarea,select.clubsel,.qg select,.qg input,.ogr,.optbar,.shg button,.gmc{border-width:1px}
+.ghost,.acts button,.tog,.chip,.seg button,.stepper button,input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],textarea,select.clubsel,.qg select,.qg input,.ogr,.optbar,.gmc{border-width:1px}
 .seg button{border-radius:10px;background:transparent;font-weight:500;transition:background .12s,color .12s,border-color .12s}
-.seg button.on,.calc .seg button.on,.shg button.on,.tog.use.on,.dadd .tog.on,.sectog button[data-v=shot].on,.seg.mis button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.seg button.on,.calc .seg button.on,.tog.use.on,.dadd .tog.on,.sectog button[data-v=shot].on,.seg.mis button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .chip{background:transparent;font-weight:500;border-color:var(--line)}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .ghost{border-radius:999px;padding:7px 14px;font-weight:500}
@@ -799,11 +790,12 @@ const shRes=(i,c)=>outRes(curveOut(i,c)); // older curve entries: Y / W (over or
 const shpOf=(h,u)=>h['i'+u]||h['l'+u]||h['c'+u]||h['o'+u]?{i:h['i'+u]||null,l:h['l'+u]||null,o:shOut(h,u)}:null;
 function shapeUI(h,u){
   if(!optOn('shape'))return '';
+  // Three rows in the order the shot happens: what you meant, where it started, how it curved. One tap each; either result
+  // can be logged alone (analysis already counts start line and shape separately).
   const it=h['i'+u]||lastIntent(u)||'st',op=shOpts(it),l=h['l'+u],o=shOut(h,u);
-  let g=`<div class="shg" style="grid-template-columns:64px repeat(${op.length},1fr)"><div class="shh"></div>${op.map(([,t])=>`<div class="shh">${t}</div>`).join('')}`;
-  SHL.forEach(([lk,lt])=>{g+=`<div class="shr">${lt}</div>`+op.map(([ok,ot])=>`<button class="${l===lk&&o===ok?'on':''}" data-a="shg" data-v="${u}:${lk}:${ok}" aria-label="Started ${lt.toLowerCase()}, ${ot.toLowerCase()}" aria-pressed="${l===lk&&o===ok}">${l===lk&&o===ok?'✓':''}</button>`).join('')});
-  return `<div class="pdl"><b>Intended Shot Shape</b> · ${h['i'+u]?'optional':'your last one · tap to change'}</div>${seg(SHI.map(([k,t])=>[u+':i:'+k,t]),u+':i:'+it,'shp','tight')}`+
-    `<div class="shx"><div class="shxt">Shot Shape (vs. Intended)</div><div class="shyt"><span>Start Line<br>(vs. Intended)</span></div>${g}</div></div>`;
+  return `<div class="pdl"><b>Intended shape</b> · ${h['i'+u]?'optional':'your last one · tap to change'}</div>${seg(SHI.map(([k,t])=>[u+':i:'+k,t]),u+':i:'+it,'shp','tight')}`+
+    `<div class="pdl"><b>Start line</b> · vs. intended</div>${seg(SHL.map(([k,t])=>[u+':l:'+k,t]),l?u+':l:'+l:null,'shp','tight')}`+
+    `<div class="pdl"><b>Curve</b> · vs. intended ${it==='st'?'straight':it==='dr'?'draw':'fade'}</div>${seg(op.map(([k,t])=>[u+':o:'+k,t]),o?u+':o:'+o:null,'shp','tight')}`;
 }
 /* ---------- Dispersion vs the aim point (optional) ----------
    Tee shot (u='T') and approach (u='A'): where the ball finished relative to the spot you aimed at, in yards.
@@ -3344,9 +3336,8 @@ function act(a,v){
       else{D[key]=k;h[key]=cur?sd*Math.abs(cur):null}}break;     // a side: keeps any yards already entered, else starts at 0
     case 'dst':if(h){const[u,ax,d]=v.split(':'),key=ax+u,sd=dSgn(ax,dShown(h,ax,u));if(sd){const m=Math.max(0,Math.min(150,Math.abs(h[key]||0)+ +d));h[key]=m?sd*m:null}}break;
     case 'shp':if(h){const[u,f,x]=v.split(':');if(f==='i'){const was=h['i'+u]||lastIntent(u)||'st';h['i'+u]=x;
-        if((was==='st')!==(x==='st')){h['o'+u]=null;h['c'+u]=null}else if(h['c'+u]&&!h['o'+u])h['o'+u]=curveOut(was,h['c'+u]),h['c'+u]=null}else{const k=f+u;h[k]=h[k]===x?null:x}}break;
-    case 'shg':if(h){const[u,lk,ok]=v.split(':');if(h['l'+u]===lk&&shOut(h,u)===ok){h['l'+u]=null;h['o'+u]=null;h['c'+u]=null}
-      else{h['i'+u]=h['i'+u]||lastIntent(u)||'st';h['l'+u]=lk;h['o'+u]=ok;h['c'+u]=null}}break;
+        if((was==='st')!==(x==='st')){h['o'+u]=null;h['c'+u]=null}else if(h['c'+u]&&!h['o'+u])h['o'+u]=curveOut(was,h['c'+u]),h['c'+u]=null}else{h['i'+u]=h['i'+u]||lastIntent(u)||'st';
+        if(f==='o'){const on=shOut(h,u)===x;h['o'+u]=on?null:x;h['c'+u]=null}else{const k=f+u;h[k]=h[k]===x?null:x}}}break;
     case 'stk':if(h){const[u,x]=v.split(':');h['s'+u]=stv(h['s'+u])===x?null:x;if(h['s'+u]!=='M')h['m'+u]=null}break;
     case 'mty':if(h){const[u,x]=v.split(':');h['m'+u]=h['m'+u]===x?null:x}break;
     case 'pk':if(h){const[k,x]=v.split(':');h.pk=h.pk||[];h.pk[+k]=stv(h.pk[+k])===x?null:x}break;
