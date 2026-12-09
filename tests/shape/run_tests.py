@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     check('Show optional details reveals it: intent, start line and curve rows on the tee shot and the approach',
           pg.locator('button[data-a=shp][data-v^="T:i:"]').count() == 3 and pg.locator('button[data-a=shp][data-v^="A:i:"]').count() == 3 and len(lines('T')) == 3 and len(curve('T')) == 3 and len(lines('A')) == 3)
     check('No logged intent yet: Straight shown (not stored); start line Left / On line / Right; curve Curved left / As intended / Curved right',
-          pg.locator('button[data-a=shp][data-v="T:i:st"].on').count() == 1 and H().get('iT') is None and lines('T') == ['T:l:L', 'T:l:O', 'T:l:R'] and curve('T') == ['T:o:CL', 'T:o:Y', 'T:o:CR'])
+          pg.locator('button[data-a=shp][data-v="T:i:st"].sug').count() == 1 and H().get('iT') is None and lines('T') == ['T:l:L', 'T:l:O', 'T:l:R'] and curve('T') == ['T:o:CL', 'T:o:Y', 'T:o:CR'])
     check('Labels: Intended shape, Start line, Curve (vs. intended)',
           all(x in ' '.join(pg.inner_text('main').split()) for x in ['Intended shape', 'Start line · vs. intended', 'Curve · vs. intended straight']))
     check('No matrix any more', pg.locator('.shx').count() == 0)
@@ -71,8 +71,8 @@ with sync_playwright() as pw:
     # Next hole remembers the intent per shot type
     T("() => { const T = window.__SL_TEST, h = T.state.rounds[0].holes[0]; h.iT = 'fd'; h.iA = 'dr'; h.done = true; T.state.rounds[0].cur = 1; T.render() }")
     check('Next hole: intent pre-filled from your last tee shot / approach, not stored until you tap',
-          pg.locator('button[data-a=shp][data-v="T:i:fd"].on').count() == 1 and pg.locator('button[data-a=shp][data-v="A:i:dr"].on').count() == 1
-          and T("window.__SL_TEST.state.rounds[0].holes[1].iT") is None and 'your last one' in pg.inner_text('main'))
+          pg.locator('button[data-a=shp][data-v="T:i:fd"].sug').count() == 1 and pg.locator('button[data-a=shp][data-v="A:i:dr"].sug').count() == 1
+          and T("window.__SL_TEST.state.rounds[0].holes[1].iT") is None and 'Deduced from your last tee shot' in pg.inner_text('main'))
     pg.click('button[data-a=shp][data-v="T:l:L"]'); pg.click('button[data-a=shp][data-v="T:o:U"]')
     h1 = T("window.__SL_TEST.state.rounds[0].holes[1]")
     check('...two taps: fade intended (pre-filled), started left, under-curved', (h1.get('iT'), h1.get('lT'), h1.get('oT')) == ('fd', 'L', 'U'), h1)
