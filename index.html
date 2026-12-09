@@ -83,7 +83,7 @@ main[data-view=play]{padding-bottom:var(--scoreH,96px)}
 .gq{font-size:22px;margin:4px 0 2px}.gbody{margin:10px 0 4px}
 .gbody>.seg button{min-height:56px;font-size:17px}.gbody>.seg.tight button{min-height:52px;font-size:15px}.gbody>.seg.g3 button{min-height:60px;font-size:15px}
 .gbody .field:first-child{border-top:0;padding-top:0}
-.gpen{margin-top:12px}.gxpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.gxpick .tog{min-height:44px}.gsum{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:2px 0 10px;font-size:15px;line-height:1.3}.gsum i{font-style:normal;color:var(--muted)}.gsum button{border:0;background:none;padding:3px 2px;min-height:32px;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline dotted var(--muted);text-underline-offset:3px}.gsum button.gap{color:var(--amber)}.gnav{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.gnav .ghost{min-height:44px;padding:8px 18px}
+.gpen{margin-top:12px}.gsum{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:2px 0 10px;font-size:15px;line-height:1.3}.gsum i{font-style:normal;color:var(--muted)}.gsum button{border:0;background:none;padding:3px 2px;min-height:32px;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline dotted var(--muted);text-underline-offset:3px}.gsum button.gap{color:var(--amber)}.gnav{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.gnav .ghost{min-height:44px;padding:8px 18px}
 .freeze .optbar{margin:4px 0 6px;padding:4px 6px 4px 10px}.freeze .optbar .tog{min-height:36px}.freeze .optbar>div{min-width:0}.freeze .optbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .optpick{margin:0 0 8px}.optpick .tog{min-height:40px;justify-content:center}
 main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-bottom:var(--scoreH,0px)}
@@ -818,7 +818,7 @@ function dispUI(h,u){
 function strikeUI(h,u,lab){
   if(!optOn('strike'))return '';
   const v=stv(h['s'+u]);
-  return `<div class="pdl"><b>${lab||'Strike'}</b> · optional</div>${seg(STK.map(([k,l])=>[u+':'+k,l]),u+':'+v,'stk','tight')}`+
+  return `${lab===false?'':`<div class="pdl"><b>${lab||'Strike'}</b> · optional</div>`}${seg(STK.map(([k,l])=>[u+':'+k,l]),u+':'+v,'stk','tight')}`+
     (v==='M'?`<div class="pk">Mishit type (optional)</div>${seg(MTK[u].map(([k,l])=>[u+':'+k,l]),u+':'+h['m'+u],'mty','tight')}`:'');
 }
 function whyUI(h,k){
@@ -1829,7 +1829,7 @@ const GQT={fw:'Tee shot',hl:'Hole length',dl:'Yards left',ap:'Approach distance'
 function gQs(r,h,p){
   p=p||holeParts(r,h);const Q=[],q=(id,done,opt)=>Q.push({id,done:!!done,opt:!!opt});
   // Each section (driving, approach, around the green, putting) ends with an optional-details prompt when any of its details is on.
-  const px=u=>{if(gxGroups(h,u).length)q('x'+u,0,1)};
+  const px=u=>gxGroups(h,u).forEach(g=>q('x'+u+'.'+g,0,1));
   if(h.par>=4){q('fw',h.fw);if(p.hlNeed)q('hl',p.yd);if(h.fw&&h.fw!=='G'&&p.dlNeed)q('dl',h.dl!=null);px('T')}
   if(h.par===3||h.fw!=='G'){q('ap',h.ap);q('lie',h.lie&&(h.lt||h.par===3||(h.fw==='H'&&h.lie==='F'&&apShot(h)===2)))}
   q('gir',h.gir);px('A');
@@ -1841,35 +1841,44 @@ function gQs(r,h,p){
   Q.push({id:'end',done:false,opt:true});
   return Q;
 }
-// Optional details offered after each section: those switched on (Optional details · Choose) that apply to this hole.
-// The golfer picks which to log on the prompt card; the pick carries to the next hole (state.gxSel, kept on this device).
+// Optional details after each section, one card per detail: every detail switched on (New round or Optional details ·
+// Choose) that applies to this hole, opened as its card comes up. Card id 'x' + section + '.' + detail, e.g. xT.clubs.
+// Switching one off mid-round removes its card. Single-choice details move on once answered (see GXADV).
 const GXG={T:['clubs','strike','shape','disp','drive'],A:['clubs','strike','shape','disp'],G:['ss','strike'],P:['strike','pdx','why']};
-const GXL={clubs:'Club',strike:'Strike',shape:'Shot shape',disp:'Dispersion',drive:'Drive distance',ss:'Short-sided',pdx:'Later putt distances',why:'Putt miss reasons'};
 function gxGroups(h,u){
   const ok=u==='T'?h.par>=4:u==='A'?h.fw!=='G':u==='G'?!!(h.gir&&h.gir!=='Y'):h.putts>=1;
   return ok?GXG[u].filter(g=>optOn(g)&&(u!=='P'||g==='strike'||h.putts>1)):[];
 }
-const gxSel=u=>((state.gxSel||{})[u]||[]);
-function gxBody(r,h,p,u){
-  const G=gxGroups(h,u),S=new Set(gxSel(u).filter(g=>G.includes(g)));
-  let b=`<div class="gxpick">${G.map(g=>`<button class="tog${S.has(g)?' on':''}" data-a="gx" data-v="${u}:${g}" aria-pressed="${S.has(g)}">${S.has(g)?'✓ ':'+ '}${GXL[g]}</button>`).join('')}</div>`;
-  const on=g=>S.has(g);
-  if(u==='T')b+=(on('clubs')?p.tc:'')+(on('strike')?strikeUI(h,'T','Tee shot strike'):'')+(on('shape')?shapeUI(h,'T'):'')+(on('disp')?dispUI(h,'T'):'')+(on('drive')?(p.hlNeed?'':p.HL)+(p.dlNeed?'':p.DL)+p.dd:'');
-  if(u==='A')b+=(on('clubs')?p.ac+p.acBag:'')+(on('strike')?strikeUI(h,'A'):'')+(on('shape')?shapeUI(h,'A'):'')+(on('disp')?dispUI(h,'A'):'');
-  if(u==='G')b+=(on('ss')?p.ss:'')+(on('strike')?strikeUI(h,'G','Strike (first shot)'):'');
-  if(u==='P')for(let k=0;k<h.putts;k++){let x='';
-    if(on('pdx')&&k>0)x+=`<div class="pk">Distance (ft)</div>`+seg(PK.map((y,i)=>[k+':'+y,PS[i]]),k+':'+h.pd[k],'pd','tight');
-    if(on('strike'))x+='<div class="pk">Strike</div>'+seg(STK.map(([y,l])=>[k+':'+y,l]),k+':'+stv((h.pk||[])[k]),'pk','tight');
-    if(on('why')&&k<h.putts-1)x+=whyUI(h,k);
-    if(x)b+=`<div class="pblk"><div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}</div>${x}</div>`}
-  return {b,n:S.size};
+const GXT={T:{clubs:'Tee club',strike:'Tee shot strike',shape:'Tee shot shape',disp:'Tee shot dispersion',drive:'Drive distance'},
+  A:{clubs:'Approach club',strike:'Approach strike',shape:'Approach shape',disp:'Approach dispersion'},G:{ss:'Short-sided?',strike:'Chip strike'},
+  P:{strike:'Putt strike',pdx:'Later putt distances',why:'Putt miss reasons'}};
+const gTitle=id=>id[0]==='x'&&id[2]==='.'?GXT[id[1]][id.slice(3)]:GQT[id];
+function gxOne(r,h,p,u,g){
+  if(u==='T')return {clubs:p.tc,strike:strikeUI(h,'T',false),shape:shapeUI(h,'T'),disp:dispUI(h,'T'),drive:(p.hlNeed?'':p.HL)+(p.dlNeed?'':p.DL)+p.dd}[g]||'';
+  if(u==='A')return {clubs:p.ac+p.acBag,strike:strikeUI(h,'A',false),shape:shapeUI(h,'A'),disp:dispUI(h,'A')}[g]||'';
+  if(u==='G')return {ss:p.ss,strike:strikeUI(h,'G',false)}[g]||'';
+  let b='';for(let k=0;k<h.putts;k++){let x='';
+    if(g==='pdx'&&k>0)x=seg(PK.map((y,i)=>[k+':'+y,PS[i]]),k+':'+h.pd[k],'pd','tight');
+    if(g==='strike')x=seg(STK.map(([y,l])=>[k+':'+y,l]),k+':'+stv((h.pk||[])[k]),'pk','tight');
+    if(g==='why'&&k<h.putts-1)x=whyUI(h,k);
+    if(x)b+=`<div class="pblk"><div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${g==='pdx'?' · ft':''}</div>${x}</div>`}
+  return b;
 }
+// Single-choice details move on once answered: club picked, strike Solid (Mishit waits for its type), mishit type, shape, short-sided.
+const GXADV={tc:(h,u)=>u==='T',acs:(h,u)=>u==='A',stk:(h,u)=>stv(h['s'+u])==='S',mty:(h,u)=>!!h['m'+u],shg:(h,u)=>!!(h['l'+u]&&shOut(h,u)),ss:h=>h.ss!=null};
 // Landing on a hole: a saved hole opens on Review; otherwise the first open required question (else the first details card).
 const gFirst=Q=>(Q.find(x=>!x.opt&&!x.done)||Q.find(x=>!x.done)).id;
 function gCur(r,h,Q){
   const k=r.id+':'+r.cur;Q=Q||gQs(r,h);
   if(!state.gPos||state.gPos.key!==k)state.gPos={key:k,id:h.done?'end':gFirst(Q)};
-  if(!Q.some(x=>x.id===state.gPos.id))state.gPos.id=gFirst(Q);
+  // The card on screen can disappear (a detail switched off, an answer that removes a question): go to the next open card from its place.
+  if(!Q.some(x=>x.id===state.gPos.id)){
+    const old=state.gPos.ids||[],o=old.indexOf(state.gPos.id),ids=Q.map(x=>x.id);
+    let j=-1;for(let k=o-1;k>=0&&j<0;k--)j=ids.indexOf(old[k]); // last card before it that still exists
+    const nx=o>=0?Q.slice(j+1).find(x=>!x.done):null;
+    state.gPos.id=(nx||{id:gFirst(Q)}).id;
+  }
+  state.gPos.ids=Q.map(x=>x.id);
   return state.gPos.id;
 }
 function gGo(r,h,dir){
@@ -1952,7 +1961,8 @@ function gSummary(h){
 // One guided card: progress dots (tap to jump), the question, Back / Skip or Next. Review shows the folded sections and Save.
 function gCard(r,h,p,SEC,MISS){
   const Q=gQs(r,h,p),id=gCur(r,h,Q),i=Q.findIndex(x=>x.id===id),it=Q[i],req=Q.filter(x=>!x.opt);
-  let lab=GQT[id],sub='',body='',nxt=it.opt||it.done?'Next':'Skip';
+  let lab=gTitle(id),sub='',body='',nxt=it.opt||it.done?'Next':'Skip';
+  if(id[0]==='x'&&id[2]==='.'){sub='Optional';body=gxOne(r,h,p,id[1],id.slice(3))}
   switch(id){
     case 'fw':sub=h.par===4?'Fairway result · Green = drove it on':'Fairway result';body=p.fwSeg;break;
     case 'hl':lab='';body=p.HL;nxt='Next';break;
@@ -1965,10 +1975,9 @@ function gCard(r,h,p,SEC,MISS){
     case 'score':body=p.stepper+(h.pen>0||state.gPenKey===r.id+':'+r.cur?`<div class="pdl"><b>Penalty strokes</b> · water, OB, unplayable</div>`+p.penSeg:`<button class="ghost gpen" data-a="gpen">+ Penalty stroke</button>`);nxt='Next';break;
     case 'ps':sub='Which shot caused the penalty?';body=p.psSeg;break;
     case 'putts':sub=p.puttEm;body=p.puttSeg+(h.putts>=1?`<div class="pdl"><b>First putt</b> · ft · drives putting strokes gained</div>`+p.pdSeg:'')+(p.miss?p.gc:'');break;
-    case 'xT':case 'xA':case 'xG':case 'xP':{const x=gxBody(r,h,p,id[1]);sub='Optional · pick any to log on this hole';body=x.b;nxt=x.n?'Next':'No details';break}
     case 'end':sub='Tap any part to change it, or open a section below for every field.';body=gSummary(h)+SEC+MISS+`<button class="cta" data-a="save">${r.cur<r.nHoles-1?'Save hole ›':'Save hole'}</button>`;break;
   }
-  const dots=Q.map((x,j)=>`<button class="gdot${x.done?' done':''}${x.opt?' opt':''}${j===i?' cur':''}" data-a="gto" data-v="${x.id}" aria-label="${esc(GQT[x.id])}${x.done?', answered':''}" title="${esc(GQT[x.id])}"></button>`).join('');
+  const dots=Q.map((x,j)=>`<button class="gdot${x.done?' done':''}${x.opt?' opt':''}${j===i?' cur':''}" data-a="gto" data-v="${x.id}" aria-label="${esc(gTitle(x.id))}${x.done?', answered':''}" title="${esc(gTitle(x.id))}"></button>`).join('');
   return `<section class="gcard" data-q="${id}"><div class="gprog"><span>${req.filter(x=>x.done).length} of ${req.length} answered</span><div class="gdots">${dots}</div></div>`+
     (lab?`<h3 class="gq">${lab}</h3>`:'')+(sub?`<div class="sub">${sub}</div>`:'')+`<div class="gbody">${body}</div>`+
     `<div class="gnav">${i>0?'<button class="ghost" data-a="gback">‹ Back</button>':'<span></span>'}${id==='end'?'':`<button class="ghost" data-a="gnext">${nxt} ›</button>`}</div></section>`;
@@ -3240,6 +3249,9 @@ function act(a,v){
   if(h&&state.view==='play'&&entryMode()==='guided'&&GCARD[a]&&gCur(r,h)===GCARD[a]){
     if(gVal(h,a)===String(v)){if(a==='lie')h.lt=1;if(a==='putts')h.pt=1;const it=gQs(r,h).find(x=>x.id===GCARD[a]);if(it&&it.done){gGo(r,h,'next');save();render();window.scrollTo(0,0)}else{save();render()}return}
     gAdv=GCARD[a]}
+  let gxAdv=null;
+  if(h&&state.view==='play'&&entryMode()==='guided'&&GXADV[a]){const id=gCur(r,h);if(id[0]==='x'&&id[2]==='.'){const u=id[1],g=id.slice(3),au=a==='tc'?'T':a==='acs'?'A':a==='ss'?'G':String(v).split(':')[0];
+    if(au===u&&({tc:'clubs',acs:'clubs',stk:'strike',mty:'strike',shg:'shape',ss:'ss'})[a]===g)gxAdv=u}}
   switch(a){
     case 'acct':acct(v);return;
     case 'emode':capSetup();state.entryMode=v==='guided'?'guided':'all';state.gPos=null;state.secOpen=null;break;
@@ -3247,7 +3259,6 @@ function act(a,v){
     case 'gback':if(r&&h)gGo(r,h,'back');break;
     case 'gto':if(r)state.gPos={key:r.id+':'+r.cur,id:v};break;
     case 'gpen':if(r)state.gPenKey=r.id+':'+r.cur;break;
-    case 'gx':{const[u,g]=v.split(':'),o=Object.assign({},state.gxSel||{}),L=new Set(o[u]||[]);L.has(g)?L.delete(g):L.add(g);o[u]=[...L];state.gxSel=o;break}
     case 'sub':state.sub=v;window.scrollTo(0,0);break;
     case 'ssl':state.shot.sl=v;break;
     case 'sel':state.shot.el=v;break;
@@ -3449,6 +3460,7 @@ function act(a,v){
       break}
   }
   if(gAdv){const it=gQs(r,h).find(x=>x.id===gAdv);if(it&&it.done)gGo(r,h,'next')}
+  if(gxAdv&&GXADV[a](h,gxAdv))gGo(r,h,'next');
   const moved=where()!==w0;save();render();if(moved)window.scrollTo(0,0);
 }
 
