@@ -39,6 +39,9 @@ with sync_playwright() as pw:
           and pg.locator('.gcard button[data-a=putts]').count() == 1 and pg.locator('.gcard button[data-a=pd]').count() > 0)
     tap('pd', '0:c'); n0 += 1
     check('First putt moves to review (no optional details on)', q() == 'end' and pg.locator('.gcard .hsec.shut').count() == 4)
+    check('Review card: one-line summary of the hole', ' '.join(pg.inner_text('.gsum').split()) == '4 par · Fairway · 100–150 yds fairway · → on the green · 2 putts · 4–6 ft', ' '.join(pg.inner_text('.gsum').split()))
+    pg.click('.gsum button[data-v=fw]')
+    check('Tapping a summary piece opens that question', q() == 'fw'); pg.click('.gdot[data-v=end]')
     pg.click('.gcard button.cta[data-a=save]'); n0 += 1
     h0 = H(0)
     check(f'Routine par 4 saved in {n0} taps with fairway, approach, result, score, putts, putt distance', n0 == 6 and h0['done'] and h0['fw'] == 'H' and h0['ap'] == 'c' and h0['gir'] == 'Y' and h0['score'] == 4 and h0['putts'] == 2 and h0['pd'][0] == 'c', h0)
@@ -66,6 +69,9 @@ with sync_playwright() as pw:
     pg.click('.gdot[data-v=score]')
     check('Score card: penalty sits behind a + Penalty stroke button', pg.locator('.gcard button[data-a=pen]').count() == 0 and pg.locator('.gcard button[data-a=gpen]').count() == 1)
     pg.click('.gcard button[data-a=gpen]'); pg.click('.gcard button[data-a=pen][data-v="1"]'); pg.click('.gcard button[data-a=gnext]')
+    pg.click('.gdot[data-v=end]')
+    check('Summary flags gaps in amber: penalty without its shot', 'shot ?' in pg.inner_text('.gsum') and pg.locator('.gsum button.gap[data-v=ps]').count() == 1, pg.inner_text('.gsum'))
+    pg.click('.gsum button[data-v=ps]')
     check('Penalty on the score card adds a which-shot question', q() == 'ps'); tap('ps', 'T')
     check('...then on to the open questions', q() in ('putts', 'end'), q())
     # Top Save with gaps goes to the first missing question

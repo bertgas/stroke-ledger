@@ -83,7 +83,7 @@ main[data-view=play]{padding-bottom:var(--scoreH,96px)}
 .gq{font-size:22px;margin:4px 0 2px}.gbody{margin:10px 0 4px}
 .gbody>.seg button{min-height:56px;font-size:17px}.gbody>.seg.tight button{min-height:52px;font-size:15px}.gbody>.seg.g3 button{min-height:60px;font-size:15px}
 .gbody .field:first-child{border-top:0;padding-top:0}
-.gpen{margin-top:12px}.laterpick{margin-top:10px}.optpick+.laterpick,.laterpick:last-child{margin-bottom:8px}
+.gpen{margin-top:12px}.gsum{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:2px 0 10px;font-size:15px;line-height:1.3}.gsum i{font-style:normal;color:var(--muted)}.gsum button{border:0;background:none;padding:3px 2px;min-height:32px;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline dotted var(--muted);text-underline-offset:3px}.gsum button.gap{color:var(--amber)}.laterpick{margin-top:10px}.optpick+.laterpick,.laterpick:last-child{margin-bottom:8px}
 .rrow{padding:10px 12px;border-top:1px solid var(--line)}.rrow:first-child{border-top:0}.rh{margin-bottom:4px}.rh .sub{display:inline}
 .gnav{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.gnav .ghost{min-height:44px;padding:8px 18px}
 .freeze .optbar{margin:4px 0 6px;padding:4px 6px 4px 10px}.freeze .optbar .tog{min-height:36px}.freeze .optbar>div{min-width:0}.freeze .optbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1960,6 +1960,18 @@ function viewPlay(){
   s+=`<div class="scorebar"><div class="field"><label>Score</label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big"><div class="rn ${scSym(rel,h.score)}">${resName(rel,h.score)}</div><span class="num ${scSym(rel,h.score)}" aria-label="${h.score}, ${resName(rel,h.score)}">${h.score}</span></div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div></div>`;
   return s;
 }
+// Review card's one-line summary: the hole as it was logged, each piece a button back to its question; gaps in amber with "?".
+function gSummary(h){
+  const L=(K,S,v)=>{const i=K.indexOf(v);return i<0?null:S[i]},miss=!!(h.gir&&h.gir!=='Y'),pc=[],add=(id,t,gap)=>pc.push(`<button class="${gap?'gap':''}" data-a="gto" data-v="${id}">${esc(t)}</button>`);
+  add('score',`${h.score} ${resName(h.score-h.par,h.score).toLowerCase()}`);
+  if(h.par>=4)add('fw',{H:'Fairway',L:'Missed left',R:'Missed right',G:'Drove the green'}[h.fw]||'Tee shot ?',!h.fw);
+  if(h.fw!=='G'){const d=L(AK,AS,h.ap),l=L(LK,LS,h.lie);add(d||!l?'ap':'lie',(d?d+' yds':'Approach ?')+(l?' '+l.toLowerCase():''),!d)}
+  add('gir',{OL:'long-left',O:'long',OR:'long-right',L:'left',Y:'on the green',R:'right',SL:'short-left',S:'short',SR:'short-right'}[h.gir]?'→ '+{OL:'long-left',O:'long',OR:'long-right',L:'left',Y:'on the green',R:'right',SL:'short-left',S:'short',SR:'short-right'}[h.gir]:'Result ?',!h.gir);
+  if(miss){const d=L(GK,GS,h.gd),l=L(GLK,GLS,h.gl);add(d?'gl':'gd','Chip '+(d?d+' yds':'?')+(l?' '+l.toLowerCase():' ?'),!d||!l)}
+  {const f=L(PK,PS,(h.pd||[])[0]);add('putts',h.putts+' putt'+(h.putts===1?'':'s')+(h.putts?' · '+(f?f+' ft':'? ft'):''),h.putts>0&&!f)}
+  if(h.pen>0)add(h.ps?'score':'ps',h.pen+' penalty'+(h.pen===1?'':' strokes')+(h.ps?'':' · shot ?'),!h.ps);
+  return `<div class="gsum" aria-label="This hole">${pc.join('<i aria-hidden="true">·</i>')}</div>`;
+}
 // One guided card: progress dots (tap to jump), the question, Back / Skip or Next. Review shows the folded sections and Save.
 function gCard(r,h,p,SEC,MISS){
   const Q=gQs(r,h,p),id=gCur(r,h,Q),i=Q.findIndex(x=>x.id===id),it=Q[i],req=Q.filter(x=>!x.opt);
@@ -1980,7 +1992,7 @@ function gCard(r,h,p,SEC,MISS){
     case 'xA':sub='Optional';body=p.ac+strikeUI(h,'A')+shapeUI(h,'A')+dispUI(h,'A')+p.acBag;break;
     case 'xG':sub='Optional';body=p.ss+strikeUI(h,'G','Strike (first shot)');break;
     case 'xP':{sub='Optional';for(let k=0;k<h.putts;k++)body+=p.pblk(k);break}
-    case 'end':sub='Tap a section to check or change any answer.';body=SEC+MISS+`<button class="cta" data-a="save">${r.cur<r.nHoles-1?'Save hole ›':'Save hole'}</button>`;break;
+    case 'end':sub='Tap any part to change it, or open a section below for every field.';body=gSummary(h)+SEC+MISS+`<button class="cta" data-a="save">${r.cur<r.nHoles-1?'Save hole ›':'Save hole'}</button>`;break;
   }
   const dots=Q.map((x,j)=>`<button class="gdot${x.done?' done':''}${x.opt?' opt':''}${j===i?' cur':''}" data-a="gto" data-v="${x.id}" aria-label="${esc(GQT[x.id])}${x.done?', answered':''}" title="${esc(GQT[x.id])}"></button>`).join('');
   return `<section class="gcard" data-q="${id}"><div class="gprog"><span>${req.filter(x=>x.done).length} of ${req.length} answered</span><div class="gdots">${dots}</div></div>`+
