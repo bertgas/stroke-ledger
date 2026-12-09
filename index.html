@@ -65,6 +65,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .holehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .freeze{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 0;border-bottom:1px solid var(--line);box-shadow:0 6px 8px -8px rgba(0,0,0,.35);margin-bottom:6px}
 .freeze .holehead{margin-bottom:4px}
+.tfz{padding:6px 0 8px}.tfz .seg{margin:0}.tfz .chips{margin:0}
+.ssbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tfz .atabs .seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tfz .atabs .seg::-webkit-scrollbar,.aparams::-webkit-scrollbar{display:none}
+.tfz .atabs .seg.sub5 button{flex:0 0 auto;padding:0 12px}
+.aparams{margin-top:6px}.aparams .ascope,.aparams .atier{overflow-x:auto;scrollbar-width:none}.aparams .atier{display:flex;align-items:center;gap:8px;margin-top:6px}
+.aparams .chips{flex-wrap:nowrap}.aparams .atier .sub{margin:0;white-space:nowrap}.tfz .chip{min-height:34px;padding:0 11px}.atier .lgl{display:none}
 /* Score: fixed to the screen just above the tab bar (bottom edge on desktop), same height on every hole; the page is padded so
    nothing ends up under it. Left/width follow the main column (set in render). */
 .scorebar{position:fixed;bottom:var(--navH,0px);left:0;right:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 8px -8px rgba(0,0,0,.35);box-sizing:border-box}
@@ -324,7 +330,7 @@ nav button{min-height:50px}
   main[data-view=play],main[data-view=shot],main[data-view=caddy],main[data-view=quick]{max-width:640px;margin-left:calc(184px + max(0px,(100vw - 184px - 640px)/2))}
   main[data-view=bench],main[data-view=about]{max-width:1100px}
   /* Analysis: tabs, scope and benchmark in one bar */
-  .ahead{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:8px}
+  .ahead{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:0}.ahead .aparams{display:contents}.ahead .atier{margin-top:0}.atier .lgl{display:inline}.atier .sml{display:none}.tfz .atabs .seg{overflow:visible}
   .ahead .chips{margin-bottom:0;flex-wrap:nowrap}.ahead .chip{min-height:30px;padding:0 11px}
   .qwrap{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:0 28px;align-items:start}
   .ahead .seg.sub5{flex-wrap:nowrap}.ahead .seg.sub5 button{flex:0 0 auto;padding:0 14px}
@@ -1804,6 +1810,8 @@ function warnings(h){
 function pinLayout(){
   const app=document.getElementById('app'),f=document.querySelector('.freeze'),b=document.querySelector('.scorebar'),nv=document.querySelector('nav'),nr=nv&&nv.getBoundingClientRect();
   if(!app)return;app.style.setProperty('--freezeH',f?(f.offsetHeight+8)+'px':'0px');
+  document.querySelectorAll('.tfz .atabs .seg,.tfz .ascope,.tfz .atier').forEach(row=>{if(row.scrollWidth<=row.clientWidth)return;const on=[...row.querySelectorAll('.on')].pop();
+    if(on){const L=on.offsetLeft-row.offsetLeft,R=L+on.offsetWidth;if(L<row.scrollLeft||R>row.scrollLeft+row.clientWidth)row.scrollLeft=Math.max(0,L-24)}});
   // The tab bar's own height (incl. the home-indicator inset), not window height minus its top: with the iPhone keyboard open the
   // window height shrinks, and a render then (e.g. after typing the hole length) used to park the Score bar mid-screen.
   const nh=nv&&nr.width>nr.height?nv.offsetHeight:0;app.style.setProperty('--navH',nh+'px');
@@ -2682,8 +2690,9 @@ function viewSummary(){
   const rs=scopeRounds(),tier=state.tier;
   const sub=state.sub||'dash';
   // .ahead / .ascope / .atier are plain blocks on phones; on wide screens they line up as one bar (see the desktop CSS).
-  let s='<h1 style="font-size:26px;margin:4px 0 8px">Analysis</h1><div class="ahead"><div class="atabs">'+seg(SUBS,sub,'sub','tight sub5')+'<div style="height:8px"></div></div><div class="ascope">'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope')+'</div>';
-  s+='<div class="atier"><div class="sub" style="margin:-2px 0 4px">Compare against</div>'+chips(TIERS.map(t=>[t,TS[t]]),tier,'tier')+'</div></div>';
+  // Frozen: the view tabs, rounds and benchmark stay pinned while the analysis scrolls. On phones each is one sideways-scrolling row.
+  let s='<h1 style="font-size:26px;margin:4px 0 8px">Analysis</h1><div class="freeze tfz"><div class="ahead"><div class="atabs">'+seg(SUBS,sub,'sub','tight sub5')+'</div><div class="aparams"><div class="ascope">'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope')+'</div>';
+  s+='<div class="atier"><div class="sub"><span class="lgl">Compare against</span><span class="sml">vs</span></div>'+chips(TIERS.map(t=>[t,TS[t]]),tier,'tier')+'</div></div></div></div>';
   const togBtn=`<button class="tog" data-a="cnt" aria-expanded="${!!state.showCnt}">${state.showCnt?'Hide counts ▾':'Show counts ▸'}</button>`;
   if(sub==='break')s+=`<div style="margin:0 0 6px">${togBtn}</div>`;
   const c=rs.length?calc(rs,tier):null;
@@ -2855,7 +2864,7 @@ function ssOut(){
 const ssDefault=()=>({sl:'T',sd:'',el:'F',ed:'',pen:0});
 function viewShot(){
   const q=state.shot||(state.shot=ssDefault());
-  let s='<div class="calcbar">🧮 Calculator only · separate from your round · nothing here is saved</div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 4px"><h1 style="font-size:26px;margin:0">Single-shot strokes gained</h1><button class="ghost" data-a="ssreset" aria-label="Reset the calculator to its defaults" style="flex:none">Reset</button></div><div class="sub">Where the shot started, where it finished, and what that shot was worth against the PGA TOUR average.</div><div class="panel calc" style="margin-top:10px">';
+  let s='<div class="calcbar">🧮 Calculator only · separate from your round · nothing here is saved</div><div class="freeze tfz"><div class="ssbar"><h1 style="font-size:21px;margin:0">Single-shot strokes gained</h1><button class="ghost" data-a="ssreset" aria-label="Reset the calculator to its defaults" style="flex:none">Reset</button></div></div><div class="sub">Where the shot started, where it finished, and what that shot was worth against the PGA TOUR average.</div><div class="panel calc" style="margin-top:10px">';
   s+=`<div class="field"><label>Start lie</label>${seg(SSL,q.sl,'ssl','tight')}</div>`;
   s+=`<div class="field"><label for="f-ssd">Start distance to hole <em>${ssUnit(q.sl)}</em></label><input id="f-ssd" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.sd)}" placeholder="${q.sl==='G'?'feet':'yards'}"></div>`;
   s+=`<div class="field"><label>Finished</label>${seg(SSL.concat([['H','Holed']]),q.el,'sel','tight')}</div>`;
@@ -3140,7 +3149,7 @@ function cdOut(){
 function viewCaddy(){
   const sub=['shot','bag','types'].includes(state.cdSub)?state.cdSub:'shot';
   let s='<h1 style="font-size:26px;margin:4px 0 4px">Caddy</h1><div class="sub">What to hit, from your own yardages, shots and dispersion. Wind and elevation come from a ball-flight model.</div><div style="height:8px"></div>';
-  s+=seg([['shot','This shot'],['bag','My yardages'],['types','Shot types']],sub,'cdsub','sm')+'<div style="height:10px"></div>';
+  s+='<div class="freeze tfz">'+seg([['shot','This shot'],['bag','My yardages'],['types','Shot types']],sub,'cdsub','sm')+'</div><div style="height:4px"></div>';
   return s+(sub==='bag'?cdBagView():sub==='types'?cdTypesView():cdShotView());
 }
 function cdShotView(){
