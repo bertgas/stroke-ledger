@@ -74,6 +74,16 @@ main[data-view=play]{padding-bottom:var(--scoreH,96px)}
 .scorebar .field>label{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:0;min-width:58px}
 .scorebar .stepper{flex:1}.scorebar .stepper button{min-height:44px;width:58px;font-size:24px}.scorebar .stepper .big{font-size:28px;gap:1px}.scorebar .big .num{margin:2px}
 .acts .savetop{background:var(--green);color:var(--seg-ink);border-color:var(--green);font-weight:700;padding:0 12px}.acts .savetop.muted{opacity:.6}
+.emseg{flex:0 0 auto;flex-wrap:nowrap;gap:0}.emseg button{flex:0 0 auto;min-height:36px;padding:0 9px;font-size:13px}.emseg button:first-child{border-radius:999px 0 0 999px}.emseg button:last-child{border-radius:0 999px 999px 0;margin-left:-1px}
+.gcard{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;background:var(--surface);padding:12px 12px 10px;margin:10px 0 16px}
+.gprog{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.gdots{display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end}
+.gdot{width:12px;height:12px;min-height:0;padding:0;border-radius:50%;border:1.5px solid var(--muted);background:transparent}
+.gdot.opt{border-style:dashed}.gdot.done{background:var(--green);border-color:var(--green)}.gdot.cur{outline:2px solid var(--ink);outline-offset:1px}
+.gq{font-size:22px;margin:4px 0 2px}.gbody{margin:10px 0 4px}
+.gbody>.seg button{min-height:56px;font-size:17px}.gbody>.seg.tight button{min-height:52px;font-size:15px}.gbody>.seg.g3 button{min-height:60px;font-size:15px}
+.gbody .field:first-child{border-top:0;padding-top:0}
+.gnav{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.gnav .ghost{min-height:44px;padding:8px 18px}
 .freeze .optbar{margin:4px 0 6px;padding:4px 6px 4px 10px}.freeze .optbar .tog{min-height:36px}.freeze .optbar>div{min-width:0}.freeze .optbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .optpick{margin:0 0 8px}.optpick .tog{min-height:40px;justify-content:center}
 main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-bottom:var(--scoreH,0px)}
@@ -751,8 +761,11 @@ const OPTOFF=new Set(['shape','disp']);
 const optHidden=g=>{const L=Array.isArray(state.entryHide)?state.entryHide:[];return OPTOFF.has(g)?!L.includes('+'+g):L.includes(g)};
 // One list of optional details (state.entryHide), chosen per detail on New round or from the hole screen's Optional details panel.
 // Hole-entry sections open on this hole only; landing on another hole starts them all collapsed again.
+// Sections flipped from the mode's default on this hole only; landing on another hole resets them.
 const secList=r=>state.secOpen&&state.secOpen.key===r.id+':'+r.cur?state.secOpen.list:[];
-const secIsOpen=(r,k)=>window.__SL_SECS_OPEN===true||secList(r).includes(k); // test suites that tap fields directly set the flag
+const secIsOpen=(r,k)=>window.__SL_SECS_OPEN===true||(state.entryMode!=='guided')!==secList(r).includes(k); // test suites that tap fields directly set the flag
+// Open (or fold) one section on this hole: flip it in the list when it isn't already that way.
+function secSet(r,k,o){const S=new Set(secList(r));if(secIsOpen(r,k)!==o){S.has(k)?S.delete(k):S.add(k)}state.secOpen={key:r.id+':'+r.cur,list:[...S]}}
 const optOn=g=>!optHidden(g);
 /* ---------- Shot shape: intent vs outcome (optional) ----------
    Tee shot on par 4/5 (u='T') and the approach (u='A'): intended shape h.iT/h.iA (dr/st/fd), where it started vs the intended
@@ -904,7 +917,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['shot','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
+const TRANSIENT=new Set(['shot','gPos','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -914,7 +927,7 @@ function save(){saveLocal();schedPush()}
 let db=null,ready=false,syncedSig={},pushT=null,pushing=false,again=false,retryT=null,syncGen=0,unsubSnap=null,queuedW=0;
 const rsig=r=>JSON.stringify(r,(k,v)=>k==='u'?undefined:v);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const metaOf=()=>({entryHide:Array.isArray(state.entryHide)?state.entryHide:null,bag:state.bag||null,bagV:2,abag:null,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[],caddy:state.caddy||null});
+const metaOf=()=>({entryHide:Array.isArray(state.entryHide)?state.entryHide:null,entryMode:state.entryMode||null,bag:state.bag||null,bagV:2,abag:null,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[],caddy:state.caddy||null});
 function setSync(st,msg){
   const el=document.getElementById('sync');if(!el)return;
   const T={off:'',busy:'Syncing…',ok:'Synced',queued:'Saved on this device; will sync when back online',err:'Not synced yet: saved on this device, retrying'};
@@ -963,6 +976,7 @@ function mergeMeta(m){
   if(!(state.focus&&state.focus.length)&&Array.isArray(m.focus))state.focus=m.focus;
   if(!state.bagHide&&m.bagHide&&typeof m.bagHide==='object')state.bagHide=m.bagHide;
   if(!Array.isArray(state.entryHide)&&Array.isArray(m.entryHide))state.entryHide=m.entryHide;
+  if(!state.entryMode&&(m.entryMode==='all'||m.entryMode==='guided'))state.entryMode=m.entryMode;
   if(!Array.isArray(state.bag)&&(Array.isArray(m.bag)||Array.isArray(m.abag))){const o={bag:m.bag,abag:m.abag,bagV:m.bagV,clubNames:Object.assign({},m.clubNames||{},state.clubNames||{})};unifyBag(o);if(Array.isArray(o.bag)){state.bag=o.bag;state.bagV=2}}
   if(!Array.isArray(state.dash)&&Array.isArray(m.dash))state.dash=m.dash;
   if(m.caddy&&typeof m.caddy==='object'&&(!state.caddy||(m.caddy.u||0)>(state.caddy.u||0)))state.caddy=clone(m.caddy);
@@ -1710,6 +1724,7 @@ function viewSetup(){
   h+=`<div class="two"><div class="fl"><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(s.date||today())}"></div>
   <div class="fl"><label>Holes</label>${seg([[18,'18'],[9,'9']],s.nh||18,'nh')}</div></div>
 `;
+  h+=`<div class="fl"><label>Entry style</label>${seg([['all','All at once'],['guided','Guided']],entryMode(),'emode','sm')}<div class="sub">${entryMode()==='guided'?'One question at a time, in the order you played the hole: each tap moves on, optional details come last, then a review to save.':'Every field for the hole on one screen, grouped by shot.'} Change it any time from the hole screen.</div></div>`;
   {const hid=new Set(OPTG.map(([g])=>g).filter(optHidden));
    h+=`<div class="fl"><label>Hole entry <em>optional details · tap to collapse or show</em></label><div class="optg">${OPTG.map(([g,l,d])=>`<button class="tog${hid.has(g)?'':' on'}" data-a="opthide" data-v="${g}" aria-pressed="${!hid.has(g)}"><b>${hid.has(g)?'▸':'✓'} ${l}</b><span>${hid.has(g)?'collapsed':d}</span></button>`).join('')}</div>
    <div class="acts" style="margin:4px 0 0"><button data-a="opthide" data-v="*min">Essentials only</button><button data-a="opthide" data-v="*all">Show everything</button></div>
@@ -1764,67 +1779,166 @@ function pinLayout(){
 window.addEventListener('resize',()=>requestAnimationFrame(pinLayout));
 if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>requestAnimationFrame(pinLayout));
 document.addEventListener('focusout',()=>setTimeout(()=>requestAnimationFrame(pinLayout),350));
+// Hole entry: one set of field pieces (holeParts) shown two ways, chosen per golfer (state.entryMode, synced):
+// "All at once" = the four sections, open whenever a hole opens (tap a header to fold it); "Guided" = one question per card in
+// the order the shots happened (gQs), required-for-strokes-gained first, optional details after, then a review card with Save.
+function holeParts(r,h){
+  const yd=r.yds&&r.yds[r.cur],need=argNeeds(h),miss=!!(h.gir&&h.gir!=='Y');
+  // What strokes gained needs (everything else is optional and follows the Optional details choice):
+  // hole length: no scorecard yardage, par 5 (splits driving from approach) or par 4 driven green. Yards left: par 5, or par 4
+  // when the approach was not the 2nd shot (punch-out, re-tee). Elsewhere both only add exact yardage and drive distance.
+  const cardY=!!yd&&!(r.ydsMan&&r.ydsMan[r.cur]),dlNeed=h.par===5||(h.par===4&&apShot(h)>2),hlNeed=!cardY&&(h.par===5||(h.par===4&&h.fw==='G'));
+  const amb=' style="color:var(--red)"',p={yd,need,miss,dlNeed,hlNeed};
+  p.HL=h.par>=4&&!cardY&&(hlNeed||optOn('drive'))?`<div class="field"><label id="need-hl">Hole length <em${hlNeed&&!yd?amb:''}>yds from your tee · ${hlNeed?(h.par===5?'needed to split driving from approach':'needed for driving strokes gained'):'optional · with yards left gives drive distance'}</em></label><input type="number" inputmode="numeric" data-hl="1" value="${yd||''}" placeholder="from the tee sign or GPS">${yd&&yd<(h.par===5?350:h.par===4?200:0)?`<div class="flag">${yd} yds is short for a par ${h.par}: check the number.</div>`:''}</div>`:'';
+  p.DL=h.par>=4&&h.fw!=='G'&&(dlNeed||optOn('drive'))?`<div class="field"><label>Yards left after tee shot <em${dlNeed&&h.dl==null?amb:''}>${dlNeed?(h.par===5?'needed for driving strokes gained':'needed: approach was not your 2nd shot'):'optional · sets approach distance'+(yd?' and drive distance':'')}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:yd?'':`<div class="flag">Drive distance needs the hole length${p.HL?' above':' (Show all)'}.</div>`):''}</div>`:'';
+  p.tc=optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div>`:'';
+  p.fwLab=`Fairway${h.par===4?' <em>Green = drove it on</em>':''}`;
+  p.fwSeg=seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw');
+  p.dd=`${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
+  p.an='';
+  if(h.par===5&&h.fw!=='G')p.an=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
+  if(h.par===4&&h.fw&&h.fw!=='G')p.an=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for 2nd':'2nd shot · change if you punched out or re-teed'}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
+  p.apSeg=seg(AK.map((k,i)=>[k,AS[i]]),h.ap,'ap','tight');
+  p.lieSeg=seg(LK.map((k,i)=>[k,LS[i]]),h.lie,'lie','tight');
+  p.ac=optOn('clubs')?`<div class="pdl"><b>Club</b> · optional</div>${clubSelect(appClubs(),h.ac,'acs','Not logged')}`:'';
+  p.acBag=optOn('clubs')?`<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>`:'';
+  p.girSeg=seg([['OL','Long-L'],['O','Long'],['OR','Long-R'],['L','Left'],['Y','On green'],['R','Right'],['SL','Short-L'],['S','Short'],['SR','Short-R']],h.gir,'gir','g3');
+  p.girNote=`<div class="sub" style="margin-top:4px">Green in regulation: <b>${girReg(h)?'Yes':'No'}</b> · from score and putts (on in ${Math.max(0,h.score-h.putts)}${h.putts===0?', holed from off the green':''}, regulation is ${h.par-2}). A missed approach followed by a chip on can still be a GIR.</div>`;
+  p.gdSeg=seg(GK.map((k,i)=>[k,GS[i]]),h.gd,'gd','tight');
+  p.glSeg=seg(GLK.map((k,i)=>[k,GLS[i]]),h.gl,'gl','tight');
+  p.ss=optOn('ss')?`<div class="pdl"><b>Short-sided?</b> · optional · little green between you and the hole</div>${seg([[1,'Yes'],[0,'No']],h.ss,'ss','tight')}`:'';
+  p.gc=`<div class="pdl"><b>Shots before first putt</b> · ${h.gct?'set by you':'auto from score − putts'} · chip in = 1 and no putts</div>${seg([1,2,3].map(v=>[v,v]),h.gc,'gc','tight')}`;
+  p.penSeg=seg([0,1,2,3].map(v=>[v,v]),h.pen,'pen');
+  p.psSeg=seg((h.par===3?[['T','Tee shot']]:[['T','Tee shot'],['A','Approach / layup']]).concat([['O','Other']]),h.ps,'ps','tight');
+  p.PEN=`<div class="field"><label>Penalty strokes</label>${p.penSeg}${h.pen>0?`<div class="pdl"><b>Which shot caused it?</b> · ${h.ps?'charged to that shot in strokes gained':'<span style="color:var(--amber)">not set: stays in the Penalties row</span>'}</div>${p.psSeg}`:''}</div>`;
+  {const{lo,hi}=puttsBounds(h),opts=[];for(let x=lo;x<=hi;x++)opts.push(x);
+   p.pLo=lo;p.pHi=hi;p.puttEm=lo===hi?'must be '+lo:lo+'–'+hi+' possible';p.puttSeg=seg(opts.map(v=>[v,v]),h.putts,'putts')}
+  p.pblk=k=>`<div class="pblk"><div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${k===0&&need.includes('first putt distance')?' · <span style="color:var(--amber)">needed for short game</span>':''}</div>`+(k===0||optOn('pdx')?`<div class="pk">Distance (ft)</div>`+seg(PK.map((x,i)=>[k+':'+x,PS[i]]),k+':'+h.pd[k],'pd','tight'):'')+(optOn('strike')?'<div class="pk">Strike (optional)</div>'+seg(STK.map(([x,l])=>[k+':'+x,l]),k+':'+stv((h.pk||[])[k]),'pk','tight'):'')+(k<h.putts-1?whyUI(h,k):'')+'</div>';
+  p.pdSeg=seg(PK.map((x,i)=>['0:'+x,PS[i]]),'0:'+h.pd[0],'pd','tight');
+  p.stepper=`<div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big"><div class="rn ${scSym(h.score-h.par,h.score)}">${resName(h.score-h.par,h.score)}</div><span class="num ${scSym(h.score-h.par,h.score)}" aria-label="${h.score}, ${resName(h.score-h.par,h.score)}">${h.score}</span></div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div>`;
+  return p;
+}
+const entryMode=()=>state.entryMode==='guided'?'guided':'all';
+// Guided questions for this hole, in shot order. done = answered (or fixed by earlier answers: par 3 tee lie, a hit fairway's
+// fairway lie on a 2nd-shot approach, putts when score and the approach leave only one count). opt = optional details card.
+const GQT={fw:'Tee shot',hl:'Hole length',dl:'Yards left',ap:'Approach distance',lie:'Approach lie',gir:'Approach result',gd:'Chip distance',gl:'Chip lie',score:'Score',ps:'Penalty',putts:'Putts',pd:'First putt',xT:'Tee shot details',xA:'Approach details',xG:'Short game details',xP:'Putting details',end:'Review & save'};
+function gQs(r,h,p){
+  p=p||holeParts(r,h);const Q=[],q=(id,done,opt)=>Q.push({id,done:!!done,opt:!!opt});
+  if(h.par>=4){q('fw',h.fw);if(p.hlNeed)q('hl',p.yd);if(h.fw&&h.fw!=='G'&&p.dlNeed)q('dl',h.dl!=null)}
+  if(h.par===3||h.fw!=='G'){q('ap',h.ap);q('lie',h.lie&&(h.lt||h.par===3||(h.fw==='H'&&h.lie==='F'&&apShot(h)===2)))}
+  q('gir',h.gir);
+  if(p.miss){q('gd',h.gd);q('gl',h.gl)}
+  q('score',h.t||h.done);
+  if(h.pen>0)q('ps',h.ps);
+  q('putts',h.pt||h.done||p.pLo===p.pHi);
+  if(h.putts>=1)q('pd',(h.pd||[])[0]);
+  const any=(...g)=>g.some(optOn);
+  if(h.par>=4&&any('clubs','strike','shape','disp','drive'))q('xT',0,1);
+  if(h.fw!=='G'&&any('clubs','strike','shape','disp'))q('xA',0,1);
+  if(p.miss&&any('ss','strike'))q('xG',0,1);
+  if(h.putts>=1&&(optOn('strike')||(h.putts>1&&any('pdx','why'))))q('xP',0,1);
+  Q.push({id:'end',done:false,opt:true});
+  return Q;
+}
+// Landing on a hole: a saved hole opens on Review; otherwise the first open required question (else the first details card).
+const gFirst=Q=>(Q.find(x=>!x.opt&&!x.done)||Q.find(x=>!x.done)).id;
+function gCur(r,h,Q){
+  const k=r.id+':'+r.cur;Q=Q||gQs(r,h);
+  if(!state.gPos||state.gPos.key!==k)state.gPos={key:k,id:h.done?'end':gFirst(Q)};
+  if(!Q.some(x=>x.id===state.gPos.id))state.gPos.id=gFirst(Q);
+  return state.gPos.id;
+}
+function gGo(r,h,dir){
+  const Q=gQs(r,h),i=Q.findIndex(x=>x.id===gCur(r,h,Q));
+  state.gPos={key:r.id+':'+r.cur,id:dir==='back'?Q[Math.max(0,i-1)].id:(Q.slice(i+1).find(x=>!x.done)||Q[Q.length-1]).id};
+}
+// Taps that answer a guided question move on by themselves; tapping the answer already shown (e.g. the pre-selected lie) confirms it.
+const GAUTO=new Set(['fw','ap','lie','gir','gd','gl','putts','pd','ps']);
+const gVal=(h,a)=>String(a==='pd'?'0:'+(h.pd||[])[0]:a==='putts'?h.putts:h[a]);
 function viewPlay(){
   const r=activeRound();if(!r)return viewSetup();
   const h=r.holes[r.cur];if(!h.done){if(h.ga){h.gir=null;h.ga=0}autoGc(h);if(!optHidden('clubs')&&h.par>=4&&(!h.tc||(!h.tcT&&!teeClubs().includes(h.tc))))h.tc=lastClub(r)}const rel=h.score-h.par,ok=h.gir&&(h.par===3||h.fw),need=argNeeds(h),okArg=!need.length||h.argSkip;
-  const yd=r.yds&&r.yds[r.cur],si=r.si&&r.si[r.cur];
-  // Landing on a hole (a different hole, or this one again after leaving the screen) starts every section collapsed.
+  const yd=r.yds&&r.yds[r.cur],si=r.si&&r.si[r.cur],G1=entryMode()==='guided';
+  // Landing on a hole (a different hole, or this one again after leaving the screen) resets which sections are folded.
   {const hk=r.id+':'+r.cur;if(state.secHole!==hk){state.secHole=hk;state.secOpen=null}}
-  // Round line, scorecard strip, hole and par, Score and the optional-details toggle stay pinned while the hole scrolls, like frozen rows.
+  // Round line, scorecard strip, hole and par, entry style and the optional-details toggle stay pinned while the hole scrolls, like frozen rows.
   let s=`<div class="freeze"><div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">${r.date} · ${doneCount(r)}/${r.nHoles} saved${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button><button class="savetop${saveMissing(h).length?' muted':''}" data-a="save" aria-label="Save hole${r.cur<r.nHoles-1?' and go to next':''}">${r.cur<r.nHoles-1?'Save ›':'Save'}</button></div></div>`;
   s+=strip(r);
   s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
   {const on=OPTG.filter(([g])=>optOn(g)),op=!!state.optPanel;
-   s+=`<div class="optbar"><div>Optional details<span>${on.length?on.length+' of '+OPTG.length+' shown: '+on.map(x=>x[1]).join(' · '):'none shown'}</span></div><button class="tog" data-a="optpanel" aria-expanded="${op}">${op?'Done':'Choose'}</button></div>`;
+   s+=`<div class="optbar"><div>Optional details<span>${on.length?on.length+' of '+OPTG.length+' shown: '+on.map(x=>x[1]).join(' · '):'none shown'}</span></div>${seg([['all','All'],['guided','Guided']],entryMode(),'emode','emseg')}<button class="tog" data-a="optpanel" aria-expanded="${op}">${op?'Done':'Choose'}</button></div>`;
    s+='</div>'; // closes .freeze; the picker sits just below it and scrolls away
    if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>`}
-  // What strokes gained needs (everything else is optional and follows Show all / Collapse all and the New round choice):
-  // hole length: no scorecard yardage, par 5 (splits driving from approach) or par 4 driven green. Yards left: par 5, or par 4
-  // when the approach was not the 2nd shot (punch-out, re-tee). Elsewhere both only add exact yardage and drive distance.
-  const cardY=!!yd&&!(r.ydsMan&&r.ydsMan[r.cur]),dlNeed=h.par===5||(h.par===4&&apShot(h)>2),hlNeed=!cardY&&(h.par===5||(h.par===4&&h.fw==='G'));
-  const amb=' style="color:var(--red)"',HL=h.par>=4&&!cardY&&(hlNeed||optOn('drive'))?`<div class="field"><label id="need-hl">Hole length <em${hlNeed&&!yd?amb:''}>yds from your tee · ${hlNeed?(h.par===5?'needed to split driving from approach':'needed for driving strokes gained'):'optional · with yards left gives drive distance'}</em></label><input type="number" inputmode="numeric" data-hl="1" value="${yd||''}" placeholder="from the tee sign or GPS">${yd&&yd<(h.par===5?350:h.par===4?200:0)?`<div class="flag">${yd} yds is short for a par ${h.par}: check the number.</div>`:''}</div>`:'';
-  const DL=h.par>=4&&h.fw!=='G'&&(dlNeed||optOn('drive'))?`<div class="field"><label>Yards left after tee shot <em${dlNeed&&h.dl==null?amb:''}>${dlNeed?(h.par===5?'needed for driving strokes gained':'needed: approach was not your 2nd shot'):'optional · sets approach distance'+(yd?' and drive distance':'')}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:yd?'':`<div class="flag">Drive distance needs the hole length${HL?' above':' (Show all)'}.</div>`):''}</div>`:'';
-  let D='',A='',G='',P='';if(h.par>=4)D+=`${HL}${optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div>`:''}<div class="field"><label id="need-fw">Fairway${h.par===4?' <em>Green = drove it on</em>':''}</label>${seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw')}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}</div>${DL}${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
-  if(h.par===5&&h.fw!=='G')A+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
-  if(h.par===4&&h.fw&&h.fw!=='G')A+=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for 2nd':'2nd shot · change if you punched out or re-teed'}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
-  if(h.fw!=='G')A+=`<div class="field"><label>Approach distance <em>yds, shot at the green</em></label>${seg(AK.map((k,i)=>[k,AS[i]]),h.ap,'ap','tight')}
-  <div class="pdl"><b>Lie</b></div>${seg(LK.map((k,i)=>[k,LS[i]]),h.lie,'lie','tight')}
-  ${optOn('clubs')?`<div class="pdl"><b>Club</b> · optional</div>${clubSelect(appClubs(),h.ac,'acs','Not logged')}`:''}${strikeUI(h,'A')}${shapeUI(h,'A')}${dispUI(h,'A')}${optOn('clubs')?`<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>`:''}</div>`;
-  A+=`<div class="field"><label id="need-gir">Approach result <em>where the approach finished</em></label>${seg([['OL','Long-L'],['O','Long'],['OR','Long-R'],['L','Left'],['Y','On green'],['R','Right'],['SL','Short-L'],['S','Short'],['SR','Short-R']],h.gir,'gir','g3')}<div class="sub" style="margin-top:4px">Green in regulation: <b>${girReg(h)?'Yes':'No'}</b> · from score and putts (on in ${Math.max(0,h.score-h.putts)}${h.putts===0?', holed from off the green':''}, regulation is ${h.par-2}). A missed approach followed by a chip on can still be a GIR.</div></div>`;
-  if(h.gir&&h.gir!=='Y')G+=`<div class="field"><label id="need-arg">First shot off the green <em${need.length?' style="color:var(--red)"':''}>${need.length?'needed: '+need.join(', '):'✓ short game captured'}</em></label>
-  <div class="pdl"><b>Distance to hole</b> · yds</div>${seg(GK.map((k,i)=>[k,GS[i]]),h.gd,'gd','tight')}
-  <div class="pdl"><b>Lie</b></div>${seg(GLK.map((k,i)=>[k,GLS[i]]),h.gl,'gl','tight')}
-  ${optOn('ss')?`<div class="pdl"><b>Short-sided?</b> · optional · little green between you and the hole</div>${seg([[1,'Yes'],[0,'No']],h.ss,'ss','tight')}`:''}
-  <div class="pdl"><b>Shots before first putt</b> · ${h.gct?'set by you':'auto from score − putts'} · chip in = 1 and no putts</div>${seg([1,2,3].map(v=>[v,v]),h.gc,'gc','tight')}${strikeUI(h,'G','Strike (first shot)')}</div>`;
-  const PEN=`<div class="field"><label>Penalty strokes</label>${seg([0,1,2,3].map(v=>[v,v]),h.pen,'pen')}${h.pen>0?`<div class="pdl"><b>Which shot caused it?</b> · ${h.ps?'charged to that shot in strokes gained':'<span style="color:var(--amber)">not set: stays in the Penalties row</span>'}</div>${seg((h.par===3?[['T','Tee shot']]:[['T','Tee shot'],['A','Approach / layup']]).concat([['O','Other']]),h.ps,'ps','tight')}`:''}</div>`;
-  {const{lo,hi}=puttsBounds(h);
-  const opts=[];for(let x=lo;x<=hi;x++)opts.push(x);
-  P+=`<div class="field"><label>Putts <em>${lo===hi?'must be '+lo:lo+'–'+hi+' possible'}</em></label>${seg(opts.map(v=>[v,v]),h.putts,'putts')}</div>`;}
+  const p=holeParts(r,h);
+  let D='',A='',G='',P='';
+  if(h.par>=4)D+=`${p.HL}${p.tc}<div class="field"><label id="need-fw">${p.fwLab}</label>${p.fwSeg}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}</div>${p.DL}${p.dd}`;
+  A+=p.an;
+  if(h.fw!=='G')A+=`<div class="field"><label>Approach distance <em>yds, shot at the green</em></label>${p.apSeg}
+  <div class="pdl"><b>Lie</b></div>${p.lieSeg}
+  ${p.ac}${strikeUI(h,'A')}${shapeUI(h,'A')}${dispUI(h,'A')}${p.acBag}</div>`;
+  A+=`<div class="field"><label id="need-gir">Approach result <em>where the approach finished</em></label>${p.girSeg}${p.girNote}</div>`;
+  if(p.miss)G+=`<div class="field"><label id="need-arg">First shot off the green <em${need.length?' style="color:var(--red)"':''}>${need.length?'needed: '+need.join(', '):'✓ short game captured'}</em></label>
+  <div class="pdl"><b>Distance to hole</b> · yds</div>${p.gdSeg}
+  <div class="pdl"><b>Lie</b></div>${p.glSeg}
+  ${p.ss}
+  ${p.gc}${strikeUI(h,'G','Strike (first shot)')}</div>`;
+  P+=`<div class="field"><label>Putts <em>${p.puttEm}</em></label>${p.puttSeg}</div>`;
   if(h.putts>=1){
     const got=h.pd.filter(Boolean).length;
     P+=`<div class="field"><label id="need-pd">Putt distances <em>ft · ${optOn('pdx')?got+' of '+h.putts+' logged':'first putt drives putting strokes gained'}</em></label>`;
-    for(let k=0;k<h.putts;k++)if(k===0||optOn('pdx')||optOn('strike')||(k<h.putts-1&&optOn('why')))P+=`<div class="pblk"><div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${k===0&&need.includes('first putt distance')?' · <span style="color:var(--amber)">needed for short game</span>':''}</div>`+(k===0||optOn('pdx')?`<div class="pk">Distance (ft)</div>`+seg(PK.map((x,i)=>[k+':'+x,PS[i]]),k+':'+h.pd[k],'pd','tight'):'')+(optOn('strike')?'<div class="pk">Strike (optional)</div>'+seg(STK.map(([x,l])=>[k+':'+x,l]),k+':'+stv((h.pk||[])[k]),'pk','tight'):'')+(k<h.putts-1?whyUI(h,k):'')+'</div>';
+    for(let k=0;k<h.putts;k++)if(k===0||optOn('pdx')||optOn('strike')||(k<h.putts-1&&optOn('why')))P+=p.pblk(k);
     P+=warnings(h)+'</div>';
   }else P+=`<div class="field">${warnings(h)||'<div class="sub">Holed out: no putts to log.</div>'}</div>`;
-  // Four sections, all collapsed each time a hole opens (state.secOpen is per hole and not saved). A collapsed section shows its answers, or in amber what Save still needs.
+  // Four sections. All at once: open when a hole opens; Guided review: folded. A folded section shows its answers, or in amber what Save still needs.
+  let SEC='';
   {const mi=saveMissing(h),SECOF={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'},nd=k=>mi.filter(x=>SECOF[x[0]]===k).map(x=>x[1]).join(', ');
-   const lab=(K,S,v)=>{const i=K.indexOf(v);return i<0?'':S[i]},miss=h.gir&&h.gir!=='Y';
+   const lab=(K,S,v)=>{const i=K.indexOf(v);return i<0?'':S[i]};
    const sm={drv:[{H:'Fairway hit',L:'Missed left',R:'Missed right',G:'Drove the green'}[h.fw],h.dd>0?h.dd+' yds':''],
      app:[h.fw!=='G'&&h.ap!=null&&lab(AK,AS,h.ap)?lab(AK,AS,h.ap)+' yds':'',h.fw!=='G'?lab(LK,LS,h.lie):'',{OL:'Long-left',O:'Long',OR:'Long-right',L:'Left',Y:'On green',R:'Right',SL:'Short-left',S:'Short',SR:'Short-right'}[h.gir]],
-     atg:miss?[lab(GK,GS,h.gd)?lab(GK,GS,h.gd)+' yds':'',lab(GLK,GLS,h.gl)]:[h.gir?'not needed: on the green':'only after a missed green'],
+     atg:p.miss?[lab(GK,GS,h.gd)?lab(GK,GS,h.gd)+' yds':'',lab(GLK,GLS,h.gl)]:[h.gir?'not needed: on the green':'only after a missed green'],
      put:[h.putts+' putt'+(h.putts===1?'':'s'),h.putts?h.pd.filter(Boolean).length+'/'+h.putts+' distances':'']};
-   if(!miss)G=`<div class="field"><div class="sub">Only used when the approach misses the green.</div></div>`;
+   if(!p.miss)G=`<div class="field"><div class="sub">Only used when the approach misses the green.</div></div>`;
    const sec=(k,t,body)=>{const o=secIsOpen(r,k),n=nd(k),su=sm[k].filter(Boolean).join(' · ');
      return `<section class="hsec${o?'':' shut'}" data-sec="${k}"><button class="sech" data-a="sec" data-v="${k}" aria-expanded="${o}"><b>${t}</b><span class="sum">${n?`<em class="nd">needs ${esc(n)}</em>`:o?'':esc(su)}</span><i aria-hidden="true">${o?'▴':'▾'}</i></button>${o?`<div class="secb">${body}</div>`:''}</section>`};
-   if(h.par>=4)s+=sec('drv','Driving',D);s+=sec('app','Approach',A)+sec('atg','Around the green',G)+sec('put','Putting',P)+PEN;}
+   if(h.par>=4)SEC+=sec('drv','Driving',D);SEC+=sec('app','Approach',A)+sec('atg','Around the green',G)+sec('put','Putting',P)+p.PEN;}
   // Save stays tappable. If something is missing, the list sits right above the button (amber), and a tap jumps to the first gap.
   const miss=saveMissing(h);
-  if(miss.length)s+=`<div class="flag savemiss" role="status">To save this hole, add: <b>${miss.map(x=>x[1]).join(', ')}</b>.${!ok?'':' Or save without the short-game detail below.'}</div>`;
-
-  if(ok&&!okArg)s+=`<div class="hint">Missed green: chip distance, lie and first putt distance give short-game strokes gained.</div><div class="acts" style="justify-content:center"><button data-a="argskip">Save without short-game detail</button></div>`;
+  let MISS='';
+  if(miss.length)MISS+=`<div class="flag savemiss" role="status">To save this hole, add: <b>${miss.map(x=>x[1]).join(', ')}</b>.${!ok?'':' Or save without the short-game detail below.'}</div>`;
+  if(ok&&!okArg)MISS+=`<div class="hint">Missed green: chip distance, lie and first putt distance give short-game strokes gained.</div><div class="acts" style="justify-content:center"><button data-a="argskip">Save without short-game detail</button></div>`;
+  if(G1)return s+gCard(r,h,p,SEC,MISS);
+  s+=SEC+MISS;
   // Score sits last and stays pinned just above the tab bar while the hole scrolls.
   s+=`<div class="scorebar"><div class="field"><label>Score</label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big"><div class="rn ${scSym(rel,h.score)}">${resName(rel,h.score)}</div><span class="num ${scSym(rel,h.score)}" aria-label="${h.score}, ${resName(rel,h.score)}">${h.score}</span></div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div></div>`;
   return s;
+}
+// One guided card: progress dots (tap to jump), the question, Back / Skip or Next. Review shows the folded sections and Save.
+function gCard(r,h,p,SEC,MISS){
+  const Q=gQs(r,h,p),id=gCur(r,h,Q),i=Q.findIndex(x=>x.id===id),it=Q[i],req=Q.filter(x=>!x.opt);
+  let lab=GQT[id],sub='',body='',nxt=it.opt||it.done?'Next':'Skip';
+  switch(id){
+    case 'fw':sub=h.par===4?'Fairway result · Green = drove it on':'Fairway result';body=p.fwSeg;break;
+    case 'hl':lab='';body=p.HL;nxt='Next';break;
+    case 'dl':lab='';body=p.DL;nxt='Next';break;
+    case 'ap':sub='yds, shot at the green';body=p.apSeg+p.an;break;
+    case 'lie':sub=h.lie&&!h.lt&&h.par>=4?'Pre-selected from your tee shot · tap it to confirm, or pick another':'';body=p.lieSeg;break;
+    case 'gir':sub='Where the approach finished';body=p.girSeg;break;
+    case 'gd':sub='yds to the hole · first shot off the green';body=p.gdSeg;break;
+    case 'gl':sub='Lie for the first shot off the green';body=p.glSeg;break;
+    case 'score':body=p.stepper+`<div class="pdl"><b>Penalty strokes</b> · water, OB, unplayable</div>`+p.penSeg;nxt='Next';break;
+    case 'ps':sub='Which shot caused the penalty?';body=p.psSeg;break;
+    case 'putts':sub=p.puttEm;body=p.puttSeg+(p.miss?p.gc:'');break;
+    case 'pd':sub='ft · drives putting strokes gained';body=p.pdSeg;break;
+    case 'xT':sub='Optional';body=p.tc+strikeUI(h,'T','Tee shot strike')+shapeUI(h,'T')+dispUI(h,'T')+(p.hlNeed?'':p.HL)+(p.dlNeed?'':p.DL)+(optOn('drive')?p.dd:'');break;
+    case 'xA':sub='Optional';body=p.ac+strikeUI(h,'A')+shapeUI(h,'A')+dispUI(h,'A')+p.acBag;break;
+    case 'xG':sub='Optional';body=p.ss+strikeUI(h,'G','Strike (first shot)');break;
+    case 'xP':{sub='Optional';for(let k=0;k<h.putts;k++)body+=p.pblk(k);break}
+    case 'end':sub='Tap a section to check or change any answer.';body=SEC+MISS+`<button class="cta" data-a="save">${r.cur<r.nHoles-1?'Save hole ›':'Save hole'}</button>`;break;
+  }
+  const dots=Q.map((x,j)=>`<button class="gdot${x.done?' done':''}${x.opt?' opt':''}${j===i?' cur':''}" data-a="gto" data-v="${x.id}" aria-label="${esc(GQT[x.id])}${x.done?', answered':''}" title="${esc(GQT[x.id])}"></button>`).join('');
+  return `<section class="gcard" data-q="${id}"><div class="gprog"><span>${req.filter(x=>x.done).length} of ${req.length} answered</span><div class="gdots">${dots}</div></div>`+
+    (lab?`<h3 class="gq">${lab}</h3>`:'')+(sub?`<div class="sub">${sub}</div>`:'')+`<div class="gbody">${body}</div>`+
+    `<div class="gnav">${i>0?'<button class="ghost" data-a="gback">‹ Back</button>':'<span></span>'}${id==='end'?'':`<button class="ghost" data-a="gnext">${nxt} ›</button>`}</div></section>`;
 }
 // Approach result as a 3x3 grid laid out like the green from the fairway: long misses on top, short at the bottom, hit in
 // the middle. Each cell: count and share of approaches; shading scales with that share (green for hits, red for misses).
@@ -3081,15 +3195,24 @@ function finish(r){
   if(!doneCount(r)){state.rounds=state.rounds.filter(x=>x.id!==r.id)}else{r.finished=true;state.viewId=r.id;state.scope='round';state.view='summary';state.sub='over'}
   state.activeId=null;
 }
-const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,bagV:2,bagHide:state.bagHide||null,entryHide:Array.isArray(state.entryHide)?state.entryHide:null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},caddy:state.caddy||null});
+const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,bagV:2,bagHide:state.bagHide||null,entryHide:Array.isArray(state.entryHide)?state.entryHide:null,entryMode:state.entryMode||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},caddy:state.caddy||null});
 function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
   // Bag editor actions re-render the New round screen: keep what was typed there (course, rating, slope, ...).
   if(/^bag/.test(a)&&document.getElementById('f-course'))capSetup();
   // Where the person is: screen, round and hole. When any of these changes (Start round, Save hole, Finish, ...), start at the top.
-  const where=()=>{const q=activeRound();return state.view+'|'+(state.sub||'')+'|'+(q?q.id+':'+q.cur:'')},w0=where();
+  const where=()=>{const q=activeRound();return state.view+'|'+(state.sub||'')+'|'+(q?q.id+':'+q.cur:'')+'|'+(entryMode()==='guided'&&state.gPos?state.gPos.id:'')},w0=where();
+  // Guided entry: a tap that answers the question on screen moves to the next open one; the answer already shown confirms it.
+  let gAdv=null;
+  if(h&&state.view==='play'&&entryMode()==='guided'&&GAUTO.has(a)&&gCur(r,h)===a){
+    if(gVal(h,a)===String(v)){if(a==='lie')h.lt=1;if(a==='putts')h.pt=1;gGo(r,h,'next');save();render();window.scrollTo(0,0);return}
+    gAdv=a}
   switch(a){
     case 'acct':acct(v);return;
+    case 'emode':capSetup();state.entryMode=v==='guided'?'guided':'all';state.gPos=null;state.secOpen=null;break;
+    case 'gnext':if(r&&h){if(gCur(r,h)==='score'){h.t=1;autoGc(h);clampPutts(h)}gGo(r,h,'next')}break;
+    case 'gback':if(r&&h)gGo(r,h,'back');break;
+    case 'gto':if(r)state.gPos={key:r.id+':'+r.cur,id:v};break;
     case 'sub':state.sub=v;window.scrollTo(0,0);break;
     case 'ssl':state.shot.sl=v;break;
     case 'sel':state.shot.el=v;break;
@@ -3194,7 +3317,7 @@ function act(a,v){
       else if(!h.lt&&h.lie==='T')h.lie=null;
       if(!h.t)h.score=h.par;if(h.ga){h.gir=null;h.ga=0}clampPutts(h)}break;
     case 'step':if(h){h.score=Math.max(1,h.score+ +v);h.t=1;if(h.ga){h.gir=null;h.ga=0}autoGc(h);clampPutts(h)}break;
-    case 'putts':if(h){h.putts=+v;h.pd=(h.pd||[]).slice(0,h.putts);while(h.pd.length<h.putts)h.pd.push(null);h.pm=(h.pm||[]).slice(0,Math.max(0,h.putts-1));h.pr=(h.pr||[]).slice(0,Math.max(0,h.putts-1));h.pk=(h.pk||[]).slice(0,h.putts);autoGc(h)}break;
+    case 'putts':if(h){h.putts=+v;h.pt=1;h.pd=(h.pd||[]).slice(0,h.putts);while(h.pd.length<h.putts)h.pd.push(null);h.pm=(h.pm||[]).slice(0,Math.max(0,h.putts-1));h.pr=(h.pr||[]).slice(0,Math.max(0,h.putts-1));h.pk=(h.pk||[]).slice(0,h.putts);autoGc(h)}break;
     case 'pd':if(h){const[k,x]=v.split(':');h.pd[+k]=h.pd[+k]===x?null:x}break;
     case 'ap':if(h){h.ap=h.ap===v?null:v;h.at=1;if(h.par===5){autoGc(h);clampPutts(h)}}break;
     // Par 5 approach shot number. Tapping your own choice again returns to auto. Approaching in 2 means the approach
@@ -3243,11 +3366,11 @@ function act(a,v){
     case 'opthide':{capSetup();const L=new Set(Array.isArray(state.entryHide)?state.entryHide:[]);
       if(v==='*all'){L.clear();OPTOFF.forEach(g=>L.add('+'+g))}else if(v==='*min'){OPTG.forEach(([g])=>{if(OPTOFF.has(g))L.delete('+'+g);else L.add(g)})}
       else{const k=OPTOFF.has(v)?'+'+v:v;if(L.has(k))L.delete(k);else L.add(k)}state.entryHide=[...L];break}
-    case 'sec':if(r){const S=new Set(secList(r)),closing=S.has(v);closing?S.delete(v):S.add(v);state.secOpen={key:r.id+':'+r.cur,list:[...S]};
+    case 'sec':if(r){const closing=secIsOpen(r,v);secSet(r,v,!closing);
       // Collapsing from a pinned header deep in the section: after the redraw, park that section just under the top bar so it doesn't vanish off-screen.
       const el0=document.querySelector(`.hsec[data-sec="${v}"]`),pin=parseFloat(getComputedStyle(document.getElementById('app')).getPropertyValue('--freezeH'))||0,stuck=closing&&el0&&el0.getBoundingClientRect().top<pin-8;
       save();render();if(stuck){const el=document.querySelector(`.hsec[data-sec="${v}"]`);if(el)window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-pin+4)}return}break;
-    case 'save':if(r){const h0=r.holes[r.cur],miss=saveMissing(h0);if(miss.length){const k={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'}[miss[0][0]];if(k)state.secOpen={key:r.id+':'+r.cur,list:[...new Set(secList(r).concat(k))]};setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
+    case 'save':if(r){const h0=r.holes[r.cur],miss=saveMissing(h0);if(miss.length&&entryMode()==='guided'){state.gPos={key:r.id+':'+r.cur,id:gFirst(gQs(r,h0))};break}if(miss.length){const k={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'}[miss[0][0]];if(k)secSet(r,k,true);setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
     case 'jump':if(r)r.cur=+v;break;
     // Finish asks for conditions in a sheet first (wind and course are judged best at the end of the round); a round with no holes saved just closes.
     case 'finish':if(r){if(doneCount(r))state.finishAsk=r.id;else finish(r)}break;
@@ -3281,13 +3404,14 @@ function act(a,v){
         state.deleted=(state.deleted||[]).filter(id=>!add.some(x=>x.id===id));
         if(state.delAt)add.forEach(x=>{delete state.delAt[x.id]});
         Object.assign(state.courses,d.courses||{});
-        state.clubNames=Object.assign({},d.clubNames||{},state.clubNames||{});if(!state.bagHide&&d.bagHide&&typeof d.bagHide==='object')state.bagHide=d.bagHide;if(!Array.isArray(state.entryHide)&&Array.isArray(d.entryHide))state.entryHide=d.entryHide;if(!Array.isArray(state.bag)&&(Array.isArray(d.bag)||Array.isArray(d.abag))){const o={bag:d.bag,abag:d.abag,bagV:d.bagV,clubNames:state.clubNames};unifyBag(o);if(Array.isArray(o.bag)){state.bag=o.bag;state.bagV=2}}if(!Array.isArray(state.dash)&&Array.isArray(d.dash))state.dash=d.dash;
+        state.clubNames=Object.assign({},d.clubNames||{},state.clubNames||{});if(!state.bagHide&&d.bagHide&&typeof d.bagHide==='object')state.bagHide=d.bagHide;if(!Array.isArray(state.entryHide)&&Array.isArray(d.entryHide))state.entryHide=d.entryHide;if(!state.entryMode&&(d.entryMode==='all'||d.entryMode==='guided'))state.entryMode=d.entryMode;if(!Array.isArray(state.bag)&&(Array.isArray(d.bag)||Array.isArray(d.abag))){const o={bag:d.bag,abag:d.abag,bagV:d.bagV,clubNames:state.clubNames};unifyBag(o);if(Array.isArray(o.bag)){state.bag=o.bag;state.bagV=2}}if(!Array.isArray(state.dash)&&Array.isArray(d.dash))state.dash=d.dash;
         if(d.caddy&&typeof d.caddy==='object'&&(!state.caddy||(d.caddy.u||0)>(state.caddy.u||0)))state.caddy=d.caddy;
         if(from>=3&&d.bench&&typeof d.bench==='object')Object.keys(d.bench).forEach(t=>{state.bench[t]=Object.assign({},d.bench[t],state.bench[t]||{})});
         state.io='Imported '+add.length+' round'+(add.length===1?'':'s')+'. Existing rounds were kept; new ones were added.';
       }catch(e){state.io='Import failed: paste the exported text exactly.'}
       break}
   }
+  if(gAdv){const it=gQs(r,h).find(x=>x.id===gAdv);if(it&&it.done)gGo(r,h,'next')}
   const moved=where()!==w0;save();render();if(moved)window.scrollTo(0,0);
 }
 
