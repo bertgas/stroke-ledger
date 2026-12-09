@@ -106,6 +106,7 @@ main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-b
 .seg.sm button{min-height:42px;font-size:15px}
 .seg.tight button{min-height:38px;padding:0 2px;font-size:12.5px;flex:1 1 18%}
 .seg button.on{background:var(--green);border-color:var(--green);color:var(--seg-ink)}
+.seg button.sug{background:transparent;border-width:2.5px;border-style:solid;border-color:var(--ink);color:var(--ink);font-weight:700}.ded{font-size:12px;color:var(--muted);margin-top:4px}
 .stepper{display:flex;align-items:center;gap:8px}
 .stepper button{width:72px;min-height:60px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font-size:30px;line-height:1}
 .stepper .big{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font:700 56px/1 "Geist",sans-serif;font-variant-numeric:tabular-nums}
@@ -793,7 +794,7 @@ function shapeUI(h,u){
   // Three rows in the order the shot happens: what you meant, where it started, how it curved. One tap each; either result
   // can be logged alone (analysis already counts start line and shape separately).
   const it=h['i'+u]||lastIntent(u)||'st',op=shOpts(it),l=h['l'+u],o=shOut(h,u);
-  return `<div class="pdl"><b>Intended shape</b> · ${h['i'+u]?'optional':'your last one · tap to change'}</div>${seg(SHI.map(([k,t])=>[u+':i:'+k,t]),u+':i:'+it,'shp','tight')}`+
+  return `<div class="pdl"><b>Intended shape</b> · optional</div>${seg(SHI.map(([k,t])=>[u+':i:'+k,t]),u+':i:'+it,'shp','tight',!h['i'+u])}${h['i'+u]?'':ded('your last '+(u==='T'?'tee shot':'approach'))}`+
     `<div class="pdl"><b>Start line</b> · vs. intended</div>${seg(SHL.map(([k,t])=>[u+':l:'+k,t]),l?u+':l:'+l:null,'shp','tight')}`+
     `<div class="pdl"><b>Curve</b> · vs. intended ${it==='st'?'straight':it==='dr'?'draw':'fade'}</div>${seg(op.map(([k,t])=>[u+':o:'+k,t]),o?u+':o:'+o:null,'shp','tight')}`;
 }
@@ -809,9 +810,11 @@ const dSgn=(ax,k)=>(DAX[ax].find(x=>x[0]===k)||[0,0,0])[2];
 const dTxt=(v,ax)=>v==null?'–':v===0?'0':Math.abs(v)+(ax==='x'?(v<0?' L':' R'):(v<0?' S':' Lg'));
 function dispUI(h,u){
   if(!optOn('disp'))return '';
-  const row=(ax,lab)=>{const v=h[ax+u],sd=dShown(h,ax,u);
-    return `<div class="pk">${lab}</div>${seg(DAX[ax].map(([k,l])=>[u+':'+ax+':'+k,l]),sd?u+':'+ax+':'+sd:null,'dsd','tight')}`+
-      (sd&&sd!=='O'?`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button class="tog" data-a="dst" data-v="${u}:${ax}:-5" aria-label="5 yards less" style="min-width:56px;min-height:44px;font-size:15px">−5</button><input class="dval" type="number" inputmode="numeric" min="0" max="150" data-dsp="${u}:${ax}" value="${Math.abs(v||0)}" aria-label="${lab} yards" style="flex:1;min-width:0;text-align:center"><button class="tog" data-a="dst" data-v="${u}:${ax}:5" aria-label="5 yards more" style="min-width:56px;min-height:44px;font-size:15px">+5</button><span class="sub" style="white-space:nowrap">yds ${DAX[ax].find(x=>x[0]===sd)[1].toLowerCase()}</span></div>`:'')};
+  // A missed fairway or green already says which side: shown outlined until tapped (nothing is stored until then).
+  const g=h.gir||'',dd={x:u==='T'?({L:'L',R:'R'})[h.fw]:/L$/.test(g)?'L':/R$/.test(g)?'R':null,y:u==='A'?(/^S/.test(g)?'S':/^O/.test(g)?'G':null):null};
+  const row=(ax,lab)=>{const v=h[ax+u],sd0=dShown(h,ax,u),sg=!sd0&&dd[ax],sd=sd0||sg;
+    return `<div class="pk">${lab}</div>${seg(DAX[ax].map(([k,l])=>[u+':'+ax+':'+k,l]),sd?u+':'+ax+':'+sd:null,'dsd','tight',!!sg)}${sg?ded(u==='T'?'your fairway result':'your approach result'):''}`+(sg?'':
+      (sd&&sd!=='O'?`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button class="tog" data-a="dst" data-v="${u}:${ax}:-5" aria-label="5 yards less" style="min-width:56px;min-height:44px;font-size:15px">−5</button><input class="dval" type="number" inputmode="numeric" min="0" max="150" data-dsp="${u}:${ax}" value="${Math.abs(v||0)}" aria-label="${lab} yards" style="flex:1;min-width:0;text-align:center"><button class="tog" data-a="dst" data-v="${u}:${ax}:5" aria-label="5 yards more" style="min-width:56px;min-height:44px;font-size:15px">+5</button><span class="sub" style="white-space:nowrap">yds ${DAX[ax].find(x=>x[0]===sd)[1].toLowerCase()}</span></div>`:''))};
   return `<div class="pdl"><b>Dispersion</b> · optional · yards from your aim point</div>`+row('x','Left / right')+row('y','Short / long');
 }
 function strikeUI(h,u,lab){
@@ -1618,9 +1621,13 @@ function cardGrid(card,teeNames){
 }
 
 /* ---------- Views ---------- */
-function seg(items,cur,act,cls2){
-  return '<div class="seg'+(cls2?' '+cls2:'')+'">'+items.map(([v,l])=>`<button class="${String(v)===String(cur)?'on':''}" data-a="${act}" data-v="${esc(v)}">${l}</button>`).join('')+'</div>';
+// sug = the value shown was deduced from earlier answers, not picked: thick outline, no fill, and aria-pressed false, so it
+// reads as a suggestion to tap. Tapping it confirms it (each handler keeps the value instead of clearing it).
+function seg(items,cur,act,cls2,sug){
+  return '<div class="seg'+(cls2?' '+cls2:'')+'">'+items.map(([v,l])=>{const m=String(v)===String(cur);return `<button class="${m?(sug?'sug':'on'):''}" data-a="${act}" data-v="${esc(v)}"${m&&sug?' aria-label="'+esc(String(l).replace(/<[^>]*>/g,''))+', deduced, tap to confirm"':''}>${l}</button>`}).join('')+'</div>';
 }
+const ded=from=>`<div class="ded">Deduced from ${from} · tap to confirm</div>`;
+const hcf=h=>h.cf||(h.cf={});
 function chips(items,cur,act){
   return '<div class="chips">'+items.map(([v,l])=>`<button class="chip${String(v)===String(cur)?' on':''}" data-a="${act}" data-v="${esc(v)}">${l}</button>`).join('')+'</div>';
 }
@@ -1799,11 +1806,11 @@ function holeParts(r,h){
   p.fwLab=`Fairway${h.par===4?' <em>Green = drove it on</em>':''}`;
   p.fwSeg=seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw');
   p.dd=`${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
-  p.an='';
-  if(h.par===5&&h.fw!=='G')p.an=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
-  if(h.par===4&&h.fw&&h.fw!=='G')p.an=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for 2nd':'2nd shot · change if you punched out or re-teed'}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight')}</div>`;
-  p.apSeg=seg(AK.map((k,i)=>[k,AS[i]]),h.ap,'ap','tight');
-  p.lieSeg=seg(LK.map((k,i)=>[k,LS[i]]),h.lie,'lie','tight');
+  p.an='';const anDed=!h.done&&!h.an&&hcf(h).an!==apShot(h);
+  if(h.par===5&&h.fw!=='G')p.an=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight',anDed)}</div>`;
+  if(h.par===4&&h.fw&&h.fw!=='G')p.an=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for 2nd':'2nd shot · change if you punched out or re-teed'}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight',anDed)}</div>`;
+  {const d=!h.done&&!!h.ap&&!h.at&&hcf(h).ap!==h.ap;p.apSeg=seg(AK.map((k,i)=>[k,AS[i]]),h.ap,'ap','tight',d)+(d?ded('yards left after the tee shot'):'')}
+  {const d=!h.done&&!!h.lie&&!h.lt;p.lieSeg=seg(LK.map((k,i)=>[k,LS[i]]),h.lie,'lie','tight',d)+(d?ded('your tee shot'):'')}
   p.ac=optOn('clubs')?`<div class="pdl"><b>Club</b> · optional</div>${clubSelect(appClubs(),h.ac,'acs','Not logged')}`:'';
   p.acBag=optOn('clubs')?`<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>`:'';
   p.girSeg=seg([['OL','Long-L'],['O','Long'],['OR','Long-R'],['L','Left'],['Y','On green'],['R','Right'],['SL','Short-L'],['S','Short'],['SR','Short-R']],h.gir,'gir','g3');
@@ -1811,12 +1818,13 @@ function holeParts(r,h){
   p.gdSeg=seg(GK.map((k,i)=>[k,GS[i]]),h.gd,'gd','tight');
   p.glSeg=seg(GLK.map((k,i)=>[k,GLS[i]]),h.gl,'gl','tight');
   p.ss=optOn('ss')?`<div class="pdl"><b>Short-sided?</b> · optional · little green between you and the hole</div>${seg([[1,'Yes'],[0,'No']],h.ss,'ss','tight')}`:'';
-  p.gc=`<div class="pdl"><b>Shots before first putt</b> · ${h.gct?'set by you':'auto from score − putts'} · chip in = 1 and no putts</div>${seg([1,2,3].map(v=>[v,v]),h.gc,'gc','tight')}`;
+  const gcDed=!h.done&&!h.gct&&hcf(h).gc!==h.gc;
+  p.gc=`<div class="pdl"><b>Shots before first putt</b> · ${h.gct?'set by you':'auto from score − putts'} · chip in = 1 and no putts</div>${seg([1,2,3].map(v=>[v,v]),h.gc,'gc','tight',gcDed)}${gcDed?ded('score − putts'):''}`;
   p.penSeg=seg([0,1,2,3].map(v=>[v,v]),h.pen,'pen');
   p.psSeg=seg((h.par===3?[['T','Tee shot']]:[['T','Tee shot'],['A','Approach / layup']]).concat([['O','Other']]),h.ps,'ps','tight');
   p.PEN=`<div class="field"><label>Penalty strokes</label>${rcSecs(h).includes('pen')?`<div class="flag" id="rc-pen">Score changed from ${h.rc.from} to ${h.score}: was it a penalty? <button class="ghost" data-a="rcok" data-v="pen">No change ✓</button></div>`:''}${p.penSeg}${h.pen>0?`<div class="pdl"><b>Which shot caused it?</b> · ${h.ps?'charged to that shot in strokes gained':'<span style="color:var(--amber)">not set: stays in the Penalties row</span>'}</div>${p.psSeg}`:''}</div>`;
   {const{lo,hi}=puttsBounds(h),opts=[];for(let x=lo;x<=hi;x++)opts.push(x);
-   p.pLo=lo;p.pHi=hi;p.puttEm=lo===hi?'must be '+lo:lo+'–'+hi+' possible';p.puttSeg=seg(opts.map(v=>[v,v]),h.putts,'putts')}
+   p.pLo=lo;p.pHi=hi;p.puttEm=lo===hi?'must be '+lo:lo+'–'+hi+' possible';p.pDed=!h.done&&!h.pt;p.puttSeg=seg(opts.map(v=>[v,v]),h.putts,'putts','',p.pDed)+(p.pDed?ded(lo===hi?'your score (the only possible count)':'your score'):'')}
   p.pblk=k=>`<div class="pblk"><div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${k===0&&need.includes('first putt distance')?' · <span style="color:var(--amber)">needed for short game</span>':''}</div>`+(k===0||optOn('pdx')?`<div class="pk">Distance (ft)</div>`+seg(PK.map((x,i)=>[k+':'+x,PS[i]]),k+':'+h.pd[k],'pd','tight'):'')+(optOn('strike')?'<div class="pk">Strike (optional)</div>'+seg(STK.map(([x,l])=>[k+':'+x,l]),k+':'+stv((h.pk||[])[k]),'pk','tight'):'')+(k<h.putts-1?whyUI(h,k):'')+'</div>';
   p.pdSeg=seg(PK.map((x,i)=>['0:'+x,PS[i]]),'0:'+h.pd[0],'pd','tight');
   p.stepper=`<div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big"><div class="rn ${scSym(h.score-h.par,h.score)}">${resName(h.score-h.par,h.score)}</div><span class="num ${scSym(h.score-h.par,h.score)}" aria-label="${h.score}, ${resName(h.score-h.par,h.score)}">${h.score}</span></div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div>`;
@@ -1886,6 +1894,8 @@ function gCur(r,h,Q){
 }
 const gTo=(r,id,sec)=>{state.gPos={key:r.id+':'+r.cur,id:id||null,sec:id?sec:null}};
 function gStart(r,h,sec){const S=gQs(r,h).filter(x=>x.sec===sec);if(S.length)gTo(r,S[0].id,sec)}
+// Moving on from a card keeps what it showed: Next or Done confirms the deduced answers on it.
+function gConfirm(h,id){if(id==='lie'&&h.lie)h.lt=1;if(id==='ap'){if(h.ap)hcf(h).ap=h.ap;hcf(h).an=apShot(h)}if(id==='putts'){h.pt=1;hcf(h).gc=h.gc}}
 function gGo(r,h,dir){
   const Q=gQs(r,h),id=gCur(r,h,Q);if(!id)return;
   const it=Q.find(x=>x.id===id),S=Q.filter(x=>x.sec===it.sec),i=S.indexOf(it),nx=S[dir==='back'?i-1:i+1];
@@ -1966,7 +1976,7 @@ function gCard(r,h,p){
     case 'hl':lab='';body=p.HL;break;
     case 'dl':lab='';body=p.DL;break;
     case 'ap':sub='yds, shot at the green';body=p.apSeg+p.an;break;
-    case 'lie':sub=h.lie&&!h.lt&&h.par>=4?'Pre-selected from your tee shot · Next keeps it, or pick another':'';body=p.lieSeg;break;
+    case 'lie':body=p.lieSeg;break;
     case 'gir':sub='Where the approach finished';body=p.girSeg;break;
     case 'gd':sub='yds to the hole · first shot off the green';body=p.gdSeg;break;
     case 'gl':sub='Lie for the first shot off the green';body=p.glSeg;break;
@@ -3258,10 +3268,10 @@ function act(a,v){
   switch(a){
     case 'acct':acct(v);return;
     case 'emode':capSetup();state.entryMode=v==='guided'?'guided':'all';state.gPos=null;state.secOpen=null;break;
-    case 'gnext':if(r&&h){const id=gCur(r,h);if(id==='lie'&&h.lie)h.lt=1;if(id==='putts')h.pt=1;const sc=state.gPos&&state.gPos.sec;gGo(r,h,'next');if(sc&&!(state.gPos&&state.gPos.id))rcClear(h,sc)}break;
+    case 'gnext':if(r&&h){const id=gCur(r,h);gConfirm(h,id);const sc=state.gPos&&state.gPos.sec;gGo(r,h,'next');if(sc&&!(state.gPos&&state.gPos.id))rcClear(h,sc)}break;
     case 'gback':if(r&&h)gGo(r,h,'back');break;
     // Done from any card once the section's required answers are in: back to the sections; also checks the section after a score change.
-    case 'gclose':if(r&&h){const id=gCur(r,h);if(id==='lie'&&h.lie)h.lt=1;if(id==='putts')h.pt=1;if(state.gPos&&state.gPos.sec)rcClear(h,state.gPos.sec);gTo(r,null)}break;
+    case 'gclose':if(r&&h){const id=gCur(r,h);gConfirm(h,id);if(state.gPos&&state.gPos.sec)rcClear(h,state.gPos.sec);gTo(r,null)}break;
     case 'rcok':if(h)rcClear(h,v);break;
     case 'gto':if(r&&h){const x=gQs(r,h).find(q=>q.id===v);if(x)gTo(r,x.id,x.sec)}break;
     case 'sub':state.sub=v;window.scrollTo(0,0);break;
@@ -3371,11 +3381,11 @@ function act(a,v){
     case 'step':if(h){const o=h.score;h.score=Math.max(1,h.score+ +v);if(h.score!==o)rcOnScore(h,o);h.t=1;if(h.ga){h.gir=null;h.ga=0}autoGc(h);clampPutts(h)}break;
     case 'putts':if(h){rcClear(h,null,'putts');h.putts=+v;h.pt=1;h.pd=(h.pd||[]).slice(0,h.putts);while(h.pd.length<h.putts)h.pd.push(null);h.pm=(h.pm||[]).slice(0,Math.max(0,h.putts-1));h.pr=(h.pr||[]).slice(0,Math.max(0,h.putts-1));h.pk=(h.pk||[]).slice(0,h.putts);autoGc(h)}break;
     case 'pd':if(h){rcClear(h,null,'putts');const[k,x]=v.split(':');h.pd[+k]=h.pd[+k]===x?null:x}break;
-    case 'ap':if(h){rcClear(h,null,'app');h.ap=h.ap===v?null:v;h.at=1;if(h.par===5){autoGc(h);clampPutts(h)}}break;
+    case 'ap':if(h){rcClear(h,null,'app');if(!h.at&&h.ap===v){hcf(h).ap=v;break}h.ap=h.ap===v?null:v;h.at=1;if(h.par===5){autoGc(h);clampPutts(h)}}break;
     // Par 5 approach shot number. Tapping your own choice again returns to auto. Approaching in 2 means the approach
     // yardage is the yards left after the drive, so fill that bucket in if you have not set one.
-    case 'an':if(h){rcClear(h,null,'app');h.an=h.an===+v?null:+v;if(h.par===4&&h.an===2)h.an=null;if(apShot(h)===2&&h.dl>0&&(!h.at||h.par===4))h.ap=bucketOf(h.dl);autoGc(h);clampPutts(h)}break;
-    case 'lie':if(h){rcClear(h,null,'app');h.lie=h.lie===v?null:v;h.lt=1}break;
+    case 'an':if(h){rcClear(h,null,'app');if(!h.an&&apShot(h)===+v){hcf(h).an=+v;break}h.an=h.an===+v?null:+v;if(h.par===4&&h.an===2)h.an=null;if(apShot(h)===2&&h.dl>0&&(!h.at||h.par===4))h.ap=bucketOf(h.dl);autoGc(h);clampPutts(h)}break;
+    case 'lie':if(h){rcClear(h,null,'app');if(!h.lt&&h.lie===v){h.lt=1;break}h.lie=h.lie===v?null:v;h.lt=1}break;
     case 'gd':if(h)h.gd=h.gd===v?null:v;break;
     case 'gl':if(h)h.gl=h.gl===v?null:v;break;
     case 'gc':if(h){rcClear(h,null,'gc');h.gc=+v;h.gct=1;clampPutts(h)}break;

@@ -63,7 +63,7 @@ with sync_playwright() as pw:
     # Hole 2: missed fairway, missed green
     opn('drv'); tap('fw', 'L'); nxt()
     opn('app'); tap('ap', 'd'); nxt()
-    check('Missed fairway: lie card with Rough pre-selected', q() == 'lie' and pg.locator('.gcard button[data-a=lie][data-v=R].on').count() == 1 and 'Next keeps it' in pg.inner_text('.gcard'))
+    check('Missed fairway: lie card with Rough deduced (outlined, not filled), with a confirm note', q() == 'lie' and pg.locator('.gcard button[data-a=lie][data-v=R].sug').count() == 1 and pg.locator('.gcard button[data-a=lie].on').count() == 0 and 'Deduced from your tee shot' in pg.inner_text('.gcard'))
     nxt()
     check('Next keeps the pre-selected lie as yours', q() == 'gir' and H(1)['lie'] == 'R' and H(1)['lt'] == 1)
     tap('gir', 'S'); nxt()
