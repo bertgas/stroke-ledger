@@ -808,6 +808,30 @@ const dSide=(v,ax)=>v==null?null:v===0?'O':v<0?DAX[ax][0][0]:DAX[ax][2][0];
 const dShown=(h,ax,u)=>{const d=h.dside&&h.dside[ax+u];return d||dSide(h[ax+u],ax)};
 const dSgn=(ax,k)=>(DAX[ax].find(x=>x[0]===k)||[0,0,0])[2];
 const dTxt=(v,ax)=>v==null?'–':v===0?'0':Math.abs(v)+(ax==='x'?(v<0?' L':' R'):(v<0?' S':' Lg'));
+// Shot shape and dispersion vs the logged result (fairway for the tee shot, approach result for the approach). Flags only what
+// is certain to disagree: opposite sides, or "on target" while the result missed to one side. A fairway hit or a green hit never
+// conflicts (the target has width), nor does a start line and curve that point opposite ways (the net side is unknown).
+// -1 = left / short, 1 = right / long, 0 = on target, null = not logged.
+function shapeSide(h,u){
+  const l=h['l'+u],o=shOut(h,u),i=h['i'+u]||'st';if(!l||!o)return null;
+  const s={L:-1,O:0,R:1}[l];let c;
+  if(i==='st')c={CL:-1,Y:0,CR:1}[o];
+  else{const d=(i==='dr'?-1:1)*(state.hand==='L'?-1:1);c={Y:0,O:d,U:-d,X:-d}[o]}
+  if(c==null)return null;if(s===0)return c;if(c===0||c===s)return s;return null;
+}
+function shotConflicts(h,u){
+  const w=[],side=v=>v<0?'left':'right',what=u==='T'?'tee shot':'approach';
+  const g=h.gir||'',rx=u==='T'?({L:-1,R:1})[h.fw]:/L$/.test(g)?-1:/R$/.test(g)?1:null,ry=u==='A'?(/^S/.test(g)?-1:/^O/.test(g)?1:null):null;
+  const res=u==='T'?'the fairway was missed '+(rx?side(rx):''):'the approach finished '+({OL:'long-left',O:'long',OR:'long-right',L:'left',R:'right',SL:'short-left',S:'short',SR:'short-right'}[g]||'');
+  const sh=optOn('shape')?shapeSide(h,u):null,dv=k=>k==null?null:{L:-1,R:1,O:0,S:-1,G:1}[k];
+  const dx=optOn('disp')?dv(dShown(h,'x',u)):null,dy=optOn('disp')?dv(dShown(h,'y',u)):null;
+  if(rx&&sh!=null&&sh!==rx)w.push(`Shot shape says the ${what} finished ${sh?side(sh):'on line'}, but ${res}.`);
+  if(rx&&dx!=null&&dx!==rx)w.push(`Dispersion says ${dx?side(dx)+' of your aim':'on target left-to-right'}, but ${res}.`);
+  if(ry&&dy!=null&&dy!==ry)w.push(`Dispersion says ${dy?(dy<0?'short':'long')+' of your aim':'on target for distance'}, but ${res}.`);
+  if(sh&&dx&&sh!==dx)w.push(`Shot shape says ${side(sh)} but dispersion says ${side(dx)}.`);
+  return w;
+}
+const conflictUI=(h,u)=>shotConflicts(h,u).map(x=>`<div class="flag conflict">${x} Check which is right.</div>`).join('');
 function dispUI(h,u){
   if(!optOn('disp'))return '';
   // A missed fairway or green already says which side: shown outlined until tapped (nothing is stored until then).
@@ -1917,12 +1941,12 @@ function viewPlay(){
    if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>`}
   const p=holeParts(r,h);
   let D='',A='',G='',P='';
-  if(h.par>=4)D+=`${p.HL}${p.tc}<div class="field"><label id="need-fw">${p.fwLab}</label>${p.fwSeg}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}</div>${p.DL}${p.dd}`;
+  if(h.par>=4)D+=`${p.HL}${p.tc}<div class="field"><label id="need-fw">${p.fwLab}</label>${p.fwSeg}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}${conflictUI(h,'T')}</div>${p.DL}${p.dd}`;
   A+=p.an;
   if(h.fw!=='G')A+=`<div class="field"><label>Approach distance <em>yds, shot at the green</em></label>${p.apSeg}
   <div class="pdl"><b>Lie</b></div>${p.lieSeg}
   ${p.ac}${strikeUI(h,'A')}${shapeUI(h,'A')}${dispUI(h,'A')}${p.acBag}</div>`;
-  A+=`<div class="field"><label id="need-gir">Approach result <em>where the approach finished</em></label>${p.girSeg}${p.girNote}</div>`;
+  A+=`<div class="field"><label id="need-gir">Approach result <em>where the approach finished</em></label>${p.girSeg}${p.girNote}${conflictUI(h,'A')}</div>`;
   if(p.miss)G+=`<div class="field"><label id="need-arg">First shot off the green <em${need.length?' style="color:var(--red)"':''}>${need.length?'needed: '+need.join(', '):'✓ short game captured'}</em></label>
   <div class="pdl"><b>Distance to hole</b> · yds</div>${p.gdSeg}
   <div class="pdl"><b>Lie</b></div>${p.glSeg}
@@ -1949,7 +1973,7 @@ function viewPlay(){
    // and an open section shows Close ▴. A section with nothing to ask (around the green after hitting the green) keeps the arrow.
    const GQ=gQs(r,h,p);
    const RCS=rcSecs(h),go=k=>{const S=GQ.filter(x=>x.sec===k&&!x.opt);if(RCS.includes(k))return 'Check';if(!GQ.some(x=>x.sec===k))return '';const d=S.filter(x=>x.done).length;return d===0?'Start':d===S.length?'Edit':'Continue'};
-   const sec=(k,t,body)=>{const o=secIsOpen(r,k),n=nd(k),su=sm[k].filter(Boolean).join(' · '),gl=go(k),bt=!gl?'':G1?gl+' ›':o?'Close ▴':gl+' ▾';
+   const CF={drv:h.par>=4?shotConflicts(h,'T').length:0,app:shotConflicts(h,'A').length},sec=(k,t,body)=>{const o=secIsOpen(r,k),n=nd(k)||(CF[k]?'a check (shape or dispersion vs result)':''),su=sm[k].filter(Boolean).join(' · '),gl=go(k),bt=!gl?'':G1?gl+' ›':o?'Close ▴':gl+' ▾';
      const rcb=RCS.includes(k)?`<div class="flag" id="rc-${k}">Score changed from ${h.rc.from} to ${h.score}: check ${RC_LAB[k].toLowerCase()} still matches. <button class="ghost" data-a="rcok" data-v="${k}">Looks right ✓</button></div>`:'';
      return `<section class="hsec${o?'':' shut'}${gl?' gsec':''}" data-sec="${k}"><button class="sech" data-a="sec" data-v="${k}" ${G1&&gl?`aria-label="${t}: ${gl.toLowerCase()}"`:`aria-expanded="${o}"`}><b>${t}</b><span class="sum">${n?`<em class="nd">needs ${esc(n)}</em>`:o?'':esc(su)}</span>${bt?`<span class="sgo">${bt}</span>`:`<i aria-hidden="true">${o?'▴':'▾'}</i>`}</button>${o?`<div class="secb">${rcb}${body}</div>`:''}</section>`};
    if(h.par>=4)SEC+=sec('drv','Driving',D);SEC+=sec('app','Approach',A)+sec('atg','Around the green',G)+sec('put','Putting',P)+p.PEN;}
@@ -1970,14 +1994,14 @@ function viewPlay(){
 function gCard(r,h,p){
   const Q=gQs(r,h,p),id=gCur(r,h,Q),it=Q.find(x=>x.id===id),S=Q.filter(x=>x.sec===it.sec),i=S.indexOf(it),last=i===S.length-1;
   let lab=gTitle(id),sub='',body='';
-  if(id[0]==='x'&&id[2]==='.'){sub='Optional';body=gxOne(r,h,p,id[1],id.slice(3))}
+  if(id[0]==='x'&&id[2]==='.'){sub='Optional';body=gxOne(r,h,p,id[1],id.slice(3));if((id[1]==='T'||id[1]==='A')&&['shape','disp'].includes(id.slice(3)))body+=conflictUI(h,id[1])}
   switch(id){
-    case 'fw':sub=h.par===4?'Fairway result · Green = drove it on':'Fairway result';body=p.fwSeg;break;
+    case 'fw':sub=h.par===4?'Fairway result · Green = drove it on':'Fairway result';body=p.fwSeg+conflictUI(h,'T');break;
     case 'hl':lab='';body=p.HL;break;
     case 'dl':lab='';body=p.DL;break;
     case 'ap':sub='yds, shot at the green';body=p.apSeg+p.an;break;
     case 'lie':body=p.lieSeg;break;
-    case 'gir':sub='Where the approach finished';body=p.girSeg;break;
+    case 'gir':sub='Where the approach finished';body=p.girSeg+conflictUI(h,'A');break;
     case 'gd':sub='yds to the hole · first shot off the green';body=p.gdSeg;break;
     case 'gl':sub='Lie for the first shot off the green';body=p.glSeg;break;
     case 'putts':sub=p.puttEm;body=p.puttSeg+(h.putts>=1?`<div class="pdl"><b>First putt</b> · ft · drives putting strokes gained</div>`+p.pdSeg:'')+(p.miss?p.gc:'');break;
@@ -3589,7 +3613,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={shOut,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,cdFly,cdCal,cdClub,cdPlan,cdIn,cdAdvise,cdPlaysLike,cdFeel,cdFeelIf,cdWind,cdType,cdCost,cdSit,cdData,cdLog,CD_SH,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={shOut,shotConflicts,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,cdFly,cdCal,cdClub,cdPlan,cdIn,cdAdvise,cdPlaysLike,cdFeel,cdFeelIf,cdWind,cdType,cdCost,cdSit,cdData,cdLog,CD_SH,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
