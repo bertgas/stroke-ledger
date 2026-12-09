@@ -208,6 +208,7 @@ textarea.sc{min-height:130px}
 .cardg th:first-child,.cardg td:first-child{text-align:left;max-width:84px;overflow:hidden;text-overflow:ellipsis}
 .cardg tr.parr td{font-weight:600}.cardg tr.sir td{color:var(--muted);font-size:11px}
 .acts button:disabled{opacity:.5}
+.linkbtn{display:block;margin:6px 0 0 auto;min-height:32px;padding:0 2px;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.linkbtn:disabled{opacity:.5}
 .ogl{display:flex;flex-direction:column;gap:5px;margin:10px 0 6px}
 .ogr{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;width:100%;min-height:48px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface)}
 .ogr span{font-size:12px;color:var(--muted)}
@@ -1132,7 +1133,7 @@ async function acct(kind){
   try{
     if(kind==='signin')await fbAuth.signInWithEmailAndPassword(em,pw);
     else if(kind==='signup')await fbAuth.createUserWithEmailAndPassword(em,pw);
-    else if(kind==='reset'){await fbAuth.sendPasswordResetEmail(em);state.acctMsg='Password reset email sent to '+em+'.'}
+    else if(kind==='reset'){if(!em)throw {code:'auth/missing-email'};await fbAuth.sendPasswordResetEmail(em);state.acctMsg='If an account exists for '+em+', a reset link is on its way. Check spam if it is not in your inbox.'}
     else if(kind==='google')await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
     else if(kind==='signout')await fbAuth.signOut();
     else if(kind==='delete')await deleteAccount(dpw,wipe);
@@ -1159,7 +1160,8 @@ function accountPanel(){
     s+=`<div class="sub" style="margin-bottom:8px">Sign in to keep your rounds in the cloud, so clearing website data, deleting the Home Screen icon or changing phones does not lose them. Rounds already on this device are uploaded the first time you sign in.</div>
     <input id="a-email" type="email" autocomplete="username" inputmode="email" placeholder="Email" aria-label="Email" value="${esc(state.acctEmail||'')}">
     <input id="a-pass" type="password" autocomplete="current-password" placeholder="Password (6+ characters)" aria-label="Password" style="margin-top:8px">
-    <div class="acts"><button data-a="acct" data-v="signin"${dis}>Sign in</button><button data-a="acct" data-v="signup"${dis}>Create account</button><button data-a="acct" data-v="reset"${dis}>Forgot password</button></div>
+    <button class="linkbtn" data-a="acct" data-v="reset"${dis}>Forgot password?</button>
+    <div class="acts"><button data-a="acct" data-v="signin"${dis}>Sign in</button><button data-a="acct" data-v="signup"${dis}>Create account</button></div>
     <div class="acts"><button data-a="acct" data-v="google"${dis}>Continue with Google</button></div>
     <div class="sub">Google sign-in can fail inside the Home Screen app on iPhone. If it does, use email and password.</div>
     <div class="sub" style="margin-top:6px">By creating an account you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a>. The <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> explains what is stored and how to delete it.</div>`;
@@ -2802,7 +2804,7 @@ function backupHelp(){
     cloud&&'<b>New phone, or website data cleared, and you were signed in:</b> open the app, go to <b>History</b>, sign in with the same email and password. Your rounds download by themselves; nothing else is needed.',
     '<b>From a backup file</b> (you never signed in, or you need a deleted round back): go to <b>History</b> → <b>Back up or move your data</b> → <b>Import from file</b>, then pick the backup file. If you saved the backup as text, paste it into the box and tap <b>Import</b>.',
     '<b>What Import does:</b> it adds every round in the backup that is not already on this device, including rounds deleted since the backup. It never overwrites or removes a round you have, so newer edits are kept. Courses in the backup replace saved courses with the same name; your benchmark edits and club names are kept.'+(cloud?' If you are signed in, imported rounds then upload to your account and appear on your other devices.':''),
-    cloud&&'<b>Forgot your password:</b> go to <b>History</b>, type your email, tap <b>Forgot password</b>, follow the link in the email, then sign in.',
+    cloud&&'<b>Forgot your password:</b> go to <b>History</b>, type your email, tap <b>Forgot password?</b> under the password box, follow the link in the email, then sign in.',
     cloud&&'<b>Check it worked:</b> after signing in, the bar at the bottom shows "Synced". "Not synced yet" means your rounds are safe on this device and the app will keep retrying.'
   ])+'</ol></div></details>';
   return s;
