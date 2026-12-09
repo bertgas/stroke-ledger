@@ -83,7 +83,7 @@ main[data-view=play]{padding-bottom:var(--scoreH,96px)}
 .gq{font-size:22px;margin:4px 0 2px}.gbody{margin:10px 0 4px}
 .gbody>.seg button{min-height:56px;font-size:17px}.gbody>.seg.tight button{min-height:52px;font-size:15px}.gbody>.seg.g3 button{min-height:60px;font-size:15px}
 .gbody .field:first-child{border-top:0;padding-top:0}
-.gpen{margin-top:12px}.gxpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.gxpick .tog{min-height:44px}.gsum{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:2px 0 10px;font-size:15px;line-height:1.3}.gsum i{font-style:normal;color:var(--muted)}.gsum button{border:0;background:none;padding:3px 2px;min-height:32px;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline dotted var(--muted);text-underline-offset:3px}.gsum button.gap{color:var(--amber)}.gnav{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.gnav .ghost{min-height:44px;padding:8px 18px}
+.gpen{margin-top:12px}.gsum{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:2px 0 10px;font-size:15px;line-height:1.3}.gsum i{font-style:normal;color:var(--muted)}.gsum button{border:0;background:none;padding:3px 2px;min-height:32px;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline dotted var(--muted);text-underline-offset:3px}.gsum button.gap{color:var(--amber)}.gnav{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.gnav .ghost{min-height:44px;padding:8px 18px}
 .freeze .optbar{margin:4px 0 6px;padding:4px 6px 4px 10px}.freeze .optbar .tog{min-height:36px}.freeze .optbar>div{min-width:0}.freeze .optbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .optpick{margin:0 0 8px}.optpick .tog{min-height:40px;justify-content:center}
 main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-bottom:var(--scoreH,0px)}
@@ -1841,19 +1841,15 @@ function gQs(r,h,p){
   Q.push({id:'end',done:false,opt:true});
   return Q;
 }
-// Optional details offered after each section: those switched on (Optional details · Choose) that apply to this hole.
-// The golfer picks which to log on the prompt card; the pick carries to the next hole (state.gxSel, kept on this device).
+// Optional details card after each section: every detail switched on (New round or Optional details · Choose) that applies
+// to this hole, all open. Switching one off mid-round removes it here; with none on for a section there is no card.
 const GXG={T:['clubs','strike','shape','disp','drive'],A:['clubs','strike','shape','disp'],G:['ss','strike'],P:['strike','pdx','why']};
-const GXL={clubs:'Club',strike:'Strike',shape:'Shot shape',disp:'Dispersion',drive:'Drive distance',ss:'Short-sided',pdx:'Later putt distances',why:'Putt miss reasons'};
 function gxGroups(h,u){
   const ok=u==='T'?h.par>=4:u==='A'?h.fw!=='G':u==='G'?!!(h.gir&&h.gir!=='Y'):h.putts>=1;
   return ok?GXG[u].filter(g=>optOn(g)&&(u!=='P'||g==='strike'||h.putts>1)):[];
 }
-const gxSel=u=>((state.gxSel||{})[u]||[]);
 function gxBody(r,h,p,u){
-  const G=gxGroups(h,u),S=new Set(gxSel(u).filter(g=>G.includes(g)));
-  let b=`<div class="gxpick">${G.map(g=>`<button class="tog${S.has(g)?' on':''}" data-a="gx" data-v="${u}:${g}" aria-pressed="${S.has(g)}">${S.has(g)?'✓ ':'+ '}${GXL[g]}</button>`).join('')}</div>`;
-  const on=g=>S.has(g);
+  const G=gxGroups(h,u),on=g=>G.includes(g);let b='';
   if(u==='T')b+=(on('clubs')?p.tc:'')+(on('strike')?strikeUI(h,'T','Tee shot strike'):'')+(on('shape')?shapeUI(h,'T'):'')+(on('disp')?dispUI(h,'T'):'')+(on('drive')?(p.hlNeed?'':p.HL)+(p.dlNeed?'':p.DL)+p.dd:'');
   if(u==='A')b+=(on('clubs')?p.ac+p.acBag:'')+(on('strike')?strikeUI(h,'A'):'')+(on('shape')?shapeUI(h,'A'):'')+(on('disp')?dispUI(h,'A'):'');
   if(u==='G')b+=(on('ss')?p.ss:'')+(on('strike')?strikeUI(h,'G','Strike (first shot)'):'');
@@ -1862,7 +1858,7 @@ function gxBody(r,h,p,u){
     if(on('strike'))x+='<div class="pk">Strike</div>'+seg(STK.map(([y,l])=>[k+':'+y,l]),k+':'+stv((h.pk||[])[k]),'pk','tight');
     if(on('why')&&k<h.putts-1)x+=whyUI(h,k);
     if(x)b+=`<div class="pblk"><div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}</div>${x}</div>`}
-  return {b,n:S.size};
+  return {b,n:G.length};
 }
 // Landing on a hole: a saved hole opens on Review; otherwise the first open required question (else the first details card).
 const gFirst=Q=>(Q.find(x=>!x.opt&&!x.done)||Q.find(x=>!x.done)).id;
@@ -1965,7 +1961,7 @@ function gCard(r,h,p,SEC,MISS){
     case 'score':body=p.stepper+(h.pen>0||state.gPenKey===r.id+':'+r.cur?`<div class="pdl"><b>Penalty strokes</b> · water, OB, unplayable</div>`+p.penSeg:`<button class="ghost gpen" data-a="gpen">+ Penalty stroke</button>`);nxt='Next';break;
     case 'ps':sub='Which shot caused the penalty?';body=p.psSeg;break;
     case 'putts':sub=p.puttEm;body=p.puttSeg+(h.putts>=1?`<div class="pdl"><b>First putt</b> · ft · drives putting strokes gained</div>`+p.pdSeg:'')+(p.miss?p.gc:'');break;
-    case 'xT':case 'xA':case 'xG':case 'xP':{const x=gxBody(r,h,p,id[1]);sub='Optional · pick any to log on this hole';body=x.b;nxt=x.n?'Next':'No details';break}
+    case 'xT':case 'xA':case 'xG':case 'xP':{const x=gxBody(r,h,p,id[1]);sub='Optional · fill in any you want, or skip';body=x.b;nxt='Next';break}
     case 'end':sub='Tap any part to change it, or open a section below for every field.';body=gSummary(h)+SEC+MISS+`<button class="cta" data-a="save">${r.cur<r.nHoles-1?'Save hole ›':'Save hole'}</button>`;break;
   }
   const dots=Q.map((x,j)=>`<button class="gdot${x.done?' done':''}${x.opt?' opt':''}${j===i?' cur':''}" data-a="gto" data-v="${x.id}" aria-label="${esc(GQT[x.id])}${x.done?', answered':''}" title="${esc(GQT[x.id])}"></button>`).join('');
@@ -3247,7 +3243,6 @@ function act(a,v){
     case 'gback':if(r&&h)gGo(r,h,'back');break;
     case 'gto':if(r)state.gPos={key:r.id+':'+r.cur,id:v};break;
     case 'gpen':if(r)state.gPenKey=r.id+':'+r.cur;break;
-    case 'gx':{const[u,g]=v.split(':'),o=Object.assign({},state.gxSel||{}),L=new Set(o[u]||[]);L.has(g)?L.delete(g):L.add(g);o[u]=[...L];state.gxSel=o;break}
     case 'sub':state.sub=v;window.scrollTo(0,0);break;
     case 'ssl':state.shot.sl=v;break;
     case 'sel':state.shot.el=v;break;

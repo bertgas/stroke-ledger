@@ -81,38 +81,36 @@ with sync_playwright() as pw:
     pg.evaluate("() => window.__SL_TEST.act('jump', 2)")
     check('Par 3: lands on approach distance (no fairway), tee lie fixed', q() == 'ap'); tap('ap', 'c')
     check('...and skips the lie card', q() == 'gir')
-    # Optional details: a prompt after each section, offering only the details switched on that apply to this hole
+    # Optional details: a card after each section with every detail switched on, all open
     pg.evaluate("() => window.__SL_TEST.act('opthide', '*all')"); pg.evaluate("() => window.__SL_TEST.act('jump', 4)")
     tap('fw', 'H')
-    chips = lambda: pg.evaluate("[...document.querySelectorAll('.gcard .gxpick button')].map(b => b.dataset.v)")
-    check('After Driving: a tee shot details prompt with each detail on, nothing open yet', q() == 'xT' and chips() == ['T:clubs', 'T:strike', 'T:shape', 'T:disp', 'T:drive']
-          and pg.locator('.gcard select[data-sel=tc], .gcard button[data-a=stk]').count() == 0 and pg.inner_text('.gcard button[data-a=gnext]').startswith('No details'), chips())
-    pg.click('.gcard button[data-a=gx][data-v="T:strike"]'); pg.click('.gcard button[data-a=gx][data-v="T:clubs"]')
-    check('Picking details opens just those controls', pg.locator('.gcard button[data-a=stk]').count() >= 2 and pg.locator('.gcard select[data-sel=tc]').count() == 1
-          and pg.locator('.gcard button[data-a=shg]').count() == 0 and pg.inner_text('.gcard button[data-a=gnext]').startswith('Next'))
+    open_T = lambda: [pg.locator('.gcard select[data-sel=tc]').count() == 1, pg.locator('.gcard button[data-a=stk]').count() >= 2, pg.locator('.gcard button[data-a=shg]').count() > 0,
+                      pg.locator('.gcard button[data-a=dsd]').count() == 6, pg.locator('.gcard input[data-hf=dd]').count() == 1]
+    check('After Driving: tee shot details card with club, strike, shape, dispersion and drive distance all open', q() == 'xT' and all(open_T()), open_T())
     tap('stk', 'T:M')
-    check('Logging a detail keeps you on the prompt', q() == 'xT' and H(4)['sT'] == 'M')
+    check('Logging a detail keeps you on the card', q() == 'xT' and H(4)['sT'] == 'M')
     pg.click('.gcard button[data-a=gnext]')
-    check('Next goes on to the approach', q() == 'ap'); tap('ap', 'c')
-    check('Hit fairway skips the lie; approach result next', q() == 'gir'); tap('gir', 'Y')
-    check('After Approach: approach details prompt (clubs, strike, shape, dispersion)', q() == 'xA' and chips() == ['A:clubs', 'A:strike', 'A:shape', 'A:disp'], chips())
-    check('...each section keeps its own pick (none yet here)', pg.locator('.gcard .gxpick button.on').count() == 0)
+    check('Next goes on to the approach', q() == 'ap'); tap('ap', 'c'); tap('gir', 'Y')
+    open_A = lambda: [pg.locator('.gcard select[data-sel=acs]').count() == 1, pg.locator('.gcard button[data-a=stk]').count() >= 2, pg.locator('.gcard button[data-a=shg]').count() > 0, pg.locator('.gcard button[data-a=dsd]').count() == 6]
+    check('After Approach: approach details card with club, strike, shape and dispersion all open', q() == 'xA' and all(open_A()), open_A())
     pg.click('.gcard button[data-a=gnext]')
-    check('No details moves on to Score', q() == 'score'); pg.click('.gcard button[data-a=gnext]'); tap('pd', '0:c')
-    check('After Putting: putting details prompt (2 putts: strike, later distances, miss reasons)', q() == 'xP' and chips() == ['P:strike', 'P:pdx', 'P:why'], chips())
-    pg.click('.gcard button[data-a=gx][data-v="P:why"]')
-    check('Miss reasons for the missed putt only', pg.locator('.gcard .pblk').count() == 1 and pg.locator('.gcard button[data-a=pwc]').count() == 3)
+    check('Next moves on to Score', q() == 'score'); pg.click('.gcard button[data-a=gnext]'); tap('pd', '0:c')
+    check('After Putting: putting details card with strike, later distance and miss reasons open', q() == 'xP' and pg.locator('.gcard button[data-a=pk]').count() == 4
+          and pg.locator('.gcard button[data-a=pd]').count() == 9 and pg.locator('.gcard button[data-a=pwc]').count() == 3)
     pg.click('.gcard button[data-a=gnext]')
     check('Then the review card', q() == 'end')
+    # Switching details on and off mid-round changes the cards
     pg.evaluate("() => window.__SL_TEST.act('jump', 6)"); tap('fw', 'H')
-    check('Next hole: the tee shot pick (Club, Strike) is remembered', q() == 'xT' and pg.locator('.gcard .gxpick button.on').count() == 2 and pg.locator('.gcard select[data-sel=tc]').count() == 1)
-    # Switching details on and off mid-round changes the prompts
     pg.click('button[data-a=optpanel]'); pg.click('.optpick button[data-a=opthide][data-v=clubs]'); pg.click('button[data-a=optpanel]')
-    check('Switching Clubs off mid-round removes it from the prompt', 'T:clubs' not in chips() and pg.locator('.gcard select[data-sel=tc]').count() == 0, chips())
+    check('Switching Clubs off mid-round removes it; the rest stay open', q() == 'xT' and pg.locator('.gcard select[data-sel=tc]').count() == 0 and pg.locator('.gcard button[data-a=stk]').count() >= 2)
+    pg.click('button[data-a=optpanel]'); pg.click('.optpick button[data-a=opthide][data-v=clubs]'); pg.click('button[data-a=optpanel]')
+    check('Switching it back on opens it again', pg.locator('.gcard select[data-sel=tc]').count() == 1)
     pg.evaluate("() => window.__SL_TEST.act('opthide', '*min')")
-    check('Essentials only: no detail prompts at all', [x for x in pg.evaluate("[...document.querySelectorAll('.gdot')].map(b => b.dataset.v)") if x.startswith('x')] == [] and q() == 'ap', q())
-    pg.evaluate("() => window.__SL_TEST.act('opthide', '*all')")
-    check('...and switching back on brings them back', 'xT' in pg.evaluate("[...document.querySelectorAll('.gdot')].map(b => b.dataset.v)"))
+    check('Essentials only: no detail cards at all', [x for x in pg.evaluate("[...document.querySelectorAll('.gdot')].map(b => b.dataset.v)") if x.startswith('x')] == [] and q() == 'ap', q())
+    # Defaults chosen on New round (all but shape and dispersion) are open with no extra taps
+    pg.evaluate("() => { const T = window.__SL_TEST; T.state.entryHide = null; T.render() }"); pg.evaluate("() => window.__SL_TEST.act('jump', 7)"); tap('fw', 'L')
+    check('Default details (club, strike, drive distance) open on the tee shot card', q() == 'xT' and pg.locator('.gcard select[data-sel=tc]').count() == 1
+          and pg.locator('.gcard button[data-a=stk]').count() >= 2 and pg.locator('.gcard input[data-hf=dd]').count() == 1 and pg.locator('.gcard button[data-a=shg]').count() == 0)
     pg.evaluate(START, PARS)
     # Mode is remembered
     pg.reload(); pg.evaluate("() => window.__SL_TEST.act('nav', 'play')")

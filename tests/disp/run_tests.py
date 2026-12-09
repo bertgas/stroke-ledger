@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     pg.click('button[data-a=dsd][data-v="A:y:G"]')
     check('Switching side at 0 stays at 0', H().get('yA') is None and pg.locator('button[data-a=dsd][data-v="A:y:G"].on').count() == 1)
     # Same in Guided: the tee shot details prompt
-    T("() => { const T = window.__SL_TEST; T.state.entryMode = 'guided'; T.state.gPos = null; T.state.gxSel = {T: ['disp']}; T.render() }")
+    T("() => { const T = window.__SL_TEST; T.state.entryMode = 'guided'; T.state.gPos = null; T.render() }")
     T("() => { const T = window.__SL_TEST, s = T.state; s.gPos = {key: s.activeId + ':' + s.rounds.find(r => r.id === s.activeId).cur, id: 'xT'}; T.render() }")
     pg.click('.gcard button[data-a=dsd][data-v="T:y:S"]')
     check('Guided: picking Short starts at 0', H().get('yT') is None and pg.locator('.gcard input[data-dsp="T:y"]').input_value() == '0')
