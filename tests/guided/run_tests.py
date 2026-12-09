@@ -35,7 +35,8 @@ with sync_playwright() as pw:
     tap('gir', 'Y'); n0 += 1
     check('Approach result moves to Score (separate entry)', q() == 'score' and pg.locator('.gcard .stepper').count() == 1)
     pg.click('.gcard button[data-a=gnext]'); n0 += 1
-    check('Par + green hit fixes putts at 2: putts card skipped, lands on first putt', q() == 'pd' and H(0)['putts'] == 2 and H(0)['t'] == 1)
+    check('Par + green hit fixes putts at 2: one Putts card holds the fixed count and the first-putt distance', q() == 'putts' and H(0)['putts'] == 2 and H(0)['t'] == 1
+          and pg.locator('.gcard button[data-a=putts]').count() == 1 and pg.locator('.gcard button[data-a=pd]').count() > 0)
     tap('pd', '0:c'); n0 += 1
     check('First putt moves to review (no optional details on)', q() == 'end' and pg.locator('.gcard .hsec.shut').count() == 4)
     pg.click('.gcard button.cta[data-a=save]'); n0 += 1
@@ -52,17 +53,21 @@ with sync_playwright() as pw:
     pg.click('.gcard button[data-a=step][data-v="1"]'); pg.click('.gcard button[data-a=gnext]')
     check('Bogey after a missed green: putts card offers a range', q() == 'putts' and pg.locator('.gcard button[data-a=putts]').count() >= 2)
     tap('putts', '1')
-    check('Putts tap moves to first putt', q() == 'pd' and H(1)['putts'] == 1 and H(1)['gc'] == 2)
+    check('Putts tap stays on the card until the first-putt distance is in', q() == 'putts' and H(1)['putts'] == 1 and H(1)['gc'] == 2)
+    tap('pd', '0:b')
+    check('First-putt distance completes the card and moves on', q() == 'end' and H(1)['pd'][0] == 'b')
     pg.click('.gcard button[data-a=gback]')
-    check('Back returns to the previous card with its answer shown', q() == 'putts' and pg.locator('.gcard button[data-a=putts][data-v="1"].on').count() == 1)
+    check('Back returns to the previous card with its answers shown', q() == 'putts' and pg.locator('.gcard button[data-a=putts][data-v="1"].on').count() == 1)
     tap('putts', '1')
-    check('Re-tapping the shown answer just moves on', q() == 'pd' and H(1)['putts'] == 1)
+    check('Re-tapping the shown answer just moves on', q() == 'end' and H(1)['putts'] == 1)
     pg.click('.gdot[data-v=fw]')
     check('Progress dots jump to any question', q() == 'fw' and pg.locator('.gdot.done').count() >= 6)
     # Penalty: asks which shot
-    pg.click('.gdot[data-v=score]'); pg.click('.gcard button[data-a=pen][data-v="1"]'); pg.click('.gcard button[data-a=gnext]')
+    pg.click('.gdot[data-v=score]')
+    check('Score card: penalty sits behind a + Penalty stroke button', pg.locator('.gcard button[data-a=pen]').count() == 0 and pg.locator('.gcard button[data-a=gpen]').count() == 1)
+    pg.click('.gcard button[data-a=gpen]'); pg.click('.gcard button[data-a=pen][data-v="1"]'); pg.click('.gcard button[data-a=gnext]')
     check('Penalty on the score card adds a which-shot question', q() == 'ps'); tap('ps', 'T')
-    check('...then on to the open questions', q() in ('pd', 'putts', 'end'), q())
+    check('...then on to the open questions', q() in ('putts', 'end'), q())
     # Top Save with gaps goes to the first missing question
     pg.evaluate("() => window.__SL_TEST.act('jump', 3)"); pg.click('.top button[data-a=save]')
     check('Top Save with gaps stays on the hole at the first missing question', pg.evaluate("window.__SL_TEST.state.rounds[0].cur") == 3 and q() == 'fw')
@@ -73,6 +78,7 @@ with sync_playwright() as pw:
     # Optional details come after the required questions
     pg.evaluate("() => window.__SL_TEST.act('opthide', '*all')"); pg.evaluate("() => window.__SL_TEST.act('jump', 4)")
     tap('fw', 'H'); tap('ap', 'c'); tap('gir', 'Y'); pg.click('.gcard button[data-a=gnext]'); tap('pd', '0:c')
+    check('With pending details the putts card moves on to them', q() == 'xT', q())
     seen = []
     for _ in range(6):
         if q() == 'end': break
@@ -80,6 +86,38 @@ with sync_playwright() as pw:
     check('Optional details: one card per shot after the required ones, then review', seen == ['xT', 'xA', 'xP'] and q() == 'end', seen)
     pg.click('.gdot[data-v=xT]')
     check('Tee shot details card holds tee club, strike and shape', pg.locator('.gcard select[data-sel=tc]').count() == 1 and pg.locator('.gcard button[data-a=stk]').count() >= 2 and pg.locator('.gcard button[data-a=shg]').count() > 0)
+    # Log after the round: Strike and Clubs leave hole entry and appear on the Round recap after Finish
+    pg.evaluate("() => window.__SL_TEST.act('optpanel')")
+    check('Choose panel offers Log after the round for each shown detail', pg.locator('.laterpick button[data-a=optlater]').count() == 8)
+    pg.click('.laterpick button[data-a=optlater][data-v=strike]'); pg.click('.laterpick button[data-a=optlater][data-v=clubs]')
+    pg.evaluate("() => window.__SL_TEST.act('optpanel')")
+    check('Bar lists them as after round', 'after round: Clubs · Strike' in pg.inner_text('.optbar'), pg.inner_text('.optbar'))
+    pg.evaluate("() => window.__SL_TEST.act('jump', 5)"); tap('fw', 'H'); tap('ap', 'c'); tap('gir', 'Y'); pg.click('.gcard button[data-a=gnext]'); tap('pd', '0:c')
+    pg.click('.gdot[data-v=xT]')
+    check('Hole entry: no strike or club controls for later details', pg.locator('.gcard button[data-a=stk], .gcard select[data-sel=tc]').count() == 0)
+    pg.click('.gdot[data-v=end]'); pg.click('.gcard button.cta[data-a=save]'); pg.evaluate("() => window.__SL_TEST.act('jump', 5)")
+    pg.click('.optbar button[data-a=emode][data-v=all]'); pg.evaluate("() => window.__SL_TEST.state.secOpen = null"); pg.evaluate("() => { window.__SL_SECS_OPEN = true; window.__SL_TEST.render() }")
+    check('All at once also leaves them out', pg.locator('button[data-a=stk], select[data-sel=tc], button[data-a=pk]').count() == 0)
+    pg.evaluate("() => { window.__SL_SECS_OPEN = false; window.__SL_TEST.render() }"); pg.click('.optbar button[data-a=emode][data-v=guided]')
+    pg.click('.top button[data-a=finish]'); pg.click('button[data-a=finishgo]')
+    check('Finish opens the Round recap with a section per later detail', pg.evaluate("window.__SL_TEST.state.view") == 'recap' and pg.locator('.rsec').count() == 2)
+    done = pg.evaluate("window.__SL_TEST.state.rounds[0].holes.map((h, i) => h.done ? i : -1).filter(i => i >= 0)")
+    check('Recap rows: one per saved hole, with a reminder of how it went', pg.locator('.rsec[data-g=strike] .rrow').count() == len(done) and 'Par 4' in pg.inner_text('.rsec[data-g=strike] .rrow >> nth=0'), done)
+    row = f'.rsec[data-g=strike] .rrow[data-rh="{done[1]}"]'
+    pg.click(f'{row} button[data-a=stk][data-v="T:M"]'); pg.click(f'{row} button[data-a=pk][data-v="0:S"]')
+    h1 = H(done[1])
+    check('Recap taps save to that hole (tee strike, putt strike)', h1['sT'] == 'M' and h1['pk'][0] == 'S', h1)
+    check('...without touching the other holes or the round state', H(done[0]).get('sT') is None and pg.evaluate("window.__SL_TEST.state.activeId") is None and pg.evaluate("window.__SL_TEST.state.view") == 'recap')
+    pg.select_option(f'.rsec[data-g=clubs] .rrow[data-rh="{done[1]}"] select[data-sel=acs]', index=2)
+    check('Recap club pick saves to that hole', H(done[1]).get('ac') not in (None, ''), H(done[1]).get('ac'))
+    pg.click('button[data-a=recapdone]')
+    check('Done goes to that round in Analysis', pg.evaluate("window.__SL_TEST.state.view") == 'summary')
+    pg.click('button[data-a=nav][data-v=hist]')
+    check('History offers Recap on the round', pg.locator('button[data-a=recap]').count() >= 1)
+    pg.locator('button[data-a=recap] >> visible=true').first.click()
+    check('...and it reopens the recap', pg.evaluate("window.__SL_TEST.state.view") == 'recap' and pg.locator('.rsec').count() == 2)
+    check('Cloud sync carries the after-round choices', '"entryLater":["strike","clubs"]' in pg.evaluate("window.__SL_TEST.exportText()"))
+    pg.evaluate(START, PARS)
     # Mode is remembered
     pg.reload(); pg.evaluate("() => window.__SL_TEST.act('nav', 'play')")
     check('Guided is remembered after reopening the app', pg.locator('.gcard').count() == 1 and pg.evaluate("window.__SL_TEST.state.entryMode") == 'guided')
