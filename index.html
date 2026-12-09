@@ -803,12 +803,16 @@ function shapeUI(h,u){
    h.xT/h.xA = left (−) / right (+); h.yT/h.yA = short (−) / long (+); 0 = on the aim point; null = not logged. */
 const DAX={x:[['L','Left',-1],['O','On target',0],['R','Right',1]],y:[['S','Short',-1],['O','On target',0],['G','Long',1]]};
 const dSide=(v,ax)=>v==null?null:v===0?'O':v<0?DAX[ax][0][0]:DAX[ax][2][0];
+// The side tapped (h.dside[ax+u] = L/R/S/G) is kept apart from the yards, so a side starts at 0 yds: the value stays null
+// (not logged) until yards are entered, and −5 can bring it back to 0. Older entries have no dside and read the side from the sign.
+const dShown=(h,ax,u)=>{const d=h.dside&&h.dside[ax+u];return d||dSide(h[ax+u],ax)};
+const dSgn=(ax,k)=>(DAX[ax].find(x=>x[0]===k)||[0,0,0])[2];
 const dTxt=(v,ax)=>v==null?'–':v===0?'0':Math.abs(v)+(ax==='x'?(v<0?' L':' R'):(v<0?' S':' Lg'));
 function dispUI(h,u){
   if(!optOn('disp'))return '';
-  const row=(ax,lab)=>{const v=h[ax+u],sd=dSide(v,ax);
+  const row=(ax,lab)=>{const v=h[ax+u],sd=dShown(h,ax,u);
     return `<div class="pk">${lab}</div>${seg(DAX[ax].map(([k,l])=>[u+':'+ax+':'+k,l]),sd?u+':'+ax+':'+sd:null,'dsd','tight')}`+
-      (v?`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button class="tog" data-a="dst" data-v="${u}:${ax}:-5" aria-label="5 yards less" style="min-width:56px;min-height:44px;font-size:15px">−5</button><input type="number" inputmode="numeric" min="0" max="150" data-dsp="${u}:${ax}" value="${Math.abs(v)}" aria-label="${lab} yards" style="flex:1;min-width:0;text-align:center"><button class="tog" data-a="dst" data-v="${u}:${ax}:5" aria-label="5 yards more" style="min-width:56px;min-height:44px;font-size:15px">+5</button><span class="sub" style="white-space:nowrap">yds ${DAX[ax].find(x=>x[0]===sd)[1].toLowerCase()}</span></div>`:'')};
+      (sd&&sd!=='O'?`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button class="tog" data-a="dst" data-v="${u}:${ax}:-5" aria-label="5 yards less" style="min-width:56px;min-height:44px;font-size:15px">−5</button><input type="number" inputmode="numeric" min="0" max="150" data-dsp="${u}:${ax}" value="${Math.abs(v||0)}" aria-label="${lab} yards" style="flex:1;min-width:0;text-align:center"><button class="tog" data-a="dst" data-v="${u}:${ax}:5" aria-label="5 yards more" style="min-width:56px;min-height:44px;font-size:15px">+5</button><span class="sub" style="white-space:nowrap">yds ${DAX[ax].find(x=>x[0]===sd)[1].toLowerCase()}</span></div>`:'')};
   return `<div class="pdl"><b>Dispersion</b> · optional · yards from your aim point</div>`+row('x','Left / right')+row('y','Short / long');
 }
 function strikeUI(h,u,lab){
@@ -3310,9 +3314,11 @@ function act(a,v){
       state.scDraft=null;state.scDraftSrc=null;state.scEdit=false;state.ogResults=null;state.scMsg='';state.scSearchMsg='';state.setup.scOpen=false;state.setup.srchOpen=false;state.setup.sc='';break}
     case 'pm':if(h){const[k,x]=v.split(':');h.pm=h.pm||[];h.pm[+k]=h.pm[+k]===x?null:x}break;
     // Dispersion: picking a side starts at 5 yds (keeps the typed size when switching sides); ± steps the size, never below 1.
-    case 'dsd':if(h){const[u,ax,k]=v.split(':'),key=ax+u,cur=h[key],sd=DAX[ax].find(x=>x[0]===k)[2];
-      if(dSide(cur,ax)===k)h[key]=null;else h[key]=sd===0?0:sd*(cur?Math.abs(cur):5)}break;
-    case 'dst':if(h){const[u,ax,d]=v.split(':'),key=ax+u,cur=h[key];if(cur){const m=Math.max(1,Math.min(150,Math.abs(cur)+ +d));h[key]=Math.sign(cur)*m}}break;
+    case 'dsd':if(h){const[u,ax,k]=v.split(':'),key=ax+u,cur=h[key],sd=dSgn(ax,k),D=h.dside=Object.assign({},h.dside);
+      if(dShown(h,ax,u)===k){h[key]=null;delete D[key]}          // tap the selected side again: clear
+      else if(sd===0){h[key]=0;delete D[key]}                     // on target
+      else{D[key]=k;h[key]=cur?sd*Math.abs(cur):null}}break;     // a side: keeps any yards already entered, else starts at 0
+    case 'dst':if(h){const[u,ax,d]=v.split(':'),key=ax+u,sd=dSgn(ax,dShown(h,ax,u));if(sd){const m=Math.max(0,Math.min(150,Math.abs(h[key]||0)+ +d));h[key]=m?sd*m:null}}break;
     case 'shp':if(h){const[u,f,x]=v.split(':');if(f==='i'){const was=h['i'+u]||lastIntent(u)||'st';h['i'+u]=x;
         if((was==='st')!==(x==='st')){h['o'+u]=null;h['c'+u]=null}else if(h['c'+u]&&!h['o'+u])h['o'+u]=curveOut(was,h['c'+u]),h['c'+u]=null}else{const k=f+u;h[k]=h[k]===x?null:x}}break;
     case 'shg':if(h){const[u,lk,ok]=v.split(':');if(h['l'+u]===lk&&shOut(h,u)===ok){h['l'+u]=null;h['o'+u]=null;h['c'+u]=null}
@@ -3512,8 +3518,8 @@ document.addEventListener('change',e=>{
     if(state.courses[ckey(prev)]||state.courses[ckey(state.setup.course||'')])setTimeout(()=>{const f=document.activeElement,id=f&&f.id;capSetup();render();if(id){const e=document.getElementById(id);if(e&&e!==f)e.focus()}},0);
   }
   else if(t.id==='f-whs'){state.whsIndex=t.value;save();render()}
-  else if(t.dataset&&t.dataset.dsp){const r=activeRound();if(r){const h=r.holes[r.cur],[u,ax]=t.dataset.dsp.split(':'),key=ax+u,n=num(t.value),sgn=Math.sign(h[key]||0)||1;
-    h[key]=n==null?null:n<=0?0:sgn*Math.min(150,Math.round(n));save();render()}}
+  else if(t.dataset&&t.dataset.dsp){const r=activeRound();if(r){const h=r.holes[r.cur],[u,ax]=t.dataset.dsp.split(':'),key=ax+u,n=num(t.value),sgn=dSgn(ax,dShown(h,ax,u))||1;
+    h[key]=n==null||n<=0?null:sgn*Math.min(150,Math.round(n));save();render()}}
   else if(t.dataset&&t.dataset.hl){const r=activeRound();if(r){const v=num(t.value);if(!Array.isArray(r.yds))r.yds=Array(18).fill(null);
     r.yds[r.cur]=v>0&&v<800?Math.round(v):null;(r.ydsMan=r.ydsMan||[])[r.cur]=1;save();render()}}
   else if(t.dataset&&t.dataset.hf){const r=activeRound();if(r){const h=r.holes[r.cur],v=num(t.value);if(t.dataset.hf==='dd')h.dd=v>0?Math.round(v):null;else{h.dl=v;if(v!=null&&h.par===4&&!(h.an>=3)){h.ap=bucketOf(v);h.at=1}if(h.par===5){if(v>0&&h.an===2&&!h.at)h.ap=bucketOf(v);autoGc(h);clampPutts(h)}}save();render()}}
