@@ -761,9 +761,9 @@ const OPTOFF=new Set(['shape','disp']);
 const optHidden=g=>{const L=Array.isArray(state.entryHide)?state.entryHide:[];return OPTOFF.has(g)?!L.includes('+'+g):L.includes(g)};
 // One list of optional details (state.entryHide), chosen per detail on New round or from the hole screen's Optional details panel.
 // Hole-entry sections open on this hole only; landing on another hole starts them all collapsed again.
-// Sections flipped from the mode's default on this hole only; landing on another hole resets them.
+// Sections opened on this hole only; landing on another hole starts them all collapsed again.
 const secList=r=>state.secOpen&&state.secOpen.key===r.id+':'+r.cur?state.secOpen.list:[];
-const secIsOpen=(r,k)=>window.__SL_SECS_OPEN===true||(state.entryMode!=='guided')!==secList(r).includes(k); // test suites that tap fields directly set the flag
+const secIsOpen=(r,k)=>window.__SL_SECS_OPEN===true||secList(r).includes(k); // test suites that tap fields directly set the flag
 // Open (or fold) one section on this hole: flip it in the list when it isn't already that way.
 function secSet(r,k,o){const S=new Set(secList(r));if(secIsOpen(r,k)!==o){S.has(k)?S.delete(k):S.add(k)}state.secOpen={key:r.id+':'+r.cur,list:[...S]}}
 const optOn=g=>!optHidden(g);
@@ -1780,7 +1780,7 @@ window.addEventListener('resize',()=>requestAnimationFrame(pinLayout));
 if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>requestAnimationFrame(pinLayout));
 document.addEventListener('focusout',()=>setTimeout(()=>requestAnimationFrame(pinLayout),350));
 // Hole entry: one set of field pieces (holeParts) shown two ways, chosen per golfer (state.entryMode, synced):
-// "All at once" = the four sections, open whenever a hole opens (tap a header to fold it); "Guided" = one question per card in
+// "All at once" = the four sections, collapsed whenever a hole opens (tap a header to open one); "Guided" = one question per card in
 // the order the shots happened (gQs), required-for-strokes-gained first, optional details after, then a review card with Save.
 function holeParts(r,h){
   const yd=r.yds&&r.yds[r.cur],need=argNeeds(h),miss=!!(h.gir&&h.gir!=='Y');
@@ -1859,7 +1859,7 @@ function viewPlay(){
   const r=activeRound();if(!r)return viewSetup();
   const h=r.holes[r.cur];if(!h.done){if(h.ga){h.gir=null;h.ga=0}autoGc(h);if(!optHidden('clubs')&&h.par>=4&&(!h.tc||(!h.tcT&&!teeClubs().includes(h.tc))))h.tc=lastClub(r)}const rel=h.score-h.par,ok=h.gir&&(h.par===3||h.fw),need=argNeeds(h),okArg=!need.length||h.argSkip;
   const yd=r.yds&&r.yds[r.cur],si=r.si&&r.si[r.cur],G1=entryMode()==='guided';
-  // Landing on a hole (a different hole, or this one again after leaving the screen) resets which sections are folded.
+  // Landing on a hole (a different hole, or this one again after leaving the screen) starts every section collapsed.
   {const hk=r.id+':'+r.cur;if(state.secHole!==hk){state.secHole=hk;state.secOpen=null}}
   // Round line, scorecard strip, hole and par, entry style and the optional-details toggle stay pinned while the hole scrolls, like frozen rows.
   let s=`<div class="freeze"><div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">${r.date} · ${doneCount(r)}/${r.nHoles} saved${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button><button class="savetop${saveMissing(h).length?' muted':''}" data-a="save" aria-label="Save hole${r.cur<r.nHoles-1?' and go to next':''}">${r.cur<r.nHoles-1?'Save ›':'Save'}</button></div></div>`;
@@ -1889,7 +1889,7 @@ function viewPlay(){
     for(let k=0;k<h.putts;k++)if(k===0||optOn('pdx')||optOn('strike')||(k<h.putts-1&&optOn('why')))P+=p.pblk(k);
     P+=warnings(h)+'</div>';
   }else P+=`<div class="field">${warnings(h)||'<div class="sub">Holed out: no putts to log.</div>'}</div>`;
-  // Four sections. All at once: open when a hole opens; Guided review: folded. A folded section shows its answers, or in amber what Save still needs.
+  // Four sections, all collapsed each time a hole opens (both styles). A collapsed section shows its answers, or in amber what Save still needs.
   let SEC='';
   {const mi=saveMissing(h),SECOF={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'},nd=k=>mi.filter(x=>SECOF[x[0]]===k).map(x=>x[1]).join(', ');
    const lab=(K,S,v)=>{const i=K.indexOf(v);return i<0?'':S[i]};

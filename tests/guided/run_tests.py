@@ -85,7 +85,7 @@ with sync_playwright() as pw:
     check('Guided is remembered after reopening the app', pg.locator('.gcard').count() == 1 and pg.evaluate("window.__SL_TEST.state.entryMode") == 'guided')
     check('Cloud sync carries the entry style', pg.evaluate("window.__SL_TEST.exportText()").find('"entryMode":"guided"') >= 0)
     pg.click('.optbar button[data-a=emode][data-v=all]')
-    check('Back to All at once: sections open, Score bar back', pg.locator('.gcard').count() == 0 and pg.locator('.hsec.shut').count() == 0 and pg.locator('.scorebar').count() == 1)
+    check('Back to All at once: sections collapsed, Score bar back', pg.locator('.gcard').count() == 0 and pg.locator('.hsec.shut').count() == 4 and pg.locator('.scorebar').count() == 1)
     pg.click('.optbar button[data-a=emode][data-v=guided]')
     # Narrow phone: nothing spills sideways
     for W in (320, 390):
