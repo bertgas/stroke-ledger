@@ -83,7 +83,7 @@ main[data-view=play]{padding-bottom:var(--scoreH,96px)}
 .gq{font-size:22px;margin:4px 0 2px}.gbody{margin:10px 0 4px}
 .gbody>.seg button{min-height:56px;font-size:17px}.gbody>.seg.tight button{min-height:52px;font-size:15px}.gbody>.seg.g3 button{min-height:60px;font-size:15px}
 .gbody .field:first-child{border-top:0;padding-top:0}
-.gpen{margin-top:12px}.gsum{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:2px 0 10px;font-size:15px;line-height:1.3}.gsum i{font-style:normal;color:var(--muted)}.gsum button{border:0;background:none;padding:3px 2px;min-height:32px;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline dotted var(--muted);text-underline-offset:3px}.gsum button.gap{color:var(--amber)}.gnav{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.gnav .ghost{min-height:44px;padding:8px 18px}
+.gpen{margin-top:12px}.gnav{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.gnav .ghost{min-height:44px;padding:8px 18px}
 .freeze .optbar{margin:4px 0 6px;padding:4px 6px 4px 10px}.freeze .optbar .tog{min-height:36px}.freeze .optbar>div{min-width:0}.freeze .optbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .optpick{margin:0 0 8px}.optpick .tog{min-height:40px;justify-content:center}
 main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-bottom:var(--scoreH,0px)}
@@ -92,7 +92,8 @@ main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-b
 .hsec:not(.shut) .sech{border-bottom:1px solid var(--line)}
 .sech b{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--green);white-space:nowrap}
 .sech .sum{flex:1;min-width:0;text-align:right;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sech .nd{color:var(--amber);font-style:normal;font-weight:600}.sech i{font-style:normal;color:var(--muted)}
+.sech .nd{color:var(--amber);font-style:normal;font-weight:600}
+.sgo{flex:none;border:1.5px solid var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}.gsec .sech{min-height:52px}.sech i{font-style:normal;color:var(--muted)}
 .secb{padding:0 12px}.secb>.field:first-child{border-top:0}
 .holehead h2{font-size:30px}
 .holehead .par{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
@@ -1938,8 +1939,12 @@ function viewPlay(){
      atg:p.miss?[lab(GK,GS,h.gd)?lab(GK,GS,h.gd)+' yds':'',lab(GLK,GLS,h.gl)]:[h.gir?'not needed: on the green':'only after a missed green'],
      put:[h.putts+' putt'+(h.putts===1?'':'s'),h.putts?h.pd.filter(Boolean).length+'/'+h.putts+' distances':'']};
    if(!p.miss)G=`<div class="field"><div class="sub">Only used when the approach misses the green.</div></div>`;
-   const sec=(k,t,body)=>{const o=secIsOpen(r,k),n=nd(k),su=sm[k].filter(Boolean).join(' · ');
-     return `<section class="hsec${o?'':' shut'}" data-sec="${k}"><button class="sech" data-a="sec" data-v="${k}" aria-expanded="${o}"><b>${t}</b><span class="sum">${n?`<em class="nd">needs ${esc(n)}</em>`:o?'':esc(su)}</span><i aria-hidden="true">${o?'▴':'▾'}</i></button>${o?`<div class="secb">${body}</div>`:''}</section>`};
+   // Guided: a section with questions opens its cards, so its header ends in a bordered Start / Continue / Edit button
+   // instead of the expand arrow (Start: nothing answered; Edit: everything Save needs answered; Continue: in between).
+   const GQ=G1?gQs(r,h,p):null;
+   const go=k=>{const S=GQ&&GQ.filter(x=>x.sec===k&&!x.opt);if(!S||!GQ.some(x=>x.sec===k))return '';const d=S.filter(x=>x.done).length;return d===0?'Start':d===S.length?'Edit':'Continue'};
+   const sec=(k,t,body)=>{const o=secIsOpen(r,k),n=nd(k),su=sm[k].filter(Boolean).join(' · '),gl=go(k);
+     return `<section class="hsec${o?'':' shut'}${gl?' gsec':''}" data-sec="${k}"><button class="sech" data-a="sec" data-v="${k}" ${gl?`aria-label="${t}: ${gl.toLowerCase()}"`:`aria-expanded="${o}"`}><b>${t}</b><span class="sum">${n?`<em class="nd">needs ${esc(n)}</em>`:o?'':esc(su)}</span>${gl?`<span class="sgo">${gl} ›</span>`:`<i aria-hidden="true">${o?'▴':'▾'}</i>`}</button>${o?`<div class="secb">${body}</div>`:''}</section>`};
    if(h.par>=4)SEC+=sec('drv','Driving',D);SEC+=sec('app','Approach',A)+sec('atg','Around the green',G)+sec('put','Putting',P)+p.PEN;}
   // Save stays tappable. If something is missing, the list sits right above the button (amber), and a tap jumps to the first gap.
   const miss=saveMissing(h);
@@ -1947,22 +1952,10 @@ function viewPlay(){
   if(miss.length)MISS+=`<div class="flag savemiss" role="status">To save this hole, add: <b>${miss.map(x=>x[1]).join(', ')}</b>.${!ok?'':' Or save without the short-game detail below.'}</div>`;
   if(ok&&!okArg)MISS+=`<div class="hint">Missed green: chip distance, lie and first putt distance give short-game strokes gained.</div><div class="acts" style="justify-content:center"><button data-a="argskip">Save without short-game detail</button></div>`;
   if(G1&&gCur(r,h))return s+gCard(r,h,p);
-  s+=(G1?gSummary(h):'')+SEC+MISS;
+  s+=SEC+MISS;
   // Score sits last and stays pinned just above the tab bar while the hole scrolls.
   s+=`<div class="scorebar"><div class="field"><label>Score</label><div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big"><div class="rn ${scSym(rel,h.score)}">${resName(rel,h.score)}</div><span class="num ${scSym(rel,h.score)}" aria-label="${h.score}, ${resName(rel,h.score)}">${h.score}</span></div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div></div></div>`;
   return s;
-}
-// Review card's one-line summary: the hole as it was logged, each piece a button back to its question; gaps in amber with "?".
-function gSummary(h){
-  const L=(K,S,v)=>{const i=K.indexOf(v);return i<0?null:S[i]},miss=!!(h.gir&&h.gir!=='Y'),pc=[],add=(id,t,gap)=>pc.push(`<button class="${gap?'gap':''}" data-a="gto" data-v="${id}">${esc(t)}</button>`);
-  add('score',`${h.score} ${resName(h.score-h.par,h.score).toLowerCase()}`);
-  if(h.par>=4)add('fw',{H:'Fairway',L:'Missed left',R:'Missed right',G:'Drove the green'}[h.fw]||'Tee shot ?',!h.fw);
-  if(h.fw!=='G'){const d=L(AK,AS,h.ap),l=L(LK,LS,h.lie);add(d||!l?'ap':'lie',(d?d+' yds':'Approach ?')+(l?' '+l.toLowerCase():''),!d)}
-  add('gir',{OL:'long-left',O:'long',OR:'long-right',L:'left',Y:'on the green',R:'right',SL:'short-left',S:'short',SR:'short-right'}[h.gir]?'→ '+{OL:'long-left',O:'long',OR:'long-right',L:'left',Y:'on the green',R:'right',SL:'short-left',S:'short',SR:'short-right'}[h.gir]:'Result ?',!h.gir);
-  if(miss){const d=L(GK,GS,h.gd),l=L(GLK,GLS,h.gl);add(d?'gl':'gd','Chip '+(d?d+' yds':'?')+(l?' '+l.toLowerCase():' ?'),!d||!l)}
-  {const f=L(PK,PS,(h.pd||[])[0]);add('putts',h.putts+' putt'+(h.putts===1?'':'s')+(h.putts?' · '+(f?f+' ft':'? ft'):''),h.putts>0&&!f)}
-  if(h.pen>0)add(h.ps?'score':'ps',h.pen+' penalty'+(h.pen===1?'':' strokes')+(h.ps?'':' · shot ?'),!h.ps);
-  return `<div class="gsum" aria-label="This hole">${pc.join('<i aria-hidden="true">·</i>')}</div>`;
 }
 // One guided card: progress dots (tap to jump), the question, Back / Skip or Next. Review shows the folded sections and Save.
 // One guided card: section name and position, dots for the section's cards (tap to jump), the question, Back and Next.

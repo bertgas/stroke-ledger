@@ -30,7 +30,9 @@ with sync_playwright() as pw:
     pg.evaluate(START, PARS); pg.evaluate("() => window.__SL_TEST.act('opthide', '*min')")
     check('All at once: four collapsed sections and the Score bar', q() is None and secs() == ['drv-', 'app-', 'atg-', 'put-'] and pg.locator('.scorebar').count() == 1)
     pg.click('.optbar button[data-a=emode][data-v=guided]')
-    check('Guided also opens on the four collapsed sections (no card yet), with the hole summary line', q() is None and secs() == ['drv-', 'app-', 'atg-', 'put-'] and pg.locator('.gsum').count() == 1 and pg.locator('.scorebar').count() == 1)
+    check('Guided also opens on the four collapsed sections (no card yet), no summary line', q() is None and secs() == ['drv-', 'app-', 'atg-', 'put-'] and pg.locator('.gsum').count() == 0 and pg.locator('.scorebar').count() == 1)
+    sgo = lambda: pg.evaluate("[...document.querySelectorAll('.hsec')].map(e => e.dataset.sec + ':' + ((e.querySelector('.sgo') || {}).textContent || '▾'))")
+    check('Each section header ends in a bordered Start button (Around the green: arrow, nothing to ask yet)', sgo() == ['drv:Start ›', 'app:Start ›', 'atg:▾', 'put:Start ›'], sgo())
     # Hole 1: routine par 4
     opn('drv')
     check('Tapping Driving starts its cards', q() == 'fw' and 'Driving · 1 of 1' in pg.inner_text('.gprog') and pg.locator('.hsec').count() == 0)
@@ -54,7 +56,7 @@ with sync_playwright() as pw:
     check('Then Putts with the first putt; par + green hit fixes 2 putts', q() == 'putts' and pg.locator('.gcard button[data-a=putts]').count() == 1 and H(0)['putts'] == 2)
     tap('pd', '0:c')
     check('First putt tap stays on the card', q() == 'putts' and H(0)['pd'][0] == 'c'); nxt()
-    check('Summary line shows the hole', ' '.join(pg.inner_text('.gsum').split()) == '4 par · Fairway · 100–150 yds fairway · → on the green · 2 putts · 4–6 ft', ' '.join(pg.inner_text('.gsum').split()))
+    check('Answered sections say Edit', sgo() == ['drv:Edit ›', 'app:Edit ›', 'atg:▾', 'put:Edit ›'], sgo())
     pg.click('.top button[data-a=save]')
     h0 = H(0)
     check('Save from the top bar saves the hole and lands on the next one, sections collapsed', h0['done'] and h0['t'] == 1 and cur() == 1 and q() is None and secs() == ['drv-', 'app-', 'atg-', 'put-'])
@@ -86,9 +88,8 @@ with sync_playwright() as pw:
     pg.click('.gcard button[data-a=gpen]'); pg.click('.gcard button[data-a=pen][data-v="1"]'); nxt()
     check('A penalty adds a which-shot card', q() == 'ps'); tap('ps', 'T'); nxt()
     check('...then Putts', q() == 'putts'); nxt()
-    # Summary chips open the card
-    pg.click('.gsum button[data-v=fw]')
-    check('Tapping a summary piece opens that question in its section', q() == 'fw' and 'Driving' in pg.inner_text('.gprog')); nxt()
+    pg.evaluate("() => window.__SL_TEST.act('jump', 8)"); opn('drv'); tap('fw', 'L'); nxt(); opn('app'); tap('ap', 'c'); nxt(); pg.click('.gcard button[data-a=gback]'); pg.click('.gcard button[data-a=gback]')
+    check('Partly answered section says Continue', sgo()[1] == 'app:Continue ›' and sgo()[0] == 'drv:Edit ›', sgo())
     # Top Save with gaps
     pg.evaluate("() => window.__SL_TEST.act('jump', 3)"); pg.click('.top button[data-a=save]')
     check('Top Save with gaps stays on the hole and opens the first missing question', cur() == 3 and q() == 'fw')
