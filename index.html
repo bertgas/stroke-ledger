@@ -68,6 +68,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .tfz{padding:6px 0 8px}.tfz .seg{margin:0}.tfz .chips{margin:0}
 .freeze .top>div:first-child{min-width:0;flex:1}.freeze .top .course,.freeze .top .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.freeze .top .acts{gap:6px;flex-wrap:nowrap;flex:none}.freeze .top .acts button{padding:0 13px}
 @media (max-width:360px){.freeze .top .acts{gap:4px}.freeze .top .acts button{padding:0 9px;font-size:14px}}
+.freeze .top .acts button.bagbtn.on{background:var(--green);border-color:var(--green);color:var(--seg-ink);font-weight:700;box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 30%,transparent)}
+.baghint{font-size:13px;color:var(--muted);margin:-4px 0 10px}
 .bagsheet{margin:8px 0 12px;border-width:2px}.bagtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.bagtop b{font-size:18px}.bagsheet .panel{background:var(--bg)}
 .ssbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .tfz .atabs .seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tfz .atabs .seg::-webkit-scrollbar,.aparams::-webkit-scrollbar{display:none}
@@ -871,9 +873,9 @@ const clubOrder=(present,list)=>{const b=list||bag();return b.filter(k=>present[
 function lastClub(r){const b=teeClubs();for(let i=r.cur-1;i>=0;i--){const x=r.holes[i];if(x.par>=4&&x.tc)return b.includes(x.tc)?x.tc:b[0]}return b[0]}
 // One bag editor, the same everywhere (round entry, New round, Caddy → My bag): which clubs you carry, which ones each shot
 // offers, and each club's yardages and flight for the caddy. inline = opened from a round or New round (has a Done button).
-function bagPanel(inline){
+function bagPanel(inline,hole){
   const b=bag(),max=BAG_MAX,ht=hideOf('t'),ha=hideOf('a'),c=cdData(),lv=cdLv();
-  let s=`<div class="${inline?'panel bagsheet':''}" id="bagsheet">`+(inline?'<div class="bagtop"><b>My bag</b><button class="tog" data-a="bagopen">Done</button></div>':'');
+  let s=`<div class="${inline?'panel bagsheet':''}" id="bagsheet">`+(inline==='play'?`<div class="bagtop"><b>My bag</b></div><div class="baghint">Tap <b>Bag ✕</b> at the top to go back to hole ${hole}.</div>`:inline?'<div class="bagtop"><b>My bag</b><button class="tog" data-a="bagopen">Done</button></div>':'');
   s+='<div class="panel"><div class="fl" style="margin-bottom:8px"><label>Golfer</label>'+seg([['R','Right-handed'],['L','Left-handed']],state.hand==='L'?'L':'R','hand')+'</div>';
   s+=`<div class="fl"><label>Default launch and spin</label>${seg(CD_LV,lv,'cdlv','tight')}<div class="sub" style="margin-top:4px">Used until you enter your own. Tour averages${cite('cdtour')} scaled by the R&amp;A/USGA amateur category ratios${cite('cdr22')}. ${c.lv?'':'Category 2 until you pick one.'}</div></div></div>`;
   s+='<div class="sub" style="margin-bottom:6px">Each club once. <b>Tee</b> and <b>Approach</b> choose which clubs the round-entry dropdowns offer. Yardages are calm air, flat ground, stock shot; <b>Total</b> = carry plus roll on a medium green. Leave blank to use an estimate. Renaming or hiding a club keeps its history.</div>';
@@ -888,7 +890,7 @@ function bagPanel(inline){
   if(b.length<max)s+=`<div style="display:flex;gap:6px;margin-bottom:8px"><input id="f-bagnew" type="text" maxlength="16" placeholder="Add a club, e.g. 2 iron" autocomplete="off" style="min-height:40px;flex:1;min-width:0"><button class="tog" data-a="bagadd">Add</button></div>`;
   else s+='<div class="sub">'+max+' clubs is the limit.</div>';
   if(state.bagMsg)s+=`<div class="flag">${esc(state.bagMsg)}</div>`;
-  return s+`<div class="acts"><button data-a="bagreset">Reset clubs to default</button>${inline?'<button data-a="bagopen">Done</button>':''}</div></div>`;
+  return s+`<div class="acts"><button data-a="bagreset">Reset clubs to default</button>${inline==='play'?`<button data-a="bagopen">Back to hole ${hole}</button>`:inline?'<button data-a="bagopen">Done</button>':''}</div></div>`;
 }
 // Shots before the first putt on a missed green, inferred until you tap it: score − putts − penalties − (par − 2).
 // Which stroke was the approach (the shot at the green)? Par 3 = 1, par 4 = 2. Par 5: set by you (h.an: 2, 3 or 4 = 4th or later),
@@ -1951,13 +1953,14 @@ function viewPlay(){
   // Landing on a hole (a different hole, or this one again after leaving the screen) starts every section collapsed.
   {const hk=r.id+':'+r.cur;if(state.secHole!==hk){state.secHole=hk;state.secOpen=null}}
   // Round line, scorecard strip, hole and par, entry style and the optional-details toggle stay pinned while the hole scrolls, like frozen rows.
-  let s=`<div class="freeze"><div class="top"><div><div class="course" title="${esc(r.course)}">${esc(r.course)}</div><div class="sub">${doneCount(r)}/${r.nHoles} saved · ${r.date}${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="bagopen" aria-expanded="${!!state.bagOpen}"${state.bagOpen?' class="on"':''}>Bag</button><button data-a="finish">Finish</button><button class="savetop${saveMissing(h).length?' muted':''}" data-a="save" aria-label="Save hole${r.cur<r.nHoles-1?' and go to next':''}">${r.cur<r.nHoles-1?'Save ›':'Save'}</button></div></div>`;
+  let s=`<div class="freeze"><div class="top"><div><div class="course" title="${esc(r.course)}">${esc(r.course)}</div><div class="sub">${doneCount(r)}/${r.nHoles} saved · ${r.date}${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="bagopen" class="bagbtn${state.bagOpen?' on':''}" aria-pressed="${!!state.bagOpen}" aria-label="${state.bagOpen?'Close My bag and go back to hole '+(r.cur+1):'Open My bag'}">${state.bagOpen?'Bag ✕':'Bag'}</button>${state.bagOpen?'':`<button data-a="finish">Finish</button><button class="savetop${saveMissing(h).length?' muted':''}" data-a="save" aria-label="Save hole${r.cur<r.nHoles-1?' and go to next':''}">${r.cur<r.nHoles-1?'Save ›':'Save'}</button>`}</div></div>`;
+  // My bag is its own page: only the top bar stays (Bag lit, tap it again to go back); Finish, Save and the hole are hidden.
+  if(state.bagOpen)return s+'</div>'+bagPanel('play',r.cur+1);
   s+=strip(r);
   s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
   {const on=OPTG.filter(([g])=>optOn(g)),op=!!state.optPanel;
    s+=`<div class="optbar"><div>Optional details<span>${on.length?on.length+' of '+OPTG.length+' shown: '+on.map(x=>x[1]).join(' · '):'none shown'}</span></div>${seg([['all','All'],['guided','Guided']],entryMode(),'emode','emseg')}<button class="tog" data-a="optpanel" aria-expanded="${op}">${op?'Done':'Choose'}</button></div>`;
    s+='</div>'; // closes .freeze; the picker and the bag editor sit just below it and scroll away
-   if(state.bagOpen)s+=bagPanel(true);
    if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>`}
   const p=holeParts(r,h);
   let D='',A='',G='',P='';
@@ -3303,7 +3306,7 @@ function act(a,v){
     case 'sel':state.shot.el=v;break;
     case 'spen':state.shot.pen=+v;break;
     case 'ssreset':state.shot=ssDefault();break;
-    case 'nav':state.view=v==='quick'?'play':v;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
+    case 'nav':state.view=v==='quick'?'play':v;state.bagOpen=false;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
     case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
     case 'cdsub':state.cdSub=v;window.scrollTo(0,0);break;
     case 'cdlie':cdSit().lie=v;break;
@@ -3414,7 +3417,7 @@ function act(a,v){
     case 'gl':if(h)h.gl=h.gl===v?null:v;break;
     case 'gc':if(h){rcClear(h,null,'gc');h.gc=+v;h.gct=1;clampPutts(h)}break;
     case 'tc':if(h){h.tc=v;h.tcT=1}break;
-    case 'bagopen':state.bagOpen=!state.bagOpen;state.bagMsg='';if(state.bagOpen)setTimeout(()=>{const e=document.getElementById('bagsheet');if(e){const pin=parseFloat(getComputedStyle(document.getElementById('app')).getPropertyValue('--freezeH'))||0;window.scrollTo({top:Math.max(0,e.getBoundingClientRect().top+scrollY-pin)})}},0);break;
+    case 'bagopen':state.bagOpen=!state.bagOpen;state.bagMsg='';window.scrollTo(0,0);break;
     case 'bagup':case 'bagdn':{const b=bag().slice(),i=+v,j=a==='bagup'?i-1:i+1;if(j>=0&&j<b.length){[b[i],b[j]]=[b[j],b[i]];state.bag=b;state.bagV=2}break}
     case 'bagdel':{const b=bag();if(b.length>1){state.clubNames=Object.assign({},state.clubNames||{},{[v]:clubName(v)});state.bag=b.filter(x=>x!==v);state.bagV=2}break}
     case 'bagadd':{const el=document.getElementById('f-bagnew'),n=cleanName(el?el.value:'',16);state.bagMsg='';
