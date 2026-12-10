@@ -205,7 +205,6 @@ table.dense th,table.dense td{padding:2px 3px;font-size:11.5px;line-height:1.25}
 .calc .seg button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .calcbar{display:flex;align-items:center;gap:8px;background:var(--blue);color:#fff;border-radius:9px;padding:7px 10px;font-size:13px;font-weight:600;margin-bottom:8px}
 .seg.g3{display:grid;grid-template-columns:repeat(3,1fr)}.seg.g3 button{min-height:42px;font-size:13.5px}
-.qg select,.qg input{min-height:34px;width:100%;font-size:14px;padding:2px 4px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
 .src{display:inline-block;min-width:16px;text-align:center;font-size:10px;font-weight:700;border-radius:4px;padding:1px 3px;margin-left:5px;vertical-align:middle;line-height:1.3}
 .s-S{background:var(--green);color:var(--seg-ink)}.s-D{background:var(--blue);color:var(--seg-ink)}.s-I{background:var(--amber);color:var(--seg-ink)}
 .s-E{background:var(--chip);color:var(--muted)}.s-U{border:1px solid var(--blue);color:var(--blue)}
@@ -278,7 +277,6 @@ body{overflow-x:hidden}
   .cardg input.ci,.dense input.ci{width:46px;padding:2px 1px}
   .dense input[type=number]{width:68px}
   td input{width:72px}
-  .qg select,.qg input{padding:2px 1px}
 }
 /* ---- Density pass: tighter rows, same text sizes. Inputs stay 16px (no iOS focus zoom); on-course controls stay >= 44px (Apple HIG). ---- */
 body{line-height:1.3}
@@ -375,7 +373,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .sub{font-size:12px}
 .course{font:600 19px/1.15 "Geist",sans-serif;letter-spacing:-.02em}
 /* Hairlines, one radius family */
-.ghost,.acts button,.tog,.chip,.seg button,.stepper button,input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],textarea,select.clubsel,.qg select,.qg input,.ogr,.optbar,.gmc{border-width:1px}
+.ghost,.acts button,.tog,.chip,.seg button,.stepper button,input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],textarea,select.clubsel,.ogr,.optbar,.gmc{border-width:1px}
 .seg button{border-radius:10px;background:transparent;font-weight:500;transition:background .12s,color .12s,border-color .12s}
 .seg button.on,.calc .seg button.on,.tog.use.on,.dadd .tog.on,.sectog button[data-v=shot].on,.seg.mis button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .chip{background:transparent;font-weight:500;border-color:var(--line)}
@@ -1953,7 +1951,7 @@ function viewPlay(){
   // Landing on a hole (a different hole, or this one again after leaving the screen) starts every section collapsed.
   {const hk=r.id+':'+r.cur;if(state.secHole!==hk){state.secHole=hk;state.secOpen=null}}
   // Round line, scorecard strip, hole and par, entry style and the optional-details toggle stay pinned while the hole scrolls, like frozen rows.
-  let s=`<div class="freeze"><div class="top"><div><div class="course" title="${esc(r.course)}">${esc(r.course)}</div><div class="sub">${doneCount(r)}/${r.nHoles} saved · ${r.date}${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="bagopen" aria-expanded="${!!state.bagOpen}"${state.bagOpen?' class="on"':''}>Bag</button><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button><button class="savetop${saveMissing(h).length?' muted':''}" data-a="save" aria-label="Save hole${r.cur<r.nHoles-1?' and go to next':''}">${r.cur<r.nHoles-1?'Save ›':'Save'}</button></div></div>`;
+  let s=`<div class="freeze"><div class="top"><div><div class="course" title="${esc(r.course)}">${esc(r.course)}</div><div class="sub">${doneCount(r)}/${r.nHoles} saved · ${r.date}${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="bagopen" aria-expanded="${!!state.bagOpen}"${state.bagOpen?' class="on"':''}>Bag</button><button data-a="finish">Finish</button><button class="savetop${saveMissing(h).length?' muted':''}" data-a="save" aria-label="Save hole${r.cur<r.nHoles-1?' and go to next':''}">${r.cur<r.nHoles-1?'Save ›':'Save'}</button></div></div>`;
   s+=strip(r);
   s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
   {const on=OPTG.filter(([g])=>optOn(g)),op=!!state.optPanel;
@@ -2110,17 +2108,6 @@ function whsCard(single){
   if(seeded==null)s+='<div class="sub">Enter your official Handicap Index® in History to compare. This estimate uses only rounds logged in this app, not your full scoring record, and assumes PCC = 0. It is not a Handicap Index®. See History for the full differential table.</div>';
   else s+='<div class="sub">Based only on rounds logged in this app (PCC assumed 0), not your full scoring record. Unofficial: not a Handicap Index®. See History for the full table.</div>';
   return s+'</div>';
-}
-function autoG(h){if(h.gt)return;if(h.putts<1){if(h.ga){h.gir=null;h.ga=0}return}
-  const g=h.score-h.putts<=h.par-2;if(g&&!h.gir){h.gir='Y';h.ga=1}else if(!g&&h.ga){h.gir=null;h.ga=0}}
-function viewQuick(){
-  const r=activeRound();if(!r)return viewSetup();
-  const sel=(i,f,cur,o)=>`<select data-q="${i}:${f}">${o.map(([v,l])=>`<option value="${v}"${String(cur==null?'':cur)===v?' selected':''}>${l}</option>`).join('')}</select>`;
-  let s=`<div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">Quick entry: score, putts, fairway, green. Add detail per hole in the hole view. Green auto-fills as Hit when score − putts allows it.</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="play">Hole view</button><button data-a="finish">Finish</button></div></div>`;
-  s+='<table class="dense qg"><thead><tr><th>#</th><th>Par</th><th>Score</th><th>Putts</th><th>FW</th><th>Green</th></tr></thead><tbody>';
-  r.holes.forEach((h,i)=>{const sh=h.done||h.t;
-    s+=`<tr class="${h.done?'':'dim'}"><td>${i+1}</td><td>${sel(i,'par',h.par,[['3','3'],['4','4'],['5','5']])}</td><td><input type="number" inputmode="numeric" data-q="${i}:score" value="${sh?h.score:''}"></td><td><input type="number" inputmode="numeric" data-q="${i}:putts" value="${sh||h.pt?h.putts:''}"></td><td>${h.par>=4?sel(i,'fw',h.fw,[['','–'],['H','Hit'],['L','L'],['R','R']].concat(h.par===4?[['G','Grn']]:[])):''}</td><td>${sel(i,'gir',h.gir,[['','–'],['Y','Hit'],['L','L'],['R','R'],['S','Short'],['O','Long'],['SL','S-L'],['SR','S-R'],['OL','Lg-L'],['OR','Lg-R']])}</td></tr>`});
-  return s+'</tbody></table><div class="sub">A row is saved once score, green and (par 4/5) fairway are set.</div>';
 }
 const HCP=[null,0,5,10,15,20,25];
 const expSc=t=>{const B=bench(t);return 4*B.s3+10*B.s4+4*B.s5};
@@ -3316,7 +3303,7 @@ function act(a,v){
     case 'sel':state.shot.el=v;break;
     case 'spen':state.shot.pen=+v;break;
     case 'ssreset':state.shot=ssDefault();break;
-    case 'nav':state.view=v;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
+    case 'nav':state.view=v==='quick'?'play':v;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
     case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
     case 'cdsub':state.cdSub=v;window.scrollTo(0,0);break;
     case 'cdlie':cdSit().lie=v;break;
@@ -3535,7 +3522,7 @@ window.addEventListener('resize',()=>{clearTimeout(packDash.t);packDash.t=setTim
 function render(){
   const app=document.getElementById('app');if(!app)return;
   const hgt=app.offsetHeight;app.style.minHeight=hgt+'px';
-  const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='caddy'?viewCaddy():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='stats'?viewStats():state.view==='hist'?viewHist():viewPlay();
+  const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='caddy'?viewCaddy():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='stats'?viewStats():state.view==='hist'?viewHist():viewPlay();
   // The shot SG calculator has its own tab (SG Calc), so Play no longer carries a Round entry / calculator toggle.
   const sec=['bench','stats','about'].includes(state.view)?seg([['bench','Benchmarks'],['stats','Reading ±'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
   app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
@@ -3588,17 +3575,9 @@ document.addEventListener('change',e=>{
   else if(t.dataset&&t.dataset.hl){const r=activeRound();if(r){const v=num(t.value);if(!Array.isArray(r.yds))r.yds=Array(18).fill(null);
     r.yds[r.cur]=v>0&&v<800?Math.round(v):null;(r.ydsMan=r.ydsMan||[])[r.cur]=1;save();render()}}
   else if(t.dataset&&t.dataset.hf){const r=activeRound();if(r){const h=r.holes[r.cur],v=num(t.value);if(t.dataset.hf==='dd')h.dd=v>0?Math.round(v):null;else{h.dl=v;if(v!=null&&h.par===4&&!(h.an>=3)){h.ap=bucketOf(v);h.at=1}if(h.par===5){if(v>0&&h.an===2&&!h.at)h.ap=bucketOf(v);autoGc(h);clampPutts(h)}}save();render()}}
-  else if(t.dataset&&t.dataset.q){const r=activeRound();if(r){const[i,f]=t.dataset.q.split(':'),h=r.holes[+i],v=t.value,n=parseInt(v,10);
-    if(f==='par'){h.par=+v;if(h.par!==4&&h.fw==='G')h.fw=null;if(h.par===3){h.fw=null;if(!h.lt)h.lie='T'}}
-    else if(f==='score'){if(n>0){h.score=n;h.t=1}}
-    else if(f==='putts'){if(n>=0){h.putts=n;h.pt=1;h.pd=(h.pd||[]).slice(0,n);while(h.pd.length<n)h.pd.push(null)}}
-    else if(f==='fw'){h.fw=v||null;if(v==='G'){h.gir='Y';h.gt=1;h.ap=null;h.lie=null;h.dl=null}else if(!h.lt&&h.par>=4&&v)h.lie=v==='H'?'F':'R'}
-    else if(f==='gir'){h.gir=v||null;h.gt=v?1:0;h.ga=0}
-    if(h.ga){h.gir=null;h.ga=0}clampPutts(h);h.pm=(h.pm||[]).slice(0,Math.max(0,h.putts-1));h.pr=(h.pr||[]).slice(0,Math.max(0,h.putts-1));h.pk=(h.pk||[]).slice(0,h.putts);autoG(h);
-    h.done=!!(h.t&&h.gir&&(h.par===3||h.fw));
-    if(h.done){const k=ckey(r.course),c=state.courses[k]||(state.courses[k]={name:r.course,pars:[]});(c.pars=c.pars||[])[+i]=h.par}
-    save();render()}}
+
 });
+if(state.view==='quick')state.view='play'; // the Grid screen was removed
 repairHoles(state);save();render();window.scrollTo(0,0); // repair runs once everything is defined (newHole is a const)
 // Claude-only capabilities: present inside a Claude artifact, absent (and skipped) in a normal browser.
 const hasClaude=typeof window!=='undefined'&&window.claude&&window.claude.use;
