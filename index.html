@@ -66,6 +66,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .freeze{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 0;border-bottom:1px solid var(--line);box-shadow:0 6px 8px -8px rgba(0,0,0,.35);margin-bottom:6px}
 .freeze .holehead{margin-bottom:4px}
 .tfz{padding:6px 0 8px}.tfz .seg{margin:0}.tfz .chips{margin:0}
+.freeze .top>div:first-child{min-width:0;flex:1}.freeze .top .course,.freeze .top .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.freeze .top .acts{gap:6px;flex-wrap:nowrap;flex:none}.freeze .top .acts button{padding:0 13px}
+@media (max-width:360px){.freeze .top .acts{gap:4px}.freeze .top .acts button{padding:0 9px;font-size:14px}}
+.bagsheet{margin:8px 0 12px;border-width:2px}.bagtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.bagtop b{font-size:18px}.bagsheet .panel{background:var(--bg)}
 .ssbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .tfz .atabs .seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tfz .atabs .seg::-webkit-scrollbar,.aparams::-webkit-scrollbar{display:none}
 .tfz .atabs .seg.sub5 button{flex:0 0 auto;padding:0 12px}
@@ -202,7 +205,6 @@ table.dense th,table.dense td{padding:2px 3px;font-size:11.5px;line-height:1.25}
 .calc .seg button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .calcbar{display:flex;align-items:center;gap:8px;background:var(--blue);color:#fff;border-radius:9px;padding:7px 10px;font-size:13px;font-weight:600;margin-bottom:8px}
 .seg.g3{display:grid;grid-template-columns:repeat(3,1fr)}.seg.g3 button{min-height:42px;font-size:13.5px}
-.qg select,.qg input{min-height:34px;width:100%;font-size:14px;padding:2px 4px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
 .src{display:inline-block;min-width:16px;text-align:center;font-size:10px;font-weight:700;border-radius:4px;padding:1px 3px;margin-left:5px;vertical-align:middle;line-height:1.3}
 .s-S{background:var(--green);color:var(--seg-ink)}.s-D{background:var(--blue);color:var(--seg-ink)}.s-I{background:var(--amber);color:var(--seg-ink)}
 .s-E{background:var(--chip);color:var(--muted)}.s-U{border:1px solid var(--blue);color:var(--blue)}
@@ -275,7 +277,6 @@ body{overflow-x:hidden}
   .cardg input.ci,.dense input.ci{width:46px;padding:2px 1px}
   .dense input[type=number]{width:68px}
   td input{width:72px}
-  .qg select,.qg input{padding:2px 1px}
 }
 /* ---- Density pass: tighter rows, same text sizes. Inputs stay 16px (no iOS focus zoom); on-course controls stay >= 44px (Apple HIG). ---- */
 body{line-height:1.3}
@@ -372,7 +373,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .sub{font-size:12px}
 .course{font:600 19px/1.15 "Geist",sans-serif;letter-spacing:-.02em}
 /* Hairlines, one radius family */
-.ghost,.acts button,.tog,.chip,.seg button,.stepper button,input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],textarea,select.clubsel,.qg select,.qg input,.ogr,.optbar,.gmc{border-width:1px}
+.ghost,.acts button,.tog,.chip,.seg button,.stepper button,input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],textarea,select.clubsel,.ogr,.optbar,.gmc{border-width:1px}
 .seg button{border-radius:10px;background:transparent;font-weight:500;transition:background .12s,color .12s,border-color .12s}
 .seg button.on,.calc .seg button.on,.tog.use.on,.dadd .tog.on,.sectog button[data-v=shot].on,.seg.mis button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .chip{background:transparent;font-weight:500;border-color:var(--line)}
@@ -868,16 +869,26 @@ function clubSelect(list,cur,act,none){
 // Clubs to list in stats: bag order first, then any club in the data that has since left the bag.
 const clubOrder=(present,list)=>{const b=list||bag();return b.filter(k=>present[k]).concat(Object.keys(present).filter(k=>!b.includes(k)&&k!=='?'))};
 function lastClub(r){const b=teeClubs();for(let i=r.cur-1;i>=0;i--){const x=r.holes[i];if(x.par>=4&&x.tc)return b.includes(x.tc)?x.tc:b[0]}return b[0]}
-function bagPanel(){
-  const b=bag(),max=BAG_MAX,ht=hideOf('t'),ha=hideOf('a');
-  let s='<div class="panel" style="margin-top:8px"><div class="fl" style="margin-bottom:8px"><label>Golfer</label>'+seg([['R','Right-handed'],['L','Left-handed']],state.hand==='L'?'L':'R','hand')+'</div><div class="sub" style="margin-bottom:6px"><b>My bag</b> · enter each club once. <b>Tee</b> and <b>Approach</b> choose which clubs the round-entry dropdowns offer for that shot. Renaming, hiding or removing a club never changes past rounds.</div>';
-  b.forEach((k,i)=>{const t=!ht.includes(k),a=!ha.includes(k),nm=esc(clubName(k));
-    s+=`<div class="bagrow"><div style="display:flex;gap:6px;align-items:center"><input type="text" data-bag="${esc(k)}" value="${nm}" maxlength="16" aria-label="Club name" style="min-height:40px;flex:1;min-width:0"><button class="tog" data-a="bagdel" data-v="${esc(k)}" ${b.length>1?'':'disabled'} aria-label="Remove ${nm}">×</button></div>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><button class="tog use${t?' on':''}" data-a="baguse" data-v="t:${esc(k)}" aria-pressed="${t}" aria-label="Offer ${nm} for tee shots">${t?'✓ ':''}Tee</button><button class="tog use${a?' on':''}" data-a="baguse" data-v="a:${esc(k)}" aria-pressed="${a}" aria-label="Offer ${nm} for approaches">${a?'✓ ':''}Approach</button><span style="flex:1"></span><button class="tog" data-a="bagup" data-v="${i}" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="tog" data-a="bagdn" data-v="${i}" ${i<b.length-1?'':'disabled'} aria-label="Move down">↓</button></div></div>`});
-  if(b.length<max)s+=`<div style="display:flex;gap:6px"><input id="f-bagnew" type="text" maxlength="16" placeholder="Add a club, e.g. 2 iron" autocomplete="off" style="min-height:40px;flex:1;min-width:0"><button class="tog" data-a="bagadd">Add</button></div>`;
+// One bag editor, the same everywhere (round entry, New round, Caddy → My bag): which clubs you carry, which ones each shot
+// offers, and each club's yardages and flight for the caddy. inline = opened from a round or New round (has a Done button).
+function bagPanel(inline){
+  const b=bag(),max=BAG_MAX,ht=hideOf('t'),ha=hideOf('a'),c=cdData(),lv=cdLv();
+  let s=`<div class="${inline?'panel bagsheet':''}" id="bagsheet">`+(inline?'<div class="bagtop"><b>My bag</b><button class="tog" data-a="bagopen">Done</button></div>':'');
+  s+='<div class="panel"><div class="fl" style="margin-bottom:8px"><label>Golfer</label>'+seg([['R','Right-handed'],['L','Left-handed']],state.hand==='L'?'L':'R','hand')+'</div>';
+  s+=`<div class="fl"><label>Default launch and spin</label>${seg(CD_LV,lv,'cdlv','tight')}<div class="sub" style="margin-top:4px">Used until you enter your own. Tour averages${cite('cdtour')} scaled by the R&amp;A/USGA amateur category ratios${cite('cdr22')}. ${c.lv?'':'Category 2 until you pick one.'}</div></div></div>`;
+  s+='<div class="sub" style="margin-bottom:6px">Each club once. <b>Tee</b> and <b>Approach</b> choose which clubs the round-entry dropdowns offer. Yardages are calm air, flat ground, stock shot; <b>Total</b> = carry plus roll on a medium green. Leave blank to use an estimate. Renaming or hiding a club keeps its history.</div>';
+  b.forEach(k=>{const t=!ht.includes(k),a=!ha.includes(k),nm=esc(clubName(k)),cb=cdClub(k),u=c.cl[k]||{},
+    inp=(f,v,ph,lab)=>cdSt(`<input type="number" inputmode="decimal" min="0" step="any" id="cc_${esc(k)}_${f}" data-cc="${esc(k)}:${f}" value="${esc(v==null?'':v)}" placeholder="${ph}" aria-label="${nm} ${lab}">`,{c:5,t:5,la:1,sp:250,sx:1,sy:1}[f],{la:'°',sp:' rpm'}[f]||' yards');
+    s+=`<div class="panel cdclub bagrow"><div style="display:flex;gap:6px;align-items:center"><input type="text" data-bag="${esc(k)}" value="${nm}" maxlength="16" aria-label="Club name" style="min-height:40px;flex:1;min-width:0;font-weight:600"><button class="tog" data-a="bagdel" data-v="${esc(k)}" ${b.length>1?'':'disabled'} aria-label="Remove ${nm}">×</button></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><button class="tog use${t?' on':''}" data-a="baguse" data-v="t:${esc(k)}" aria-pressed="${t}" aria-label="Offer ${nm} for tee shots">${t?'✓ ':''}Tee</button><button class="tog use${a?' on':''}" data-a="baguse" data-v="a:${esc(k)}" aria-pressed="${a}" aria-label="Offer ${nm} for approaches">${a?'✓ ':''}Approach</button></div>
+    <div class="cdrow"><label>Carry${inp('c',u.c,Math.round(cb.carry),'carry')}</label><label>Total${inp('t',u.t,Math.round(cb.carry+cb.roll),'total')}</label></div>
+    <details class="how" id="cdk_${esc(k)}"><summary>Launch, spin, spread${cb.logN?` · ${cb.logN} logged shot${cb.logN===1?'':'s'}`:''}</summary><div class="cdrow"><label>Launch °${inp('la',u.la,cb.la,'launch angle')}</label><label>Spin rpm${inp('sp',u.sp,cb.sp,'spin')}</label></div>
+    <div class="cdrow"><label>Spread L/R ±${inp('sx',u.sx,Math.round(cb.sx),'left right spread yards')}</label><label>Long/short ±${inp('sy',u.sy,Math.round(cb.sy),'long short spread yards')}</label></div>
+    <div class="sub">Spread = one standard deviation in yards. ${cb.ds==='logged'?`Using your ${cb.logN} logged approaches (bias ${cdSide(cb.bx,'left','right')}, ${cdSide(cb.by,'short','long')}). Typing values overrides them.`:cb.logN>=2?`${cb.logN} logged approaches so far; the caddy uses them from ${CD_LOGN}.`:'Log approach dispersion with this club to replace the estimate.'}${CD_TE.has(cb.t)?' Launch and spin for this club extend the Tour table (estimate).':''}</div></details></div>`});
+  if(b.length<max)s+=`<div style="display:flex;gap:6px;margin-bottom:8px"><input id="f-bagnew" type="text" maxlength="16" placeholder="Add a club, e.g. 2 iron" autocomplete="off" style="min-height:40px;flex:1;min-width:0"><button class="tog" data-a="bagadd">Add</button></div>`;
   else s+='<div class="sub">'+max+' clubs is the limit.</div>';
   if(state.bagMsg)s+=`<div class="flag">${esc(state.bagMsg)}</div>`;
-  return s+`<div class="acts"><button data-a="bagreset">Reset to default</button><button data-a="bagopen">Done</button></div></div>`;
+  return s+`<div class="acts"><button data-a="bagreset">Reset clubs to default</button>${inline?'<button data-a="bagopen">Done</button>':''}</div></div>`;
 }
 // Shots before the first putt on a missed green, inferred until you tap it: score − putts − penalties − (par − 2).
 // Which stroke was the approach (the shot at the green)? Par 3 = 1, par 4 = 2. Par 5: set by you (h.an: 2, 3 or 4 = 4th or later),
@@ -1744,7 +1755,7 @@ function viewSetup(){
   if(tees.length&&!tees.includes(s.tee))s.tee=tees[0];
   const tee=tees.length?card.tees[s.tee]:null;
   let h=`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px"><h1 style="font-size:28px;margin:0">New round</h1><button class="ghost" data-a="clearsetup" aria-label="Clear all fields on this screen">Clear all</button></div>`;
-  h+=`<div class="acts" style="margin:0 0 10px"><button data-a="bagopen">${state.bagOpen?'Close bag editor':'Edit my bag'}</button></div>`+(state.bagOpen?bagPanel():'');
+  h+=`<div class="acts" style="margin:0 0 10px"><button data-a="bagopen">${state.bagOpen?'Close my bag':'My bag'}</button></div>`+(state.bagOpen?bagPanel(true):'');
   h+=`<div class="fl"><label for="f-course">Course</label><input id="f-course" type="text" list="courses" value="${esc(s.course||'')}" placeholder="Course name" autocomplete="off"><datalist id="courses">${names}</datalist></div>`;
   h+=`<button class="ghost" data-a="srchopen" style="width:100%;margin:-4px 0 10px">${s.srchOpen?'Hide course search':'Search for a course'}</button>`;
   if(s.srchOpen)h+=searchPanel();
@@ -1834,7 +1845,7 @@ function holeParts(r,h){
   const amb=' style="color:var(--red)"',p={yd,need,miss,dlNeed,hlNeed};
   p.HL=h.par>=4&&!cardY&&(hlNeed||optOn('drive'))?`<div class="field"><label id="need-hl">Hole length <em${hlNeed&&!yd?amb:''}>yds from your tee · ${hlNeed?(h.par===5?'needed to split driving from approach':'needed for driving strokes gained'):'optional · with yards left gives drive distance'}</em></label><input type="number" inputmode="numeric" data-hl="1" value="${yd||''}" placeholder="from the tee sign or GPS">${yd&&yd<(h.par===5?350:h.par===4?200:0)?`<div class="flag">${yd} yds is short for a par ${h.par}: check the number.</div>`:''}</div>`:'';
   p.DL=h.par>=4&&h.fw!=='G'&&(dlNeed||optOn('drive'))?`<div class="field"><label>Yards left after tee shot <em${dlNeed&&h.dl==null?amb:''}>${dlNeed?(h.par===5?'needed for driving strokes gained':'needed: approach was not your 2nd shot'):'optional · sets approach distance'+(yd?' and drive distance':'')}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:yd?'':`<div class="flag">Drive distance needs the hole length${p.HL?' above':' (Show all)'}.</div>`):''}</div>`:'';
-  p.tc=optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>${state.bagOpen?bagPanel():''}</div>`:'';
+  p.tc=optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}</div>`:'';
   p.fwLab=`Fairway${h.par===4?' <em>Green = drove it on</em>':''}`;
   p.fwSeg=seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw');
   p.dd=`${optOn('drive')?'':'<!--'}<div class="field"><label>Drive distance <em id="ddv">${h.dd>0?h.dd+' yds':'not set'}</em></label><div style="display:flex;align-items:center;gap:8px"><button class="tog" data-a="ddstep" data-v="-10" aria-label="Minus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">−10</button><input type="range" min="0" max="500" step="1" data-hf="dd" value="${h.dd>0?h.dd:0}" style="flex:1;min-width:0;accent-color:var(--green)" aria-label="Drive distance in yards"><button class="tog" data-a="ddstep" data-v="10" aria-label="Plus 10 yards" style="min-width:56px;min-height:44px;font-size:15px">+10</button></div><div class="sub">Manual entry overrides the yards-left calculation. Drag to 0 to clear. If unset, the first ±10 tap starts from the calculated drive, or 250.</div></div>${optOn('drive')?'':'-->'}`;
@@ -1844,7 +1855,7 @@ function holeParts(r,h){
   {const d=!h.done&&!!h.ap&&!h.at&&hcf(h).ap!==h.ap;p.apSeg=seg(AK.map((k,i)=>[k,AS[i]]),h.ap,'ap','tight',d)+(d?ded('yards left after the tee shot'):'')}
   {const d=!h.done&&!!h.lie&&!h.lt;p.lieSeg=seg(LK.map((k,i)=>[k,LS[i]]),h.lie,'lie','tight',d)+(d?ded('your tee shot'):'')}
   p.ac=optOn('clubs')?`<div class="pdl"><b>Club</b> · optional</div>${clubSelect(appClubs(),h.ac,'acs','Not logged')}`:'';
-  p.acBag=optOn('clubs')?`<button class="tog" data-a="bagopen" style="margin-top:6px">${state.bagOpen?'Close bag editor':'Edit my bag'}</button>`:'';
+  p.acBag='';
   p.girSeg=seg([['OL','Long-L'],['O','Long'],['OR','Long-R'],['L','Left'],['Y','On green'],['R','Right'],['SL','Short-L'],['S','Short'],['SR','Short-R']],h.gir,'gir','g3');
   p.girNote=`<div class="sub" style="margin-top:4px">Green in regulation: <b>${girReg(h)?'Yes':'No'}</b> · from score and putts (on in ${Math.max(0,h.score-h.putts)}${h.putts===0?', holed from off the green':''}, regulation is ${h.par-2}). A missed approach followed by a chip on can still be a GIR.</div>`;
   p.gdSeg=seg(GK.map((k,i)=>[k,GS[i]]),h.gd,'gd','tight');
@@ -1940,12 +1951,13 @@ function viewPlay(){
   // Landing on a hole (a different hole, or this one again after leaving the screen) starts every section collapsed.
   {const hk=r.id+':'+r.cur;if(state.secHole!==hk){state.secHole=hk;state.secOpen=null}}
   // Round line, scorecard strip, hole and par, entry style and the optional-details toggle stay pinned while the hole scrolls, like frozen rows.
-  let s=`<div class="freeze"><div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">${r.date} · ${doneCount(r)}/${r.nHoles} saved${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="quick">Grid</button><button data-a="finish">Finish</button><button class="savetop${saveMissing(h).length?' muted':''}" data-a="save" aria-label="Save hole${r.cur<r.nHoles-1?' and go to next':''}">${r.cur<r.nHoles-1?'Save ›':'Save'}</button></div></div>`;
+  let s=`<div class="freeze"><div class="top"><div><div class="course" title="${esc(r.course)}">${esc(r.course)}</div><div class="sub">${doneCount(r)}/${r.nHoles} saved · ${r.date}${r.tee?' · '+esc(r.tee)+' tees':''}</div></div><div class="acts" style="margin:0"><button data-a="bagopen" aria-expanded="${!!state.bagOpen}"${state.bagOpen?' class="on"':''}>Bag</button><button data-a="finish">Finish</button><button class="savetop${saveMissing(h).length?' muted':''}" data-a="save" aria-label="Save hole${r.cur<r.nHoles-1?' and go to next':''}">${r.cur<r.nHoles-1?'Save ›':'Save'}</button></div></div>`;
   s+=strip(r);
   s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
   {const on=OPTG.filter(([g])=>optOn(g)),op=!!state.optPanel;
    s+=`<div class="optbar"><div>Optional details<span>${on.length?on.length+' of '+OPTG.length+' shown: '+on.map(x=>x[1]).join(' · '):'none shown'}</span></div>${seg([['all','All'],['guided','Guided']],entryMode(),'emode','emseg')}<button class="tog" data-a="optpanel" aria-expanded="${op}">${op?'Done':'Choose'}</button></div>`;
-   s+='</div>'; // closes .freeze; the picker sits just below it and scrolls away
+   s+='</div>'; // closes .freeze; the picker and the bag editor sit just below it and scroll away
+   if(state.bagOpen)s+=bagPanel(true);
    if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>`}
   const p=holeParts(r,h);
   let D='',A='',G='',P='';
@@ -2096,17 +2108,6 @@ function whsCard(single){
   if(seeded==null)s+='<div class="sub">Enter your official Handicap Index® in History to compare. This estimate uses only rounds logged in this app, not your full scoring record, and assumes PCC = 0. It is not a Handicap Index®. See History for the full differential table.</div>';
   else s+='<div class="sub">Based only on rounds logged in this app (PCC assumed 0), not your full scoring record. Unofficial: not a Handicap Index®. See History for the full table.</div>';
   return s+'</div>';
-}
-function autoG(h){if(h.gt)return;if(h.putts<1){if(h.ga){h.gir=null;h.ga=0}return}
-  const g=h.score-h.putts<=h.par-2;if(g&&!h.gir){h.gir='Y';h.ga=1}else if(!g&&h.ga){h.gir=null;h.ga=0}}
-function viewQuick(){
-  const r=activeRound();if(!r)return viewSetup();
-  const sel=(i,f,cur,o)=>`<select data-q="${i}:${f}">${o.map(([v,l])=>`<option value="${v}"${String(cur==null?'':cur)===v?' selected':''}>${l}</option>`).join('')}</select>`;
-  let s=`<div class="top"><div><div class="course">${esc(r.course)}</div><div class="sub">Quick entry: score, putts, fairway, green. Add detail per hole in the hole view. Green auto-fills as Hit when score − putts allows it.</div></div><div class="acts" style="margin:0"><button data-a="nav" data-v="play">Hole view</button><button data-a="finish">Finish</button></div></div>`;
-  s+='<table class="dense qg"><thead><tr><th>#</th><th>Par</th><th>Score</th><th>Putts</th><th>FW</th><th>Green</th></tr></thead><tbody>';
-  r.holes.forEach((h,i)=>{const sh=h.done||h.t;
-    s+=`<tr class="${h.done?'':'dim'}"><td>${i+1}</td><td>${sel(i,'par',h.par,[['3','3'],['4','4'],['5','5']])}</td><td><input type="number" inputmode="numeric" data-q="${i}:score" value="${sh?h.score:''}"></td><td><input type="number" inputmode="numeric" data-q="${i}:putts" value="${sh||h.pt?h.putts:''}"></td><td>${h.par>=4?sel(i,'fw',h.fw,[['','–'],['H','Hit'],['L','L'],['R','R']].concat(h.par===4?[['G','Grn']]:[])):''}</td><td>${sel(i,'gir',h.gir,[['','–'],['Y','Hit'],['L','L'],['R','R'],['S','Short'],['O','Long'],['SL','S-L'],['SR','S-R'],['OL','Lg-L'],['OR','Lg-R']])}</td></tr>`});
-  return s+'</tbody></table><div class="sub">A row is saved once score, green and (par 4/5) fairway are set.</div>';
 }
 const HCP=[null,0,5,10,15,20,25];
 const expSc=t=>{const B=bench(t);return 4*B.s3+10*B.s4+4*B.s5};
@@ -3140,7 +3141,7 @@ function cdOut(){
   if(q.lie!=='T'&&q.lie!=='F')s+=`<div class="sub" style="margin:4px 0">${CD_LIE[q.lie].n}: adjusted for less spin${CD_LIE[q.lie].v?' and less ball speed':''} (estimate).</div>`;
   const per={},top=[],nT=A.feel?2:3;A.list.forEach(o=>{if(top.length<nT&&(per[o.k]||0)<2){per[o.k]=(per[o.k]||0)+1;top.push(o)}}); // at most two shots per club
   if(A.feel)s+=cdFeelCard(A.feel);
-  if(!top.length)return A.feel?s:s+'<div class="flag">No club and shot in your bag finishes near this distance. Check your carries under My yardages.</div>';
+  if(!top.length)return A.feel?s:s+'<div class="flag">No club and shot in your bag finishes near this distance. Check your carries under My bag.</div>';
   s+=top.map((o,i)=>cdOpt(o,i+(A.feel?1:0))).join('');
   const more=A.list.filter(o=>!top.includes(o)).slice(0,6);
   if(more.length)s+=`<details class="how"><summary>More options</summary><div class="sub">${more.map(o=>`${esc(o.club)} · ${esc(o.s.n)}: finishes ${cdSide(o.mu,'short','long')}, aim ${Math.round(o.aim)===0?'at target':cdYd(o.aim)+(o.aim<0?' L':' R')}`).join('<br>')}</div></details>`;
@@ -3149,12 +3150,12 @@ function cdOut(){
 function viewCaddy(){
   const sub=['shot','bag','types'].includes(state.cdSub)?state.cdSub:'shot';
   let s='<h1 style="font-size:26px;margin:4px 0 4px">Caddy</h1><div class="sub">What to hit, from your own yardages, shots and dispersion. Wind and elevation come from a ball-flight model.</div><div style="height:8px"></div>';
-  s+='<div class="freeze tfz">'+seg([['shot','This shot'],['bag','My yardages'],['types','Shot types']],sub,'cdsub','sm')+'</div><div style="height:4px"></div>';
+  s+='<div class="freeze tfz">'+seg([['shot','This shot'],['bag','My bag'],['types','Shot types']],sub,'cdsub','sm')+'</div><div style="height:4px"></div>';
   return s+(sub==='bag'?cdBagView():sub==='types'?cdTypesView():cdShotView());
 }
 function cdShotView(){
   const q=cdSit(),est=bag().some(k=>cdClub(k).est.carry);
-  let s='';if(est)s+=`<div class="flag">Some carries are estimates. Enter yours under <button class="cite" data-a="cdsub" data-v="bag" style="font-size:13px;vertical-align:baseline">My yardages</button> for advice you can trust.</div>`;
+  let s='';if(est)s+=`<div class="flag">Some carries are estimates. Enter yours under <button class="cite" data-a="cdsub" data-v="bag" style="font-size:13px;vertical-align:baseline">My bag</button> for advice you can trust.</div>`;
   s+='<div class="panel">';
   s+=`<div class="field"><label for="cd-d">Distance to target <em>yards</em></label>${cdSt(`<input id="cd-d" data-cs="d" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.d)}" placeholder="yards">`,5,' yards')}</div>`;
   s+=`<div class="field"><label>Lie</label>${seg(Object.entries(CD_LIE).map(([k,v])=>[k,v.n]),q.lie,'cdlie','tight')}</div>`;
@@ -3183,17 +3184,7 @@ function cdClock(cur){
   for(let i=1;i<=12;i++){const a=i*Math.PI/6,x=50+40*Math.sin(a),y=50-40*Math.cos(a);s+=`<button class="${cur%12===i%12?'on':''}" data-a="cdwc" data-v="${i}" style="left:${x}%;top:${y}%" aria-label="${i} o'clock" aria-pressed="${cur%12===i%12}">${i}</button>`}
   return s+'<span class="cdme" aria-hidden="true">you</span><span class="cdtg" aria-hidden="true">▲ target</span></div>';
 }
-function cdBagView(){
-  const c=cdData(),lv=cdLv();
-  let s=`<div class="panel"><div class="fl"><label>Default launch and spin</label>${seg(CD_LV,lv,'cdlv','tight')}<div class="sub" style="margin-top:4px">Used until you enter your own. Tour averages${cite('cdtour')} scaled by the R&amp;A/USGA amateur category ratios${cite('cdr22')}. ${c.lv?'':'Category 2 until you pick one.'}</div></div></div>`;
-  s+='<div class="sub" style="margin-bottom:6px">Calm-air yards on flat ground, stock shot. <b>Total</b> = carry plus roll on a medium green; leave blank to use an estimate. Clubs come from your bag (edit it on New round).</div>';
-  bag().forEach(k=>{const cb=cdClub(k),u=c.cl[k]||{},inp=(f,v,ph,lab)=>cdSt(`<input type="number" inputmode="decimal" min="0" step="any" id="cc_${esc(k)}_${f}" data-cc="${esc(k)}:${f}" value="${esc(v==null?'':v)}" placeholder="${ph}" aria-label="${esc(cb.n)} ${lab}">`,{c:5,t:5,la:1,sp:250,sx:1,sy:1}[f],{la:'°',sp:' rpm'}[f]||' yards');
-    s+=`<div class="panel cdclub"><div class="cdrow"><b>${esc(cb.n)}</b><label>Carry${inp('c',u.c,Math.round(cb.carry),'carry')}</label><label>Total${inp('t',u.t,Math.round(cb.carry+cb.roll),'total')}</label></div>
-    <details class="how" id="cdk_${esc(k)}"><summary>Launch, spin, spread${cb.logN?` · ${cb.logN} logged shot${cb.logN===1?'':'s'}`:''}</summary><div class="cdrow"><label>Launch °${inp('la',u.la,cb.la,'launch angle')}</label><label>Spin rpm${inp('sp',u.sp,cb.sp,'spin')}</label></div>
-    <div class="cdrow"><label>Spread L/R ±${inp('sx',u.sx,Math.round(cb.sx),'left right spread yards')}</label><label>Long/short ±${inp('sy',u.sy,Math.round(cb.sy),'long short spread yards')}</label></div>
-    <div class="sub">Spread = one standard deviation in yards. ${cb.ds==='logged'?`Using your ${cb.logN} logged approaches (bias ${cdSide(cb.bx,'left','right')}, ${cdSide(cb.by,'short','long')}). Typing values overrides them.`:cb.logN>=2?`${cb.logN} logged approaches so far; the caddy uses them from ${CD_LOGN}.`:'Log approach dispersion with this club to replace the estimate.'}${CD_TE.has(cb.t)?' Launch and spin for this club extend the Tour table (estimate).':''}</div></details></div>`});
-  return s;
-}
+function cdBagView(){return bagPanel(false)}
 function cdTypesView(){
   const c=cdData(),R=state.hand!=='L';
   let s=`<div class="sub" style="margin-bottom:6px">How each shot changes your stock shot. <b>Carry %</b> applies to every club; a yardage typed for a club overrides it. Launch and spin changes set how much the wind moves it. Comfort 0 hides a shot.</div>`;
@@ -3312,7 +3303,7 @@ function act(a,v){
     case 'sel':state.shot.el=v;break;
     case 'spen':state.shot.pen=+v;break;
     case 'ssreset':state.shot=ssDefault();break;
-    case 'nav':state.view=v;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
+    case 'nav':state.view=v==='quick'?'play':v;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
     case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
     case 'cdsub':state.cdSub=v;window.scrollTo(0,0);break;
     case 'cdlie':cdSit().lie=v;break;
@@ -3423,7 +3414,7 @@ function act(a,v){
     case 'gl':if(h)h.gl=h.gl===v?null:v;break;
     case 'gc':if(h){rcClear(h,null,'gc');h.gc=+v;h.gct=1;clampPutts(h)}break;
     case 'tc':if(h){h.tc=v;h.tcT=1}break;
-    case 'bagopen':state.bagOpen=!state.bagOpen;state.bagMsg='';break;
+    case 'bagopen':state.bagOpen=!state.bagOpen;state.bagMsg='';if(state.bagOpen)setTimeout(()=>{const e=document.getElementById('bagsheet');if(e){const pin=parseFloat(getComputedStyle(document.getElementById('app')).getPropertyValue('--freezeH'))||0;window.scrollTo({top:Math.max(0,e.getBoundingClientRect().top+scrollY-pin)})}},0);break;
     case 'bagup':case 'bagdn':{const b=bag().slice(),i=+v,j=a==='bagup'?i-1:i+1;if(j>=0&&j<b.length){[b[i],b[j]]=[b[j],b[i]];state.bag=b;state.bagV=2}break}
     case 'bagdel':{const b=bag();if(b.length>1){state.clubNames=Object.assign({},state.clubNames||{},{[v]:clubName(v)});state.bag=b.filter(x=>x!==v);state.bagV=2}break}
     case 'bagadd':{const el=document.getElementById('f-bagnew'),n=cleanName(el?el.value:'',16);state.bagMsg='';
@@ -3531,7 +3522,7 @@ window.addEventListener('resize',()=>{clearTimeout(packDash.t);packDash.t=setTim
 function render(){
   const app=document.getElementById('app');if(!app)return;
   const hgt=app.offsetHeight;app.style.minHeight=hgt+'px';
-  const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='caddy'?viewCaddy():state.view==='quick'?viewQuick():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='stats'?viewStats():state.view==='hist'?viewHist():viewPlay();
+  const body=state.view==='about'?viewAbout():state.view==='shot'?viewShot():state.view==='caddy'?viewCaddy():state.view==='summary'?viewSummary():state.view==='bench'?viewBench():state.view==='stats'?viewStats():state.view==='hist'?viewHist():viewPlay();
   // The shot SG calculator has its own tab (SG Calc), so Play no longer carries a Round entry / calculator toggle.
   const sec=['bench','stats','about'].includes(state.view)?seg([['bench','Benchmarks'],['stats','Reading ±'],['about','Sources &amp; legal']],state.view,'nav','sm')+'<div style="height:10px"></div>':'';
   app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
@@ -3584,17 +3575,9 @@ document.addEventListener('change',e=>{
   else if(t.dataset&&t.dataset.hl){const r=activeRound();if(r){const v=num(t.value);if(!Array.isArray(r.yds))r.yds=Array(18).fill(null);
     r.yds[r.cur]=v>0&&v<800?Math.round(v):null;(r.ydsMan=r.ydsMan||[])[r.cur]=1;save();render()}}
   else if(t.dataset&&t.dataset.hf){const r=activeRound();if(r){const h=r.holes[r.cur],v=num(t.value);if(t.dataset.hf==='dd')h.dd=v>0?Math.round(v):null;else{h.dl=v;if(v!=null&&h.par===4&&!(h.an>=3)){h.ap=bucketOf(v);h.at=1}if(h.par===5){if(v>0&&h.an===2&&!h.at)h.ap=bucketOf(v);autoGc(h);clampPutts(h)}}save();render()}}
-  else if(t.dataset&&t.dataset.q){const r=activeRound();if(r){const[i,f]=t.dataset.q.split(':'),h=r.holes[+i],v=t.value,n=parseInt(v,10);
-    if(f==='par'){h.par=+v;if(h.par!==4&&h.fw==='G')h.fw=null;if(h.par===3){h.fw=null;if(!h.lt)h.lie='T'}}
-    else if(f==='score'){if(n>0){h.score=n;h.t=1}}
-    else if(f==='putts'){if(n>=0){h.putts=n;h.pt=1;h.pd=(h.pd||[]).slice(0,n);while(h.pd.length<n)h.pd.push(null)}}
-    else if(f==='fw'){h.fw=v||null;if(v==='G'){h.gir='Y';h.gt=1;h.ap=null;h.lie=null;h.dl=null}else if(!h.lt&&h.par>=4&&v)h.lie=v==='H'?'F':'R'}
-    else if(f==='gir'){h.gir=v||null;h.gt=v?1:0;h.ga=0}
-    if(h.ga){h.gir=null;h.ga=0}clampPutts(h);h.pm=(h.pm||[]).slice(0,Math.max(0,h.putts-1));h.pr=(h.pr||[]).slice(0,Math.max(0,h.putts-1));h.pk=(h.pk||[]).slice(0,h.putts);autoG(h);
-    h.done=!!(h.t&&h.gir&&(h.par===3||h.fw));
-    if(h.done){const k=ckey(r.course),c=state.courses[k]||(state.courses[k]={name:r.course,pars:[]});(c.pars=c.pars||[])[+i]=h.par}
-    save();render()}}
+
 });
+if(state.view==='quick')state.view='play'; // the Grid screen was removed
 repairHoles(state);save();render();window.scrollTo(0,0); // repair runs once everything is defined (newHole is a const)
 // Claude-only capabilities: present inside a Claude artifact, absent (and skipped) in a normal browser.
 const hasClaude=typeof window!=='undefined'&&window.claude&&window.claude.use;
