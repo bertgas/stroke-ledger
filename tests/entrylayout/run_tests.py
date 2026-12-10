@@ -93,9 +93,9 @@ with sync_playwright() as pw:
             rows = pg.evaluate("[...document.querySelectorAll('.hsec[data-sec=drv] .pdl b')].map(e => e.textContent)")
             check('Shape: Intended shape, Start line, Curve as separate rows in that order', [x for x in rows if x in ('Intended shape', 'Start line', 'Curve')] == ['Intended shape', 'Start line', 'Curve'] and pg.locator('.shx').count() == 0, rows)
             # Golfer handedness lives in the bag editor
-            pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.activeId = null; s.bagOpen = true; T.act('nav', 'play') }")
+            pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.activeId = null; T.act('nav', 'play'); s.bagOpen = true; T.render() }")
             check('Bag editor: Golfer toggle sits inside it and defaults to Right-handed', pg.locator('.panel button[data-a=hand]').count() == 2 and pg.locator('button[data-a=hand][data-v=R].on').count() == 1)
-            pg.click('button[data-a=hand][data-v=L]'); pg.reload(); pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.activeId = null; s.bagOpen = true; T.act('nav', 'play') }")
+            pg.click('button[data-a=hand][data-v=L]'); pg.reload(); pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.activeId = null; T.act('nav', 'play'); s.bagOpen = true; T.render() }")
             check('Left-handed sticks after reopening', pg.locator('button[data-a=hand][data-v=L].on').count() == 1 and pg.evaluate("window.__SL_TEST.state.hand") == 'L')
             pg.click('button[data-a=hand][data-v=R]')
             # Four sections, all collapsed whenever a hole opens
