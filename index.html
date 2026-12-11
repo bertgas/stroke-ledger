@@ -772,7 +772,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-11.8';
+const BUILD='2026-12-11.9';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1913,11 +1913,11 @@ function mapPanel(r){
   const zsrc=!zc?'':zc.man?'Sized by hand. Reset to go back to your club’s spread.':S.ds==='logged'?`From your ${S.n} logged shots with this club${Math.abs(S.bx)>=1||Math.abs(S.by)>=1?` (average miss ${cdSide(S.bx,'left','right')}, ${cdSide(S.by,'short','long')}: the zone sits off your aim point by that much)`:''}.`:S.ds==='yours'?'From the spread you typed in Caddy for this club.':`Estimate for a ${S.carry}-yd carry. Log dispersion with this club and the zone switches to your own shots after ${CD_LOGN} (${S.n} so far).`;
   const lnd=Zs?Zs.land:null,pc=(l,v,cl)=>v?`<span${cl?` class="${cl}"`:''}>${l} <b>${v}%</b></span>`:'';
   const zui=`<div class="hmz"><div class="hmzrow"><label for="hmc">Dispersion zone</label><select id="hmc" data-hmc="1"><option value="">Off</option>${B2.map(c=>`<option value="${esc(c)}"${zc&&zc.k===c?' selected':''}>${esc(clubName(c))} · ${cdClub(c).carry}</option>`).join('')}</select></div>${zc?`
-    <div class="hmland">Aim <b>${Zs.a} yds</b> ${O.you?'from you':'from the tee'} · <b>${Zs.g}</b> to the green center<div class="hmpc">${pc('Green',lnd.green,'g')}${pc('Fairway',lnd.fairway)}${pc('Bunker',lnd.bunker,'bk')}${pc('Water',lnd.water,'wt')}${pc('Rough / other',lnd.other)}</div></div>
+    <div class="hmland"><div class="hmpc">${pc('Green',lnd.green,'g')}${pc('Fairway',lnd.fairway)}${pc('Bunker',lnd.bunker,'bk')}${pc('Water',lnd.water,'wt')}${pc('Rough / other',lnd.other)}</div></div>
     ${[['w','Left / right (yds)','half-width'],['d','Long / short (yds)','half-depth']].map(([f,l,a])=>`<div class="hmzrow"><label>${l}</label><div class="hmst"><button class="tog" data-a="hmzst" data-v="${f}:-1" aria-label="Zone ${a} 2.5 yards less">−</button><b>±${zc[f].toFixed(1).replace(/\.0$/,'')}</b><button class="tog" data-a="hmzst" data-v="${f}:1" aria-label="Zone ${a} 2.5 yards more">+</button></div></div>`).join('')}
     <details class="how"><summary>How the zone works</summary><div class="sub">Drag the zone to move your aim. Outer ring = 2 standard deviations (about 86% of shots), inner = 1 (about 39%). ${zsrc} Landing split is an estimate from mapped areas only: no roll, slopes or wind.</div></details>
     ${zc.man||zc.moved?`<div class="acts" style="margin:6px 0 0"><button data-a="hmzreset">Reset ${esc(clubName(zc.k))} zone</button></div>`:''}`:'<div class="sub">Pick a club to overlay where its shots land, sized from your dispersion.</div>'}</div>`;
-  return `<div class="hmpanel hmfull">${top(sub)}${gbar}<div class="hmwrap"><svg class="hmap${zc?' hm-dragok':''}" viewBox="0 0 ${W.toFixed(1)} ${Hh.toFixed(1)}" data-hk="${esc(r.id)}:${r.cur}" data-x0="${x0}" data-y1="${y1}" role="img" aria-label="Map of hole ${n}. Tap anywhere for the yardage.">${svg}</svg></div><div class="hmbot">${tapTxt||'<div class="sub hmhint">Tap the map for the yardage to any spot and on to the green.</div>'}${zui}<details class="hmdet"${hz.length?'':' '}><summary>Bunkers &amp; water ahead (${hz.length})</summary>${list}</details>${upd}<div class="sub" style="margin-top:6px">±3–5 yds from phone GPS. Map © OpenStreetMap contributors (ODbL); only mapped features show.</div>${m.err?`<div class="flag">${m.err}</div>`:''}</div></div>`;
+  return `<div class="hmpanel hmfull">${top(sub)}${gbar}<div class="hmwrap"><svg class="hmap${zc?' hm-dragok':''}" viewBox="0 0 ${W.toFixed(1)} ${Hh.toFixed(1)}" data-hk="${esc(r.id)}:${r.cur}" data-x0="${x0}" data-y1="${y1}" role="img" aria-label="Map of hole ${n}. Tap anywhere for the yardage.">${svg}</svg></div><div class="hmbot">${Zs?`<div class="hmtap"><b>${Zs.a} yds</b> ${O.you?'from you':'from the tee'} to your aim · then <b>${Zs.g} yds</b> to the green center<div class="sub">Tap or drag to move the aim.</div></div>`:tapTxt||'<div class="sub hmhint">Tap the map for the yardage to any spot and on to the green.</div>'}${zui}<details class="hmdet"${hz.length?'':' '}><summary>Bunkers &amp; water ahead (${hz.length})</summary>${list}</details>${upd}<div class="sub" style="margin-top:6px">±3–5 yds from phone GPS. Map © OpenStreetMap contributors (ODbL); only mapped features show.</div>${m.err?`<div class="flag">${m.err}</div>`:''}</div></div>`;
 }
 const hmRef=m=>m&&(m.pos&&(!m.anchor||gpsLL(m.pos,m.anchor)<MAP_NEAR)?m.pos:m.anchor||m.pos);
 // Screen point -> map units, from the SVG's box and viewBox ("meet" scaling, centred), inside its border. Safari on iPhone returns
@@ -1931,7 +1931,9 @@ function mapTap(svg,e){if(hmDrag.moved){hmDrag.moved=false;return}
   const m=state.map,r=activeRound();if(!m||!m.d||!r)return;const h=hmHole(r,m);if(!h)return;
   const q=hmSvgPt(svg,e.clientX,e.clientY);
   const x=q.x+ +svg.dataset.x0,y=+svg.dataset.y1-q.y;
-  m.pick={k:r.id+':'+r.cur,p:hmFrame(h).from(x,y)};render();
+  const p=hmFrame(h).from(x,y);
+  // With a dispersion zone on this hole, a tap moves its aim there (the zone's yardages and landing split follow); else it measures.
+  if(m.cone&&m.cone.k&&m.cone.hk===r.id+':'+r.cur){m.cone.aim=p;m.cone.moved=true;m.pick=null}else m.pick={k:r.id+':'+r.cur,p};render();
 }
 // Drag: pointer listeners sit on the document so the map can be redrawn under the finger; the view box does not depend on the zone.
 const hmDrag={on:false,moved:false,inv:null,x0:0,y1:0};let hmRaf=0;

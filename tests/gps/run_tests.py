@@ -120,11 +120,15 @@ with sync_playwright() as pw:
     pos(0); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
     dc = pg.evaluate("window.__SL_TEST.hmSpread('D').carry")
     pg.select_option('select[data-hmc]', 'D'); t = pg.inner_text('.hmpanel')
-    a = int(_re.search(r'Aim (\d+) yds', t).group(1))
+    a = int(_re.search(r'(\d+) yds from (?:you|the tee) to your aim', t).group(1))
     check('Driver zone from the tee: aim placed at the driver carry along the hole', abs(a - dc) <= 1 and pg.locator('.hm-cone ellipse').count() == 2, (a, dc))
     pcs = [int(x) for x in _re.findall(r'(\d+)%', pg.inner_text('.hmpc'))]
     check('...landing split shown and adds to ~100%; estimate source explained', 98 <= sum(pcs) <= 102 and 'Estimate for a' in pg.text_content('.hmpanel') and 'after 8' in pg.text_content('.hmpanel'), (pcs, t[-300:]))
     z0 = pg.evaluate('JSON.stringify(window.__SL_TEST.state.map.cone)')
+    on_pin = tap_on('.hm-pin'); t = pg.inner_text('.hmtap'); g_pct = int((_re.search(r'Green (\d+)%', pg.inner_text('.hmpc')) or [0, 0])[1])
+    check('Zone on: tapping the green moves the aim there (≈400 from you, ≈0 to go), no separate tap marker, landing split follows',
+          len(on_pin) == 2 and abs(on_pin[0] - 400) <= 3 and on_pin[1] <= 3 and 'to your aim' in t and pg.locator('.hm-tapdot').count() == 0 and pg.evaluate('window.__SL_TEST.state.map.cone.moved') and g_pct > 10, (on_pin, t, g_pct))
+    pg.click('button[data-a=hmzreset]')
     w0 = pg.evaluate('window.__SL_TEST.state.map.cone.w')
     check('Club default zone sits on the 2.5-yd grid', w0 % 2.5 == 0, w0)
     pg.click('button[data-a=hmzst][data-v="w:1"]'); pg.click('button[data-a=hmzst][data-v="w:1"]'); pg.click('button[data-a=hmzst][data-v="d:-1"]')
