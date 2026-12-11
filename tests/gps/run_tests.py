@@ -185,6 +185,22 @@ with sync_playwright() as pw:
     if pg.locator('button[data-a=hmap]').count() == 0: pg.click('button[data-a=nav][data-v=play]')
     n0 = len(noms); pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=15000)
     check('Published map for "Test GC" (name match): opens with all servers down, no name lookup', pg.locator('.hm-gr').count() >= 1 and len(noms) == n0)
+    # Touch phone: a finger tap (touch + pointer events) with a zone on moves the aim; a tap with no zone measures
+    mctx = br.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, permissions=['geolocation'], geolocation={'latitude': LAT0, 'longitude': LON0, 'accuracy': 3})
+    mp_ = mctx.new_page(); mp_.on('pageerror', lambda e: errs.append(str(e)))
+    mp_.route('https://overpass-api.de/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(FIX), headers={'Access-Control-Allow-Origin': '*'}))
+    mp_.route('https://nominatim.openstreetmap.org/**', lambda r: r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps([{'lat': str(LAT0), 'lon': str(LON0), 'category': 'leisure', 'type': 'golf_course', 'display_name': 'Test GC'}])))
+    mp_.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); mp_.goto('http://127.0.0.1:8731/'); mp_.evaluate('localStorage.clear()'); mp_.reload()
+    mp_.tap('button[data-a=nav][data-v=play]'); mp_.tap('button[data-a=gpson][data-v="1"]'); mp_.fill('#f-course', 'Test GC'); mp_.tap('button[data-a=start]')
+    mp_.tap('button[data-a=hmap]'); mp_.wait_for_selector('svg.hmap', timeout=10000)
+    bb = mp_.locator('.hm-pin').bounding_box(); mp_.touchscreen.tap(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); mp_.wait_for_timeout(200)
+    tt = mp_.inner_text('.hmtap'); nn = [int(x) for x in _re.findall(r'(\d+) yds', tt)]
+    check('Touch: finger tap on the green with no zone measures 400 then 0', len(nn) == 2 and abs(nn[0] - 400) <= 3 and nn[1] <= 3, tt)
+    mp_.select_option('select[data-hmc]', '7i'); a0 = mp_.evaluate('window.__SL_TEST.state.map.cone.aim')
+    bb = mp_.locator('.hm-pin').bounding_box(); mp_.touchscreen.tap(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); mp_.wait_for_timeout(200)
+    tt = mp_.inner_text('.hmtap'); nn = [int(x) for x in _re.findall(r'(\d+) yds', tt)]
+    check('Touch: zone starts at the 7-iron carry, then a finger tap on the green moves the aim there', a0 != mp_.evaluate('window.__SL_TEST.state.map.cone.aim') and 'to your aim' in tt and len(nn) == 2 and abs(nn[0] - 400) <= 3 and nn[1] <= 3, (tt, a0))
+    mctx.close()
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()
 srv.terminate()
