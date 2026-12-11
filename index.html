@@ -131,6 +131,14 @@ main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-b
 .cta:disabled{opacity:.4;cursor:not-allowed}
 .hint{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
 .flag{font-size:13px;color:var(--amber);margin-top:6px}
+.hmfull{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px);margin:0}
+.hmtop{display:flex;align-items:center;gap:10px;padding:8px 0 4px}.hmtt{flex:1;min-width:0;display:flex;flex-direction:column}.hmtt b{font-size:20px;letter-spacing:-.02em}.hmtt span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hmnav{display:flex;gap:6px}.hmnav .tog,.hmx{min-width:44px;min-height:44px;font-size:20px;padding:0}.hmnav .tog:disabled{opacity:.35}
+.hmgbar{display:flex;justify-content:space-around;align-items:baseline;padding:0 0 6px;font-size:13px;color:var(--muted)}.hmgbar b{color:var(--ink);font-size:17px}.hmgbar .c b{font-size:30px;font-weight:600}
+.hmwrap{flex:1 1 auto;min-height:0;position:relative}.hmwrap svg.hmap{position:absolute;inset:0;width:100%;height:100%;max-height:none}
+.hmbot{flex:0 1 auto;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 0 8px;border-top:1px solid var(--line);margin-top:6px}
+.hmbot .hmz{margin-top:4px;padding-top:6px}.hmbot .hmzrow{margin:4px 0}.hmbot .hmzrow label{flex:0 1 auto}.hmdet summary{font-size:14px;padding:6px 0;cursor:pointer}.hmmsg{padding:16px 0}
+body.hmlock{overflow:hidden}
 .hmapbtn{font-size:14px;min-height:34px;padding:4px 12px;margin-left:10px;vertical-align:middle;letter-spacing:0;font-weight:500}
 .hmpanel{padding:12px}.hmhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:8px}
 .hmg{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}.hmg b{color:var(--ink);font-size:16px}.hmg .c{font-size:34px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;line-height:1}.hmg .c small{font-size:11px;color:var(--muted);font-weight:400}
@@ -145,7 +153,7 @@ svg.hmap{display:block;width:100%;max-height:62vh;border:1px solid var(--edge);b
 .hm-z2{fill:var(--ink);fill-opacity:.07;stroke:var(--ink);stroke-opacity:.7}.hm-z1{fill:var(--ink);fill-opacity:.08;stroke:var(--ink);stroke-opacity:.35}.hm-zgrab{fill:transparent;cursor:grab}
 svg.hmap.hm-dragok .hm-cone,svg.hmap.hm-dragok .hm-aimpt,svg.hmap.hm-dragok .hm-al{touch-action:none;cursor:grab}
 .hmz{margin:10px 0 4px;padding:10px 0 2px;border-top:1px solid var(--line)}.hmzrow{display:flex;align-items:center;gap:10px;margin:6px 0}.hmzrow label{flex:0 0 46%;font-size:14px}.hmzrow select,.hmzrow input[type=range]{flex:1;min-width:0}.hmzrow input[type=range]{accent-color:var(--ink)}
-.hmst{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:8px}.hmst .tog{min-width:52px;min-height:44px;font-size:20px;padding:0}.hmst b{min-width:52px;text-align:center;font-size:17px}
+.hmst{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}.hmst .tog{min-width:44px;min-height:44px;font-size:20px;padding:0;flex:0 0 auto}.hmst b{min-width:58px;text-align:center;font-size:17px}
 .hmland{font-size:14px;margin:6px 0}.hmpc{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13px;color:var(--muted)}.hmpc b{color:var(--ink)}.hmpc .g b{color:var(--green)}.hmpc .wt b,.hmpc .bk b{color:var(--red)}
 .hmk.hm-bk{background:var(--bunker);border:1px solid var(--edge)}.hmk.hm-wt{background:var(--water);border:1px solid var(--water-edge)}
 .hmk{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -764,7 +772,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-11.7';
+const BUILD='2026-12-11.8';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1865,10 +1873,13 @@ function hmConeSet(h,O,k){const S=hmSpread(k);const snap=v=>Math.min(60,Math.max
 const HM_ON=600;// metres from the hole line beyond which you are "not on this hole": distances then run from the tee
 function hmOrigin(h,m){if(m&&m.pos&&hmRef(m)===m.pos&&gpsToLine(m.pos,h.line)<HM_ON)return{p:m.pos,you:true};return{p:h.line[0],you:false}}
 function mapPanel(r){
-  const m=state.map||{},n=r.cur+1,close='<div class="acts" style="margin:8px 0"><button data-a="hmap">Back to hole '+n+'</button>'+(m.d?'<button data-a="hmapgo"'+(m.busy?' disabled':'')+'>'+(m.busy?'Locating…':'Update my position')+'</button>':'')+'</div>';
-  if(!m.d)return `<div class="panel hmpanel">${m.err?`<div class="flag">${m.err}</div>`:'<div class="sub">Locating you and loading the course map…</div>'}${close}</div>`;
+  const m=state.map||{},n=r.cur+1,hp=r.holes[r.cur]&&r.holes[r.cur].par;
+  // Full screen: top bar (close, hole, previous / next), green numbers, the map filling the middle, controls in a short scroll below.
+  const top=sub=>`<div class="hmtop"><button class="tog hmx" data-a="hmap" aria-label="Close map, back to hole ${n}">✕</button><div class="hmtt"><b>Hole ${n}${hp?' · Par '+hp:''}</b>${sub?`<span>${sub}</span>`:''}</div><div class="hmnav"><button class="tog" data-a="hmhole" data-v="-1"${n<=1?' disabled':''} aria-label="Previous hole">‹</button><button class="tog" data-a="hmhole" data-v="1"${n>=r.nHoles?' disabled':''} aria-label="Next hole">›</button></div></div>`;
+  const upd=m.d||m.err?`<div class="acts" style="margin:8px 0 0"><button data-a="hmapgo"${m.busy?' disabled':''}>${m.busy?'Locating…':'Update my position'}</button></div>`:'';
+  if(!m.d)return `<div class="hmpanel hmfull">${top('')}<div class="hmmsg">${m.err?`<div class="flag">${m.err}</div>`:'<div class="sub">Locating you and loading the course map…</div>'}${upd}</div></div>`;
   const cands=m.d.h.filter(x=>x.n===n);
-  if(!cands.length)return `<div class="panel hmpanel"><div class="flag">OpenStreetMap has no hole ${n} near ${m.pos?'you':'the last course loaded'}${m.d.h.length?' (mapped: '+[...new Set(m.d.h.map(x=>x.n))].sort((a,b)=>a-b).join(', ')+')':''}.</div>${close}</div>`;
+  if(!cands.length)return `<div class="hmpanel hmfull">${top('')}<div class="hmmsg"><div class="flag">OpenStreetMap has no hole ${n} near ${m.pos?'you':'the last course loaded'}${m.d.h.length?' (mapped: '+[...new Set(m.d.h.map(x=>x.n))].sort((a,b)=>a-b).join(', ')+')':''}.</div>${upd}</div></div>`;
   const h=hmHole(r,m);
   const fr=hmFrame(h),F=hmFeats(h,m.d.f),O=hmOrigin(h,m),P=fr.to(O.p);
   // Bounds: hole line, green and the corridor, plus you if you are on the hole.
@@ -1895,17 +1906,18 @@ function mapPanel(r){
   svg+=O.you?`<circle class="hm-you" cx="${sx(P)}" cy="${sy(P)}" r="${(5*k).toFixed(1)}" stroke-width="${(2*k).toFixed(1)}"/>`:'';
   const g=gpsGreen([h],n,O.p),acc=m.acc!=null?Math.round(m.acc):null;
   const hz=hmHazards(h,F,O.p,fr),nm={bunker:'Bunker',water:'Water'};
-  const head=`<div class="hmhead"><div><b>Hole ${n}</b><div class="sub">${O.you?'From you'+(acc!=null?' · GPS ±'+acc+' yds':''):m.note||(m.pos?'You are not on this hole: distances from the tee':'No position: distances from the tee')}</div></div><div class="hmg"><span>Back <b>${g.b!=null?Math.round(g.b):'–'}</b></span><span class="c">${Math.round(g.c)}<small>center</small></span><span>Front <b>${g.f!=null?Math.round(g.f):'–'}</b></span></div></div>`;
+  const sub=O.you?'From you'+(acc!=null?' · GPS ±'+acc+' yds':''):m.note||(m.pos?'Not on this hole: distances from the tee':'No position: distances from the tee');
+  const gbar=`<div class="hmgbar"><span>Front <b>${g.f!=null?Math.round(g.f):'–'}</b></span><span class="c"><b>${Math.round(g.c)}</b> center</span><span>Back <b>${g.b!=null?Math.round(g.b):'–'}</b></span></div>`;
   const list=hz.length?`<table class="hmhz"><thead><tr><th>Ahead</th><th>Side</th><th>Front</th><th>Carry</th></tr></thead><tbody>${hz.map(z=>`<tr><td><i class="hmk ${cls[z.k]}"></i>${nm[z.k]}</td><td>${z.side}</td><td>${Math.round(z.f)}</td><td>${Math.round(z.c)}</td></tr>`).join('')}</tbody></table>`:'<div class="sub">No bunkers or water mapped ahead on this hole.</div>';
   const B2=bag(),zc=Zs?Zs.z:null,S=zc?hmSpread(zc.k):null;
   const zsrc=!zc?'':zc.man?'Sized by hand. Reset to go back to your club’s spread.':S.ds==='logged'?`From your ${S.n} logged shots with this club${Math.abs(S.bx)>=1||Math.abs(S.by)>=1?` (average miss ${cdSide(S.bx,'left','right')}, ${cdSide(S.by,'short','long')}: the zone sits off your aim point by that much)`:''}.`:S.ds==='yours'?'From the spread you typed in Caddy for this club.':`Estimate for a ${S.carry}-yd carry. Log dispersion with this club and the zone switches to your own shots after ${CD_LOGN} (${S.n} so far).`;
   const lnd=Zs?Zs.land:null,pc=(l,v,cl)=>v?`<span${cl?` class="${cl}"`:''}>${l} <b>${v}%</b></span>`:'';
   const zui=`<div class="hmz"><div class="hmzrow"><label for="hmc">Dispersion zone</label><select id="hmc" data-hmc="1"><option value="">Off</option>${B2.map(c=>`<option value="${esc(c)}"${zc&&zc.k===c?' selected':''}>${esc(clubName(c))} · ${cdClub(c).carry}</option>`).join('')}</select></div>${zc?`
     <div class="hmland">Aim <b>${Zs.a} yds</b> ${O.you?'from you':'from the tee'} · <b>${Zs.g}</b> to the green center<div class="hmpc">${pc('Green',lnd.green,'g')}${pc('Fairway',lnd.fairway)}${pc('Bunker',lnd.bunker,'bk')}${pc('Water',lnd.water,'wt')}${pc('Rough / other',lnd.other)}</div></div>
-    ${[['w','Left / right','half-width'],['d','Long / short','half-depth']].map(([f,l,a])=>`<div class="hmzrow"><label>${l}</label><div class="hmst"><button class="tog" data-a="hmzst" data-v="${f}:-1" aria-label="Zone ${a} 2.5 yards less">−</button><b>±${zc[f].toFixed(1).replace(/\.0$/,'')}</b><span class="sub">yds</span><button class="tog" data-a="hmzst" data-v="${f}:1" aria-label="Zone ${a} 2.5 yards more">+</button></div></div>`).join('')}
-    <div class="sub">Drag the zone to move your aim. Outer ring = 2 standard deviations (about 86% of shots), inner = 1 (about 39%). ${zsrc} Landing split is an estimate from mapped areas only: no roll, slopes or wind.</div>
+    ${[['w','Left / right (yds)','half-width'],['d','Long / short (yds)','half-depth']].map(([f,l,a])=>`<div class="hmzrow"><label>${l}</label><div class="hmst"><button class="tog" data-a="hmzst" data-v="${f}:-1" aria-label="Zone ${a} 2.5 yards less">−</button><b>±${zc[f].toFixed(1).replace(/\.0$/,'')}</b><button class="tog" data-a="hmzst" data-v="${f}:1" aria-label="Zone ${a} 2.5 yards more">+</button></div></div>`).join('')}
+    <details class="how"><summary>How the zone works</summary><div class="sub">Drag the zone to move your aim. Outer ring = 2 standard deviations (about 86% of shots), inner = 1 (about 39%). ${zsrc} Landing split is an estimate from mapped areas only: no roll, slopes or wind.</div></details>
     ${zc.man||zc.moved?`<div class="acts" style="margin:6px 0 0"><button data-a="hmzreset">Reset ${esc(clubName(zc.k))} zone</button></div>`:''}`:'<div class="sub">Pick a club to overlay where its shots land, sized from your dispersion.</div>'}</div>`;
-  return `<div class="panel hmpanel">${head}<svg class="hmap${zc?' hm-dragok':''}" viewBox="0 0 ${W.toFixed(1)} ${Hh.toFixed(1)}" data-hk="${esc(r.id)}:${r.cur}" data-x0="${x0}" data-y1="${y1}" role="img" aria-label="Map of hole ${n}. Tap anywhere for the yardage.">${svg}</svg>${tapTxt||'<div class="sub hmhint">Tap anywhere on the map for the yardage to it and from it to the green.</div>'}${zui}${list}<div class="sub" style="margin-top:6px">Yards, ±3–5 yds from phone GPS; trust it less inside 30 yds. Map © OpenStreetMap contributors (ODbL); features only show if they are mapped.</div>${m.err?`<div class="flag">${m.err}</div>`:''}${close}</div>`;
+  return `<div class="hmpanel hmfull">${top(sub)}${gbar}<div class="hmwrap"><svg class="hmap${zc?' hm-dragok':''}" viewBox="0 0 ${W.toFixed(1)} ${Hh.toFixed(1)}" data-hk="${esc(r.id)}:${r.cur}" data-x0="${x0}" data-y1="${y1}" role="img" aria-label="Map of hole ${n}. Tap anywhere for the yardage.">${svg}</svg></div><div class="hmbot">${tapTxt||'<div class="sub hmhint">Tap the map for the yardage to any spot and on to the green.</div>'}${zui}<details class="hmdet"${hz.length?'':' '}><summary>Bunkers &amp; water ahead (${hz.length})</summary>${list}</details>${upd}<div class="sub" style="margin-top:6px">±3–5 yds from phone GPS. Map © OpenStreetMap contributors (ODbL); only mapped features show.</div>${m.err?`<div class="flag">${m.err}</div>`:''}</div></div>`;
 }
 const hmRef=m=>m&&(m.pos&&(!m.anchor||gpsLL(m.pos,m.anchor)<MAP_NEAR)?m.pos:m.anchor||m.pos);
 // Screen point -> map units, from the SVG's box and viewBox ("meet" scaling, centred), inside its border. Safari on iPhone returns
@@ -1915,8 +1927,8 @@ function hmSvgPt(svg,cx,cy){const b=svg.getBoundingClientRect(),cs=getComputedSt
   return{x:vb.x+(cx-b.left-bl-(w-vb.width*k)/2)/k,y:vb.y+(cy-b.top-bt-(h-vb.height*k)/2)/k}}
 function hmHole(r,m){const n=r.cur+1,c=m&&m.d?m.d.h.filter(x=>x.n===n):[],p=hmRef(m);if(!c.length)return null;return p&&c.length>1?c.slice().sort((a,b)=>gpsToLine(p,a.line)-gpsToLine(p,b.line))[0]:c[0]}
 function mapTap(svg,e){if(hmDrag.moved){hmDrag.moved=false;return}
-  const m=state.map,r=activeRound();if(!m||!m.d||!r)return;const n=r.cur+1,cands=m.d.h.filter(x=>x.n===n);if(!cands.length)return;
-  const h=m.pos&&cands.length>1?cands.slice().sort((a,b)=>gpsToLine(m.pos,a.line)-gpsToLine(m.pos,b.line))[0]:cands[0];
+  // Same hole as the map draws (hmHole): several courses nearby can share hole numbers.
+  const m=state.map,r=activeRound();if(!m||!m.d||!r)return;const h=hmHole(r,m);if(!h)return;
   const q=hmSvgPt(svg,e.clientX,e.clientY);
   const x=q.x+ +svg.dataset.x0,y=+svg.dataset.y1-q.y;
   m.pick={k:r.id+':'+r.cur,p:hmFrame(h).from(x,y)};render();
@@ -3766,6 +3778,7 @@ function act(a,v){
         if(k!=='pen')secSet(r,k,true);setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});(e.closest('.field')||e).classList.add('pulse')}},30);break}
       if(miss.length&&entryMode()==='guided'){const id={'need-fw':'fw','need-gir':'gir','need-arg':h0.gd?'gl':'gd','need-pd':'putts'}[miss[0][0]],x=gQs(r,h0).find(q=>q.id===id);if(x){gTo(r,x.id,x.sec);break}}if(miss.length){const k={'need-fw':'drv','need-gir':'app','need-arg':'atg','need-pd':'put'}[miss[0][0]];if(k)secSet(r,k,true);setTimeout(()=>{const e=document.getElementById(miss[0][0]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.closest('.field')&&e.closest('.field').classList.add('pulse')}},30)}else saveHole(r)}break;
     case 'jump':if(r)r.cur=+v;break;
+    case 'hmhole':if(r){const c=Math.min(r.nHoles-1,Math.max(0,r.cur+ +v));if(c!==r.cur){r.cur=c;if(state.map)state.map.pick=null}}break;
     // Finish asks for conditions in a sheet first (wind and course are judged best at the end of the round); a round with no holes saved just closes.
     case 'finish':if(r){if(doneCount(r))state.finishAsk=r.id;else finish(r)}break;
     case 'finishgo':state.finishAsk=null;if(r)finish(r);break;
@@ -3833,6 +3846,7 @@ function render(){
   requestAnimationFrame(pinLayout);
   app.innerHTML=finishSheet()+sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
   packDash();
+  document.body.classList.toggle('hmlock',!!app.querySelector('.hmfull'));
   app.style.minHeight='';
   const nv={quick:'play',about:'bench',stats:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
 }
@@ -3909,7 +3923,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={hmHole,hmFrame,hmSpread,shOut,shotConflicts,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,cdFly,cdCal,cdClub,cdPlan,cdIn,cdAdvise,cdPlaysLike,cdFeel,cdFeelIf,cdWind,cdType,cdCost,cdSit,cdData,cdLog,CD_SH,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={hmSvgPt,hmHole,hmFrame,hmSpread,shOut,shotConflicts,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,cdFly,cdCal,cdClub,cdPlan,cdIn,cdAdvise,cdPlaysLike,cdFeel,cdFeelIf,cdWind,cdType,cdCost,cdSit,cdData,cdLog,CD_SH,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>

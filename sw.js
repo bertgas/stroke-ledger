@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the scorecard opens with no signal on the course.
 // Same-origin files: serve from cache, refresh in the background. Cross-origin requests (course API, fonts) pass through.
-const CACHE = 'stroke-ledger-v56';
+const CACHE = 'stroke-ledger-v57';
 const SHELL = ['./', './index.html', './firebase-config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './privacy.html', './terms.html', './legal.css'];
 
 self.addEventListener('install', e => {
