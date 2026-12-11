@@ -63,7 +63,7 @@ with sync_playwright() as pw:
           '150 yds' in t and ('front 133' in t or 'front 134' in t) and ('back 166' in t or 'back 167' in t) and '© OpenStreetMap contributors' in t, t[t.find('to center') - 20:t.find('to center') + 120])
     import re, urllib.parse
     q = urllib.parse.unquote(calls[0]) if calls else ''
-    check('...one Overpass request, sending the position rounded to 3 decimals (~100 m)', len(calls) == 1 and re.search(r'around:2500,26\.\d{3},-80\.\d{3}\)', q), q)
+    check('...one Overpass request, sending the position rounded to 3 decimals (~100 m)', len(calls) == 1 and re.search(r'around:2000,26\.\d{3},-80\.\d{3}\)', q) and '26.302,-80.200' in q and re.search(r'out geom\(26\.2840,-80\.2201,26\.3200,-80\.1799\)', q), q)
     check('...course B\'s hole 1 (600 m east) is ignored: your hole line is the closest', h.get('dl') == 150)
     # Manual tap clears the tag on that field only
     pg.click('button[data-a=ap][data-v=c]'); h = H()
@@ -145,6 +145,13 @@ with sync_playwright() as pw:
     pg.click('button[data-a=optpanel]'); pg.click('button[data-a=gpson][data-v="0"]')
     check('GPS off: no Map button', pg.locator('button[data-a=hmap]').count() == 0)
     check('GPS state is not saved to storage (busy/message transient)', 'gpsMsg' not in pg.evaluate("localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('stroke')) || '') || ''"))
+    # Main Overpass server busy: the first mirror answers
+    mir = []
+    pg.route('https://overpass-api.de/**', lambda r: r.fulfill(status=504, body='busy', headers={'Access-Control-Allow-Origin': '*'}))
+    pg.route('https://overpass.private.coffee/**', lambda r: (mir.append(1), r.fulfill(status=200, content_type='application/json', body=json.dumps(FIX), headers={'Access-Control-Allow-Origin': '*'})))
+    pg.evaluate("localStorage.removeItem('sl-osm-v2'); window.__SL_TEST.state.map = null; window.__SL_TEST.state.mapOpen = false; window.__SL_TEST.state.gpsOn = true; window.__SL_TEST.render()")
+    pos(0); pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=15000)
+    check('Main map server returns 504: the mirror is used and the map opens', len(mir) == 1)
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()
 srv.terminate()
