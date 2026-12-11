@@ -135,7 +135,7 @@ main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-b
 .hmtop{display:flex;align-items:center;gap:10px;padding:8px 0 4px}.hmtt{flex:1;min-width:0;display:flex;flex-direction:column}.hmtt b{font-size:20px;letter-spacing:-.02em}.hmtt span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hmnav{display:flex;gap:6px}.hmnav .tog,.hmx{min-width:44px;min-height:44px;font-size:20px;padding:0}.hmnav .tog:disabled{opacity:.35}
 .hmgbar{display:flex;justify-content:space-around;align-items:baseline;padding:0 0 6px;font-size:13px;color:var(--muted)}.hmgbar b{color:var(--ink);font-size:17px}.hmgbar .c b{font-size:30px;font-weight:600}
-.hmwrap{flex:1 1 auto;min-height:0;position:relative}.hmwrap svg.hmap{position:absolute;inset:0;width:100%;height:100%;max-height:none}
+.hmwrap{flex:1 1 auto;min-height:0;position:relative}.hmwrap svg.hmap{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:absolute;inset:0;width:100%;height:100%;max-height:none}
 .hmbot{flex:0 1 auto;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 0 8px;border-top:1px solid var(--line);margin-top:6px}
 .hmbot .hmz{margin-top:4px;padding-top:6px}.hmbot .hmzrow{margin:4px 0}.hmbot .hmzrow label{flex:0 1 auto}.hmdet summary{font-size:14px;padding:6px 0;cursor:pointer}.hmmsg{padding:16px 0}
 body.hmlock{overflow:hidden}
@@ -772,7 +772,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-11.9';
+const BUILD='2026-12-11.10';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1926,24 +1926,29 @@ function hmSvgPt(svg,cx,cy){const b=svg.getBoundingClientRect(),cs=getComputedSt
   br=parseFloat(cs.borderRightWidth)||0,bb=parseFloat(cs.borderBottomWidth)||0,w=b.width-bl-br,h=b.height-bt-bb,vb=svg.viewBox.baseVal,k=Math.min(w/vb.width,h/vb.height);
   return{x:vb.x+(cx-b.left-bl-(w-vb.width*k)/2)/k,y:vb.y+(cy-b.top-bt-(h-vb.height*k)/2)/k}}
 function hmHole(r,m){const n=r.cur+1,c=m&&m.d?m.d.h.filter(x=>x.n===n):[],p=hmRef(m);if(!c.length)return null;return p&&c.length>1?c.slice().sort((a,b)=>gpsToLine(p,a.line)-gpsToLine(p,b.line))[0]:c[0]}
-function mapTap(svg,e){if(hmDrag.moved){hmDrag.moved=false;return}
+function mapTap(svg,cx,cy){
   // Same hole as the map draws (hmHole): several courses nearby can share hole numbers.
   const m=state.map,r=activeRound();if(!m||!m.d||!r)return;const h=hmHole(r,m);if(!h)return;
-  const q=hmSvgPt(svg,e.clientX,e.clientY);
+  const q=hmSvgPt(svg,cx,cy);
   const x=q.x+ +svg.dataset.x0,y=+svg.dataset.y1-q.y;
   const p=hmFrame(h).from(x,y);
   // With a dispersion zone on this hole, a tap moves its aim there (the zone's yardages and landing split follow); else it measures.
   if(m.cone&&m.cone.k&&m.cone.hk===r.id+':'+r.cur){m.cone.aim=p;m.cone.moved=true;m.pick=null}else m.pick={k:r.id+':'+r.cur,p};render();
 }
 // Drag: pointer listeners sit on the document so the map can be redrawn under the finger; the view box does not depend on the zone.
-const hmDrag={on:false,moved:false,inv:null,x0:0,y1:0};let hmRaf=0;
+const hmDrag={on:false,down:false,moved:false,svg:null,x0:0,y1:0,sx:0,sy:0};let hmRaf=0;
 function hmRedraw(){if(hmRaf)return;hmRaf=requestAnimationFrame(()=>{hmRaf=0;const el=document.querySelector('.hmpanel'),r=activeRound();if(el&&r&&state.mapOpen){el.outerHTML=mapPanel(r)}})}
-document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('.hm-cone,.hm-aimpt,.hm-al');if(!g)return;const svg=g.ownerSVGElement;
-  Object.assign(hmDrag,{on:true,moved:false,svg,x0:+svg.dataset.x0,y1:+svg.dataset.y1});e.preventDefault()},{passive:false});
-document.addEventListener('pointermove',e=>{if(!hmDrag.on)return;const m=state.map,r=activeRound(),h=r&&hmHole(r,m);if(!h||!m.cone)return;
-  const sv=document.querySelector('svg.hmap')||hmDrag.svg,q=hmSvgPt(sv,e.clientX,e.clientY);m.cone.aim=hmFrame(h).from(q.x+hmDrag.x0,hmDrag.y1-q.y);m.cone.moved=true;hmDrag.moved=true;e.preventDefault();hmRedraw()},{passive:false});
-document.addEventListener('pointerup',()=>{if(hmDrag.on){hmDrag.on=false;if(hmDrag.moved)setTimeout(()=>{hmDrag.moved=false},350)}});
-document.addEventListener('pointercancel',()=>{hmDrag.on=false});
+// Map touches are read as raw pointer events, not clicks (Safari on iPhone does not reliably send a click for a tap on this SVG).
+// Down on the zone / aim = drag it. Down anywhere on the map and up within 8 px = a tap: moves the zone's aim, or measures.
+document.addEventListener('pointerdown',e=>{const svg=e.target.closest&&e.target.closest('svg.hmap');if(!svg)return;
+  const g=e.target.closest('.hm-cone,.hm-aimpt,.hm-al');
+  Object.assign(hmDrag,{on:!!g,moved:false,svg,x0:+svg.dataset.x0,y1:+svg.dataset.y1,sx:e.clientX,sy:e.clientY,down:true});e.preventDefault()},{passive:false});
+document.addEventListener('pointermove',e=>{if(!hmDrag.down)return;if(Math.hypot(e.clientX-hmDrag.sx,e.clientY-hmDrag.sy)>8)hmDrag.moved=true;
+  if(!hmDrag.on||!hmDrag.moved)return;const m=state.map,r=activeRound(),h=r&&hmHole(r,m);if(!h||!m.cone)return;
+  const sv=document.querySelector('svg.hmap')||hmDrag.svg,q=hmSvgPt(sv,e.clientX,e.clientY);m.cone.aim=hmFrame(h).from(q.x+hmDrag.x0,hmDrag.y1-q.y);m.cone.moved=true;e.preventDefault();hmRedraw()},{passive:false});
+document.addEventListener('pointerup',e=>{if(!hmDrag.down)return;const tap=!hmDrag.moved;Object.assign(hmDrag,{down:false,on:false});
+  if(tap){const sv=document.querySelector('svg.hmap')||hmDrag.svg;if(sv)mapTap(sv,e.clientX,e.clientY)}});
+document.addEventListener('pointercancel',()=>{Object.assign(hmDrag,{down:false,on:false})});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.hmc)return;const m=state.map,r=activeRound(),h=r&&hmHole(r,m);if(!h)return;
   m.cone=t.value?Object.assign(hmConeSet(h,hmOrigin(h,m),t.value),{hk:r.id+':'+r.cur}):null;m.pick=null;render()});
 // Where the round's course is: saved on the course (course search gives it; else looked up once by name on OpenStreetMap's
@@ -3852,7 +3857,7 @@ function render(){
   app.style.minHeight='';
   const nv={quick:'play',about:'bench',stats:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
 }
-document.addEventListener('click',e=>{const sb=e.target.closest('.cdsb');if(sb){cdStep(sb);return}const hm=e.target.closest('svg.hmap');if(hm){mapTap(hm,e);return}const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
+document.addEventListener('click',e=>{const sb=e.target.closest('.cdsb');if(sb){cdStep(sb);return}if(e.target.closest('svg.hmap'))return;const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.finishAsk)act('finishx')});
 document.addEventListener('change',e=>{
   const t=e.target;
