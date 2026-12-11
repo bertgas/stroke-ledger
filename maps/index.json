@@ -1,1 +1,90 @@
-[]
+[
+ {
+  "slug": "grande-oaks",
+  "name": "Grande Oaks",
+  "lat": 26.0772,
+  "lon": -80.26152,
+  "file": "grande-oaks.json",
+  "holes": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18
+  ],
+  "features": 401,
+  "t": "2026-12-11"
+ },
+ {
+  "slug": "plantation-preserve",
+  "name": "Plantation Preserve",
+  "lat": 26.11529,
+  "lon": -80.23704,
+  "file": "plantation-preserve.json",
+  "holes": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18
+  ],
+  "features": 269,
+  "t": "2026-12-11"
+ },
+ {
+  "slug": "osprey-point",
+  "name": "Osprey Point",
+  "lat": 26.37083,
+  "lon": -80.24387,
+  "file": "osprey-point.json",
+  "holes": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "features": 285,
+  "t": "2026-12-11"
+ },
+ {
+  "slug": "deer-creek",
+  "name": "Deer Creek",
+  "lat": 26.3238,
+  "lon": -80.14217,
+  "file": "deer-creek.json",
+  "holes": [],
+  "features": 131,
+  "t": "2026-12-11"
+ }
+]
