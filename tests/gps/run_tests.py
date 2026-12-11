@@ -152,6 +152,19 @@ with sync_playwright() as pw:
     pg.evaluate("localStorage.removeItem('sl-osm-v2'); window.__SL_TEST.state.map = null; window.__SL_TEST.state.mapOpen = false; window.__SL_TEST.state.gpsOn = true; window.__SL_TEST.render()")
     pos(0); pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=15000)
     check('Main map server returns 504: the mirror is used and the map opens', len(mir) == 1)
+    # Every Overpass server failing: the error names each one
+    for u in ['https://overpass-api.de/**', 'https://overpass.private.coffee/**', 'https://maps.mail.ru/**']:
+        pg.unroute(u); pg.route(u, lambda r: r.abort())
+    pg.evaluate("localStorage.removeItem('sl-osm-v2'); window.__SL_TEST.state.map = null; window.__SL_TEST.state.mapOpen = false; window.__SL_TEST.render()")
+    pg.click('button[data-a=hmap]'); pg.wait_for_function('window.__SL_TEST.state.map && !window.__SL_TEST.state.map.busy', timeout=15000); t = pg.inner_text('.hmpanel')
+    check('All map servers down: error lists each server and suggests the published list', all(h in t for h in ['overpass-api.de', 'overpass.private.coffee', 'maps.mail.ru']) and 'published list' in t, t)
+    # Published copy (maps/index.json) covers the course: opens with every server down
+    pg.route('http://127.0.0.1:8731/maps/index.json*', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps([{'slug': 'test', 'name': 'Test', 'lat': LAT0, 'lon': LON0, 'file': 'test.json', 'holes': [1, 2], 'features': 9, 't': '2026-12-11'}])))
+    pg.route('http://127.0.0.1:8731/maps/test.json', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(FIX)))
+    pg.click('button[data-a=hmap]'); pg.reload(); pg.wait_for_timeout(300)
+    if pg.locator('button[data-a=hmap]').count() == 0: pg.click('button[data-a=nav][data-v=play]')
+    n0 = len(noms); pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=15000)
+    check('Published map for "Test GC" (name match): opens with all servers down, no name lookup', pg.locator('.hm-gr').count() >= 1 and len(noms) == n0)
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()
 srv.terminate()

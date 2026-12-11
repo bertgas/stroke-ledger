@@ -1,0 +1,33 @@
+# Downloads OpenStreetMap golf data for the courses in maps/courses.json and commits it to maps/, so the app can load those
+# course maps from this site instead of the public Overpass servers. Runs when courses.json changes, on the 1st of each month
+# (to pick up new mapping, e.g. from FairwayMapper), and on demand (Actions -> Course maps -> Run workflow).
+name: Course maps
+on:
+  push:
+    branches: [main]
+    paths: ['maps/courses.json', 'tools/fetch_course_maps.py']
+  schedule:
+    - cron: '17 7 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: course-maps
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download course maps
+        run: python3 tools/fetch_course_maps.py
+      - name: Commit changes
+        run: |
+          git config user.name "course-maps bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add maps/
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update course maps from OpenStreetMap"
+          git push
