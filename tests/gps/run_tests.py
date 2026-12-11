@@ -32,6 +32,11 @@ with sync_playwright() as pw:
     def ovp(route):
         calls.append(route.request.post_data or ''); route.fulfill(status=200, content_type='application/json', body=json.dumps(FIX), headers={'Access-Control-Allow-Origin': '*'})
     pg.route('https://overpass-api.de/**', ovp)
+    noms = []
+    def nom(route):
+        noms.append(route.request.url); route.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'},
+            body=json.dumps([{'lat': str(LAT0 + 0.001), 'lon': str(LON0), 'category': 'leisure', 'type': 'golf_course', 'display_name': 'Test GC, Davie, Florida'}]))
+    pg.route('https://nominatim.openstreetmap.org/**', nom)
     pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8731/'); pg.evaluate('localStorage.clear()'); pg.reload()
     H = lambda: pg.evaluate("(() => { const s = window.__SL_TEST.state, r = s.rounds.find(r => r.id === s.activeId); return r.holes[r.cur] })()")
     S = lambda: pg.evaluate('window.__SL_TEST.state')
@@ -99,7 +104,10 @@ with sync_playwright() as pw:
     rows = pg.evaluate("[...document.querySelectorAll('.hmhz tbody tr')].map(r => [...r.cells].map(c => c.innerText.trim()))")
     check('Update my position at 150 out: bunker behind you drops off, water front 90 / carry 105', rows == [['Water', 'in line', '90', '105']], rows)
     pos(0, 3000); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
-    check('Off the hole (3 km away): says so and measures from the tee', 'not on this hole' in pg.inner_text('.hmpanel') and pg.locator('.hm-you').count() == 0)
+    check('Away from the course (3 km): opens the course anyway, says you are away, measures from the tee', 'away from Test GC' in pg.inner_text('.hmpanel') and pg.locator('.hm-you').count() == 0 and pg.locator('.hm-gr').count() >= 1)
+    check('Course location looked up once by name (Nominatim) and saved on the course', len(noms) == 1 and 'Test%20GC' in noms[0] and pg.evaluate("window.__SL_TEST.state.courses[Object.keys(window.__SL_TEST.state.courses).find(k => k.includes('test'))].geo") == [round(LAT0 + 0.001, 5), LON0], (noms, ))
+    ctx.set_geolocation({'latitude': 40.715, 'longitude': -74.016, 'accuracy': 5}); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
+    check('From Manhattan: still opens the course (from the tee), no new lookup', 'away from Test GC' in pg.inner_text('.hmpanel') and len(noms) == 1 and pg.locator('svg.hmap').count() == 1)
     # ---- Dispersion zone ----
     pos(0); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
     dc = pg.evaluate("window.__SL_TEST.hmSpread('D').carry")
