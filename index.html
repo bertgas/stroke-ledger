@@ -763,7 +763,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-11.3';
+const BUILD='2026-12-11.4';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1662,8 +1662,8 @@ function ogCard(d){
 async function ogPick(id){
   state.scSearchMsg='';state.scDraft=null;state.scDraftSrc=null;state.scSearchBusy=true;render();
   try{
-    const v=ogCard(await ogGet('/api/v1/courses/'+encodeURIComponent(id)));
-    if(v.err)state.scSearchMsg=v.err;else{state.scDraft=v.card;state.scDraftSrc='og';state.scSearchMsg=v.note||''}
+    const d=await ogGet('/api/v1/courses/'+encodeURIComponent(id)),v=ogCard(d);v.raw0=d||{};
+    if(v.err)state.scSearchMsg=v.err;else{const lat=+v.raw0.latitude,lon=+v.raw0.longitude;if(isFinite(lat)&&isFinite(lon)&&(lat||lon))v.card.geo=[+lat.toFixed(5),+lon.toFixed(5)];state.scDraft=v.card;state.scDraftSrc='og';state.scSearchMsg=v.note||''}
   }catch(e){state.scSearchMsg=ogErr(e)}
   state.scSearchBusy=false;
 }
@@ -1710,8 +1710,8 @@ function gpsToLine(p,L){let m=Infinity;const P=L.map(x=>gpsXY(p,x));
 const OSM_K=t=>t.golf==='bunker'?'bunker':t.golf==='water_hazard'||t.golf==='lateral_water_hazard'||t.natural==='water'||t.water?'water':t.golf==='fairway'?'fairway':t.golf==='tee'?'tee':t.golf==='green'?'green':null;
 function osmParse(j){
   const all=j&&Array.isArray(j.elements)?j.elements:[];
-  const els=all.filter(e=>e.type==='way'&&e.tags&&Array.isArray(e.geometry)&&e.geometry.length>1);
-  const geo=e=>e.geometry.map(p=>[+p.lat,+p.lon]);
+  const els=all.filter(e=>e.type==='way'&&e.tags&&Array.isArray(e.geometry)&&e.geometry.filter(p=>p&&p.lat!=null).length>1);
+  const ok=p=>p&&p.lat!=null&&p.lon!=null,geo=e=>e.geometry.filter(ok).map(p=>[+p.lat,+p.lon]);
   const greens=els.filter(e=>e.tags.golf==='green').map(geo).map(g=>(g.length>3&&gpsLL(g[0],g[g.length-1])<0.5?g.slice(0,-1):g));
   const holes=[];
   els.filter(e=>e.tags.golf==='hole').forEach(e=>{const n=parseInt(e.tags.ref,10);if(!(n>=1&&n<=36))return;
@@ -1722,7 +1722,7 @@ function osmParse(j){
   const r5=g=>g.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]),f=[];
   els.forEach(e=>{const k=OSM_K(e.tags);if(k)f.push({k,g:r5(geo(e))})});
   all.filter(e=>e.type==='relation'&&e.tags&&Array.isArray(e.members)).forEach(e=>{const k=OSM_K(e.tags);if(!k)return;
-    e.members.filter(x=>x.role!=='inner'&&Array.isArray(x.geometry)&&x.geometry.length>1).forEach(x=>f.push({k,g:r5(x.geometry.map(p=>[+p.lat,+p.lon]))}))});
+    e.members.filter(x=>x.role!=='inner'&&Array.isArray(x.geometry)).forEach(x=>{const g=x.geometry.filter(ok);if(g.length>1)f.push({k,g:r5(g.map(p=>[+p.lat,+p.lon]))})})});
   return{h:holes,f};
 }
 function osmCache(){try{return JSON.parse(localStorage.getItem(OSM_LS)||'[]')}catch(e){return[]}}
@@ -1730,11 +1730,12 @@ function osmCache(){try{return JSON.parse(localStorage.getItem(OSM_LS)||'[]')}ca
 async function osmLoad(pt){
   const C=osmCache(),now=Date.now(),hit=C.find(x=>now-x.t<90*864e5&&gpsLL(x.p,pt)<1500);
   if(hit)return{h:hit.h,f:hit.f||[]};
-  const A=`(around:2500,${pt[0].toFixed(3)},${pt[1].toFixed(3)})`;
-  const q=`[out:json][timeout:25];(way["golf"~"^(hole|green|bunker|fairway|tee|water_hazard|lateral_water_hazard)$"]${A};way["natural"="water"]${A};relation["natural"="water"]${A};);out geom;`;
+  const R=2500,A=`(around:${R},${pt[0].toFixed(3)},${pt[1].toFixed(3)})`,dl=R/111195,dn=dl/Math.cos(pt[0]*Math.PI/180),bb=[pt[0]-dl,pt[1]-dn,pt[0]+dl,pt[1]+dn].map(x=>x.toFixed(4)).join(',');
+  // Water only inside golf courses, and every outline clipped to the 5 km box: a river or bay next to you no longer swamps the request.
+  const q=`[out:json][timeout:25];(way["leisure"="golf_course"]${A};relation["leisure"="golf_course"]${A};)->.gc;.gc map_to_area->.a;(way["golf"~"^(hole|green|bunker|fairway|tee|water_hazard|lateral_water_hazard)$"]${A};way["natural"="water"](area.a);relation["natural"="water"](area.a););out geom(${bb});`;
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
-  let r;try{r=await fetch(OVP,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal,credentials:'omit'})}catch(e){throw{code:'net'}}finally{clearTimeout(tm)}
-  if(!r.ok)throw{code:'net',status:r.status};
+  let r;try{r=await fetch(OVP,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal,credentials:'omit'})}catch(e){throw{code:ctl.signal.aborted?'slow':'net'}}finally{clearTimeout(tm)}
+  if(!r.ok)throw{code:'http',status:r.status};
   const d=osmParse(await r.json());
   const put=L=>localStorage.setItem(OSM_LS,JSON.stringify(L));
   const L=[{t:now,p:[+pt[0].toFixed(4),+pt[1].toFixed(4)],h:d.h,f:d.f}].concat(C.filter(x=>now-x.t<90*864e5)).slice(0,4);
@@ -1841,13 +1842,13 @@ function hmLand(fr,Z,F){
 function hmConeSet(h,O,k){const S=hmSpread(k);const z={k,w:Math.round(2*S.sx),d:Math.round(2*S.sy),bx:S.bx,by:S.by,man:false};
   z.aim=hmAlong(h,O.p,S.carry/YD);return z}
 const HM_ON=600;// metres from the hole line beyond which you are "not on this hole": distances then run from the tee
-function hmOrigin(h,m){if(m&&m.pos&&gpsToLine(m.pos,h.line)<HM_ON)return{p:m.pos,you:true};return{p:h.line[0],you:false}}
+function hmOrigin(h,m){if(m&&m.pos&&hmRef(m)===m.pos&&gpsToLine(m.pos,h.line)<HM_ON)return{p:m.pos,you:true};return{p:h.line[0],you:false}}
 function mapPanel(r){
   const m=state.map||{},n=r.cur+1,close='<div class="acts" style="margin:8px 0"><button data-a="hmap">Back to hole '+n+'</button>'+(m.d?'<button data-a="hmapgo"'+(m.busy?' disabled':'')+'>'+(m.busy?'Locating…':'Update my position')+'</button>':'')+'</div>';
   if(!m.d)return `<div class="panel hmpanel">${m.err?`<div class="flag">${m.err}</div>`:'<div class="sub">Locating you and loading the course map…</div>'}${close}</div>`;
   const cands=m.d.h.filter(x=>x.n===n);
   if(!cands.length)return `<div class="panel hmpanel"><div class="flag">OpenStreetMap has no hole ${n} near ${m.pos?'you':'the last course loaded'}${m.d.h.length?' (mapped: '+[...new Set(m.d.h.map(x=>x.n))].sort((a,b)=>a-b).join(', ')+')':''}.</div>${close}</div>`;
-  const h=m.pos&&cands.length>1?cands.slice().sort((a,b)=>gpsToLine(m.pos,a.line)-gpsToLine(m.pos,b.line))[0]:cands[0];
+  const h=hmHole(r,m);
   const fr=hmFrame(h),F=hmFeats(h,m.d.f),O=hmOrigin(h,m),P=fr.to(O.p);
   // Bounds: hole line, green and the corridor, plus you if you are on the hole.
   // On the hole: frame from 40 m behind you to the green, so the part still to play fills the screen.
@@ -1873,7 +1874,7 @@ function mapPanel(r){
   svg+=O.you?`<circle class="hm-you" cx="${sx(P)}" cy="${sy(P)}" r="${(5*k).toFixed(1)}" stroke-width="${(2*k).toFixed(1)}"/>`:'';
   const g=gpsGreen([h],n,O.p),acc=m.acc!=null?Math.round(m.acc):null;
   const hz=hmHazards(h,F,O.p,fr),nm={bunker:'Bunker',water:'Water'};
-  const head=`<div class="hmhead"><div><b>Hole ${n}</b><div class="sub">${O.you?'From you'+(acc!=null?' · GPS ±'+acc+' yds':''):m.pos?'You are not on this hole: distances from the tee':'No position: distances from the tee'}</div></div><div class="hmg"><span>Back <b>${g.b!=null?Math.round(g.b):'–'}</b></span><span class="c">${Math.round(g.c)}<small>center</small></span><span>Front <b>${g.f!=null?Math.round(g.f):'–'}</b></span></div></div>`;
+  const head=`<div class="hmhead"><div><b>Hole ${n}</b><div class="sub">${O.you?'From you'+(acc!=null?' · GPS ±'+acc+' yds':''):m.note||(m.pos?'You are not on this hole: distances from the tee':'No position: distances from the tee')}</div></div><div class="hmg"><span>Back <b>${g.b!=null?Math.round(g.b):'–'}</b></span><span class="c">${Math.round(g.c)}<small>center</small></span><span>Front <b>${g.f!=null?Math.round(g.f):'–'}</b></span></div></div>`;
   const list=hz.length?`<table class="hmhz"><thead><tr><th>Ahead</th><th>Side</th><th>Front</th><th>Carry</th></tr></thead><tbody>${hz.map(z=>`<tr><td><i class="hmk ${cls[z.k]}"></i>${nm[z.k]}</td><td>${z.side}</td><td>${Math.round(z.f)}</td><td>${Math.round(z.c)}</td></tr>`).join('')}</tbody></table>`:'<div class="sub">No bunkers or water mapped ahead on this hole.</div>';
   const B2=bag(),zc=Zs?Zs.z:null,S=zc?hmSpread(zc.k):null;
   const zsrc=!zc?'':zc.man?'Sized by hand. Reset to go back to your club’s spread.':S.ds==='logged'?`From your ${S.n} logged shots with this club${Math.abs(S.bx)>=1||Math.abs(S.by)>=1?` (average miss ${cdSide(S.bx,'left','right')}, ${cdSide(S.by,'short','long')}: the zone sits off your aim point by that much)`:''}.`:S.ds==='yours'?'From the spread you typed in Caddy for this club.':`Estimate for a ${S.carry}-yd carry. Log dispersion with this club and the zone switches to your own shots after ${CD_LOGN} (${S.n} so far).`;
@@ -1886,7 +1887,8 @@ function mapPanel(r){
     ${zc.man||zc.moved?`<div class="acts" style="margin:6px 0 0"><button data-a="hmzreset">Reset ${esc(clubName(zc.k))} zone</button></div>`:''}`:'<div class="sub">Pick a club to overlay where its shots land, sized from your dispersion.</div>'}</div>`;
   return `<div class="panel hmpanel">${head}<svg class="hmap${zc?' hm-dragok':''}" viewBox="0 0 ${W.toFixed(1)} ${Hh.toFixed(1)}" data-hk="${esc(r.id)}:${r.cur}" data-x0="${x0}" data-y1="${y1}" role="img" aria-label="Map of hole ${n}. Tap anywhere for the yardage.">${svg}</svg>${tapTxt||'<div class="sub hmhint">Tap anywhere on the map for the yardage to it and from it to the green.</div>'}${zui}${list}<div class="sub" style="margin-top:6px">Yards, ±3–5 yds from phone GPS; trust it less inside 30 yds. Map © OpenStreetMap contributors (ODbL); features only show if they are mapped.</div>${m.err?`<div class="flag">${m.err}</div>`:''}${close}</div>`;
 }
-function hmHole(r,m){const n=r.cur+1,c=m&&m.d?m.d.h.filter(x=>x.n===n):[];if(!c.length)return null;return m.pos&&c.length>1?c.slice().sort((a,b)=>gpsToLine(m.pos,a.line)-gpsToLine(m.pos,b.line))[0]:c[0]}
+const hmRef=m=>m&&(m.pos&&(!m.anchor||gpsLL(m.pos,m.anchor)<MAP_NEAR)?m.pos:m.anchor||m.pos);
+function hmHole(r,m){const n=r.cur+1,c=m&&m.d?m.d.h.filter(x=>x.n===n):[],p=hmRef(m);if(!c.length)return null;return p&&c.length>1?c.slice().sort((a,b)=>gpsToLine(p,a.line)-gpsToLine(p,b.line))[0]:c[0]}
 function mapTap(svg,e){if(hmDrag.moved){hmDrag.moved=false;return}
   const m=state.map,r=activeRound();if(!m||!m.d||!r)return;const n=r.cur+1,cands=m.d.h.filter(x=>x.n===n);if(!cands.length)return;
   const h=m.pos&&cands.length>1?cands.slice().sort((a,b)=>gpsToLine(m.pos,a.line)-gpsToLine(m.pos,b.line))[0]:cands[0];
@@ -1906,14 +1908,30 @@ document.addEventListener('pointercancel',()=>{hmDrag.on=false});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.hmc)return;const m=state.map,r=activeRound(),h=r&&hmHole(r,m);if(!h)return;
   m.cone=t.value?Object.assign(hmConeSet(h,hmOrigin(h,m),t.value),{hk:r.id+':'+r.cur}):null;m.pick=null;render()});
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.hmz)return;const z=state.map&&state.map.cone;if(!z)return;z[t.dataset.hmz]=+t.value;z.man=true;hmRedraw()});
+// Where the round's course is: saved on the course (course search gives it; else looked up once by name on OpenStreetMap's
+// Nominatim and saved). Lets the map open a course from anywhere, with distances from the tee.
+async function courseGeo(r){
+  if(!r||r.course===UNNAMED)return null;const k=ckey(r.course),c=state.courses[k];if(c&&Array.isArray(c.geo))return c.geo;
+  const tryQ=async q=>{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);
+    try{const x=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&q='+encodeURIComponent(q),{signal:ctl.signal,credentials:'omit'});if(!x.ok)return null;
+      const L=await x.json();const g=(Array.isArray(L)?L:[]).find(e=>e.type==='golf_course'||e.category==='leisure'&&/golf/i.test(e.display_name||''))||null;return g?[+(+g.lat).toFixed(5),+(+g.lon).toFixed(5)]:null}
+    catch(e){return null}finally{clearTimeout(tm)}};
+  const geo=await tryQ(r.course)||(/golf/i.test(r.course)?null:await tryQ(r.course+' golf'));
+  if(geo){state.courses[k]=Object.assign(state.courses[k]||{name:r.course,pars:[]},{geo});save()}
+  return geo;
+}
+const MAP_NEAR=3000;// metres: closer than this to the course and the map follows you; further and it opens the course from the tee
 async function mapLoad(){
-  const m=state.map=Object.assign({},state.map||{},{busy:true,err:null});render();
-  let pt=null;
-  try{const c=await gpsFix();m.pos=[c.latitude,c.longitude];m.acc=c.accuracy*YD;pt=m.pos}
-  catch(e){m.pos=null;m.acc=null;m.err=e.code==='denied'?'Location is blocked for this app (Settings → Privacy → Location Services → Safari Websites). Showing distances from the tee.':'No GPS fix. Showing distances from the tee.';
-    const C=osmCache();if(C.length)pt=C[0].p}
-  try{if(pt)m.d=await osmLoad(pt);else if(!m.d)m.err=(m.err?m.err+' ':'')+'Open the map once on the course, with location allowed, to load it.'}
-  catch(e){if(!m.d)m.err='Could not load the course map from OpenStreetMap (no signal?).'}
+  const m=state.map=Object.assign({},state.map||{},{busy:true,err:null,note:null});render();const r=activeRound();
+  const[fix,geo]=await Promise.all([gpsFix().then(c=>c,e=>({fail:e.code})),courseGeo(r)]);
+  if(fix.fail){m.pos=null;m.acc=null;if(fix.fail==='denied')m.note='Location is off for this app (Settings → Privacy → Location Services → Safari Websites), so distances run from the tee.'}
+  else{m.pos=[fix.latitude,fix.longitude];m.acc=fix.accuracy*YD}
+  m.anchor=geo;const near=m.pos&&(!geo||gpsLL(m.pos,geo)<MAP_NEAR);
+  const pt=near?m.pos:geo||(osmCache()[0]||{}).p||null;
+  if(!near&&m.pos&&geo)m.note='You are away from '+esc(r.course)+': distances run from the tee.';
+  if(!pt){m.err=r&&r.course!==UNNAMED?`Could not find “${esc(r.course)}” on OpenStreetMap. Pick the course with Search for a course when you start the round, or use the club's full name.`:'Name the course when you start the round (or be at it with location on) to load its map.';m.busy=false;render();return}
+  try{m.d=await osmLoad(pt);if(!m.d.h.length)m.err=`OpenStreetMap has no numbered holes ${near?'within 2.5 km of you':'at '+esc(r.course)}. If the course is mapped in FairwayMapper or another editor, the holes need their numbers (ref) for the app to use them.`}
+  catch(e){if(!m.d)m.err=e.code==='slow'?'OpenStreetMap took too long to answer. Try again in a minute.':e.code==='http'?`OpenStreetMap's map server is busy (error ${e.status}). Try again in a minute.`:'Could not reach OpenStreetMap (no signal?).'}
   m.busy=false;if(state.map===m)render();
 }
 function seg(items,cur,act,cls2,sug){
@@ -3613,7 +3631,7 @@ function act(a,v){
       const fromAi=src==='edit'?!!old.srcAi:src==='ai',fromOg=src==='edit'?!!old.srcOg:src==='og';
       // Editing a saved card replaces its tees outright (so a cleared value is cleared); a new import merges with tees already on file.
       const tees=src==='edit'?d.tees:Object.assign({},old.tees||{},d.tees);
-      state.courses[k]=Object.assign({},old,{name:d0.name,pars:d.pars,si:d.si,tees,srcAi:fromAi,srcOg:fromOg,edited:!!(d0.edited||(src==='edit'&&old.edited))});
+      state.courses[k]=Object.assign({},old,Array.isArray(d0.geo)?{geo:d0.geo}:{},{name:d0.name,pars:d.pars,si:d.si,tees,srcAi:fromAi,srcOg:fromOg,edited:!!(d0.edited||(src==='edit'&&old.edited))});
       state.setup.course=d0.name;const tn=Object.keys(d.tees);if(tn.length&&!tn.includes(state.setup.tee))state.setup.tee=tn[0];
       state.scNote=v.note||'';
       state.scDraft=null;state.scDraftSrc=null;state.scEdit=false;state.ogResults=null;state.scMsg='';state.scSearchMsg='';state.setup.scOpen=false;state.setup.srchOpen=false;state.setup.sc='';break}
