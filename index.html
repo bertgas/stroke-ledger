@@ -763,7 +763,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-11.5';
+const BUILD='2026-12-11.6';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1728,20 +1728,33 @@ function osmParse(j){
 }
 function osmCache(){try{return JSON.parse(localStorage.getItem(OSM_LS)||'[]')}catch(e){return[]}}
 // Areas fetched within 90 days whose 2.5 km circle holds the point are reused, so a round needs signal once.
+// Course maps published with the app (maps/index.json, built by the Course maps GitHub Action from OpenStreetMap). Checked first,
+// so the courses listed there never depend on the public Overpass servers. The index skips the offline cache when online.
+let mapsIdx=null;
+async function mapsIndex(){if(mapsIdx)return mapsIdx;
+  const tryU=async u=>{try{const r=await fetch(u,{credentials:'same-origin'});return r.ok?await r.json():null}catch(e){return null}};
+  const L=await tryU('./maps/index.json?sl-check='+Date.now())||await tryU('./maps/index.json');mapsIdx=Array.isArray(L)?L:[];return mapsIdx}
+const mapsKey=t=>String(t||'').toLowerCase().replace(/golf|country|club|course|resort|\bgc\b|\bcc\b|\bthe\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+async function mapsByName(name){const k=mapsKey(name);if(!k)return null;const L=await mapsIndex();return L.find(e=>{const e2=mapsKey(e.name);return e2&&(k===e2||k.includes(e2)||e2.includes(k))})||null}
 async function osmLoad(pt){
   const C=osmCache(),now=Date.now(),hit=C.find(x=>now-x.t<90*864e5&&gpsLL(x.p,pt)<1500);
-  if(hit)return{h:hit.h,f:hit.f||[]};
+  if(hit)return{h:hit.h,f:hit.f||[],src:hit.src};
+  const loc=(await mapsIndex()).find(e=>gpsLL([e.lat,e.lon],pt)<2000);
+  if(loc){try{const x=await fetch('./maps/'+encodeURIComponent(loc.file),{credentials:'same-origin'});if(x.ok){const d=osmParse(await x.json());d.src='published '+loc.t;
+    try{localStorage.setItem(OSM_LS,JSON.stringify([{t:now,p:[loc.lat,loc.lon],h:d.h,f:d.f,src:d.src}].concat(C.filter(x=>now-x.t<90*864e5)).slice(0,4)))}catch(e){}
+    return d}}catch(e){}}
   // Only a position rounded to ~100 m leaves the phone, in the radius and in the clip box.
   const R=2000,c0=[+pt[0].toFixed(3),+pt[1].toFixed(3)],A=`(around:${R},${c0[0].toFixed(3)},${c0[1].toFixed(3)})`,dl=R/111195,dn=dl/Math.cos(c0[0]*Math.PI/180),bb=[c0[0]-dl,c0[1]-dn,c0[0]+dl,c0[1]+dn].map(x=>x.toFixed(4)).join(',');
   // Ways only, no area or relation queries: big water relations (rivers, the Everglades) made the server time out. Golf ponds are
   // almost always single ways. Every outline is clipped to the 4 km box so a long canal or shoreline stays small.
   const q=`[out:json][timeout:20];(way["golf"~"^(hole|green|bunker|fairway|tee|water_hazard|lateral_water_hazard)$"]${A};way["natural"="water"]${A};);out geom(${bb});`;
-  let r=null,err=null;
-  for(const url of OVPS){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),22000);
+  let r=null,err=null;const tried=[];
+  for(const url of OVPS){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),22000),host=new URL(url).host;
     try{r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal,credentials:'omit'});
-      if(r.ok)break;err={code:'http',status:r.status};r=null}
-    catch(e){err={code:ctl.signal.aborted?'slow':'net'};r=null}finally{clearTimeout(tm)}
+      if(r.ok)break;err={code:'http',status:r.status};tried.push(host+': error '+r.status);r=null}
+    catch(e){err={code:ctl.signal.aborted?'slow':'net'};tried.push(host+(ctl.signal.aborted?': no answer in 22 s':': refused or unreachable'));r=null}finally{clearTimeout(tm)}
     if(err&&err.code==='net'&&!navigator.onLine)break}
+  if(!r&&err)err.detail=tried.join(' · ');
   if(!r)throw err||{code:'net'};
   const d=osmParse(await r.json());
   const put=L=>localStorage.setItem(OSM_LS,JSON.stringify(L));
@@ -1930,7 +1943,8 @@ async function courseGeo(r){
 const MAP_NEAR=3000;// metres: closer than this to the course and the map follows you; further and it opens the course from the tee
 async function mapLoad(){
   const m=state.map=Object.assign({},state.map||{},{busy:true,err:null,note:null});render();const r=activeRound();
-  const[fix,geo]=await Promise.all([gpsFix().then(c=>c,e=>({fail:e.code})),courseGeo(r)]);
+  const pub=r&&r.course!==UNNAMED?await mapsByName(r.course):null;
+  const[fix,geo]=await Promise.all([gpsFix().then(c=>c,e=>({fail:e.code})),pub?[pub.lat,pub.lon]:courseGeo(r)]);
   if(fix.fail){m.pos=null;m.acc=null;if(fix.fail==='denied')m.note='Location is off for this app (Settings → Privacy → Location Services → Safari Websites), so distances run from the tee.'}
   else{m.pos=[fix.latitude,fix.longitude];m.acc=fix.accuracy*YD}
   m.anchor=geo;const near=m.pos&&(!geo||gpsLL(m.pos,geo)<MAP_NEAR);
@@ -1938,7 +1952,7 @@ async function mapLoad(){
   if(!near&&m.pos&&geo)m.note='You are away from '+esc(r.course)+': distances run from the tee.';
   if(!pt){m.err=r&&r.course!==UNNAMED?`Could not find “${esc(r.course)}” on OpenStreetMap. Pick the course with Search for a course when you start the round, or use the club's full name.`:'Name the course when you start the round (or be at it with location on) to load its map.';m.busy=false;render();return}
   try{m.d=await osmLoad(pt);if(!m.d.h.length)m.err=`OpenStreetMap has no numbered holes ${near?'within 2.5 km of you':'at '+esc(r.course)}. If the course is mapped in FairwayMapper or another editor, the holes need their numbers (ref) for the app to use them.`}
-  catch(e){if(!m.d)m.err=e.code==='slow'?'OpenStreetMap’s map servers all took too long to answer. Try again in a minute.':e.code==='http'?`OpenStreetMap’s map servers are busy (error ${e.status}). Try again in a minute.`:'Could not reach OpenStreetMap (no signal?).'}
+  catch(e){if(!m.d)m.err=(e.code==='slow'?'OpenStreetMap’s map servers took too long to answer.':e.code==='http'?'OpenStreetMap’s map servers are busy.':'Could not reach OpenStreetMap’s map servers.')+(e.detail?`<div class="sub" style="margin-top:4px">${esc(e.detail)}</div>`:'')+'<div class="sub" style="margin-top:4px">Courses in the app’s published list load without these servers; ask to have this course added.</div>'}
   m.busy=false;if(state.map===m)render();
 }
 function seg(items,cur,act,cls2,sug){

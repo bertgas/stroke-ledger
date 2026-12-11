@@ -30,6 +30,7 @@ Values marked **E** in Reference → Benchmarks, and the methods listed under "T
 ## Data licenses
 - Course data: **OpenGolf (OpenGolfAPI)**, https://courses.opengolfapi.org, built on **© OpenStreetMap contributors** (https://www.openstreetmap.org/copyright). Available under the **Open Database License (ODbL) v1.0**: https://opendatacommons.org/licenses/odbl/1-0/
 - GPS distances (optional): golf hole lines and green outlines from **© OpenStreetMap contributors**, read through the Overpass API (https://overpass-api.de) and cached on the device. Available under the **ODbL v1.0**.
+  - Course maps published in `maps/` are extracts of OpenStreetMap data and remain under the ODbL v1.0 (see `maps/README.md`).
   - If this app ever publishes a shared course database derived from this data, ODbL share-alike terms apply to that database.
 
 ## Software
