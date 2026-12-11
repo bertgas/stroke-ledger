@@ -12,7 +12,7 @@
 <a class="back" href="./">← Back to Stroke Ledger</a>
 <div class="card">
 <h1>Privacy Policy</h1>
-<div class="meta">Effective December 4, 2026</div>
+<div class="meta">Effective December 11, 2026</div>
 
 <p>Stroke Ledger is a free golf stat tracker run by Brett Gasaway (“I”, “me”). This policy explains what the app stores, where, who else is involved, and how to delete it. In short: your golf data is used only to show you your stats and keep them in sync. It is not sold, not used for ads, and not shared except with the services needed to run the app.</p>
 
@@ -28,7 +28,8 @@
 <tr><td><b>Golf data:</b> rounds (course names, dates, tees, ratings and slopes, scores, putts, shot results, distances, penalties), saved courses, your bag and club names, benchmark edits, focus areas, and any Handicap Index® you type in.</td><td>To sync your rounds across devices and calculate your stats.</td></tr>
 <tr><td><b>Technical data:</b> Firebase records IP address, browser and device details, and sign-in times.</td><td>Security, abuse prevention and keeping the service running. Google handles this as described in its terms.</td></tr>
 </table>
-<p>The app does not use your location, contacts or photos. It has no advertising, no analytics and no tracking cookies. It uses browser storage (localStorage and IndexedDB) only so it can work offline.</p>
+<p><b>Location (only if you turn on GPS distances):</b> when you tap “GPS to green”, the app reads your phone’s location once to measure the distance to the green. Your position is not saved in your rounds and is not sent to me. To load the course map, the app sends OpenStreetMap’s Overpass API your position rounded to about 100 m, in a request for golf holes within 2.5 km of it. The map is cached on your device. GPS distances are off by default.</p>
+<p>Apart from that optional feature, the app does not use your location. It does not use your contacts or photos. It has no advertising, no analytics and no tracking cookies. It uses browser storage (localStorage and IndexedDB) only so it can work offline.</p>
 
 <h2>3. How I use it</h2>
 <ul>
@@ -43,6 +44,7 @@
 <tr><td>Google Firebase (Authentication, Cloud Firestore), Google LLC. Data stored in the United States.</td><td>Account details and golf data, as above, if you sign in.</td></tr>
 <tr><td>GitHub Pages, GitHub Inc.</td><td>Hosts the app. Like any web host, it receives your IP address when the app loads.</td></tr>
 <tr><td>Google Fonts, Google LLC</td><td>Your IP address and browser details when the app loads its typefaces.</td></tr>
+<tr><td>OpenStreetMap Overpass API (overpass-api.de), run by volunteers for the OpenStreetMap community</td><td>Only with GPS distances on: your approximate position (within 2.5 km of where you are standing) and your IP address, once per course. No account details are sent.</td></tr>
 <tr><td>OpenGolfAPI</td><td>The course name you type in course search, plus your IP address. No account details are sent.</td></tr>
 </table>
 <p>Each of these services handles data under its own privacy policy. I may also disclose information when the law requires it, or to protect the safety of users or the service.</p>

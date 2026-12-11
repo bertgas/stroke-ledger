@@ -7,6 +7,8 @@ Golf stat tracker with strokes-gained output, as a standalone web app.
 - Works offline after the first load (service worker).
 - **Caddy** tab: enter your carries, shot types and the shot in front of you (distance, lie, wind, elevation, where not to miss) and it ranks club + shot options with an aim point. Wind and elevation come from a ball-flight model fitted to Trackman's Tour averages and checked against published wind tests; sources are in Reference → Sources and `NOTICE.md`.
 
+- **GPS distances** (optional, off by default; New round screen or the hole's Optional details → Choose): a "GPS to green" button on yards left, approach distance and chip distance. Phone location to the center of the green, with front and back, from OpenStreetMap hole and green outlines (Overpass API, cached on the device for 90 days). About ±3–5 yds: it refuses a weak fix (over ±15 yds) and never fills a distance inside 30 yds. Distances it fills are tagged `src: {field: "g"}` on the hole; typing or tapping the field by hand clears the tag.
+
 ## Cloud sync (optional, Firebase free plan)
 
 With `firebase-config.js` left as `null`, nothing changes: rounds stay on the device and History → Export is the backup.
