@@ -104,6 +104,13 @@ with sync_playwright() as pw:
         pg.evaluate(f"document.querySelector('{sel}').scrollIntoView({{block: 'center'}})"); bb = pg.locator(sel).bounding_box(); pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)
         return [int(x) for x in _re.findall(r'(\d+) yds', pg.inner_text('.hmtap'))]
     on_pin = tap_on('.hm-pin'); on_tee = tap_on('.hm-tee')
+    def wp(): return pg.evaluate("[...document.querySelectorAll('.hmwp b')].map(b => +b.textContent)")
+    tap_on('polygon.hm-bk'); w1 = wp(); gb = pg.inner_text('.hmgbar')
+    check('Waypoint bar: spot ~240 from the tee, then green front < center < back from the spot (~160 center); top bar stays from the tee', len(w1) == 4 and 230 <= w1[0] <= 255 and w1[1] < w1[2] < w1[3] and 145 <= w1[2] <= 175 and ('Front 383' in gb or 'Front 384' in gb), (w1, gb))
+    tap_on('.hm-pin'); w2 = wp()
+    check('...updates on the next tap: on the pin = 400 to the spot, front 0, center 0', len(w2) == 4 and abs(w2[0] - 400) <= 3 and w2[1] == 0 and w2[2] <= 3, w2)
+    pg.click('.hmwp button[data-a=hmclear]')
+    check('...✕ clears the waypoint bar and the tap marker', pg.locator('.hmwp').count() == 0 and pg.locator('.hm-tapdot').count() == 0)
     check('Tap lands where you tap: on the green center pin = 400 then 0; on the tee box = 0 then 400 (±3)', len(on_pin) == 2 and abs(on_pin[0] - 400) <= 3 and on_pin[1] <= 3 and len(on_tee) == 2 and on_tee[0] <= 3 and abs(on_tee[1] - 400) <= 3, (on_pin, on_tee))
     pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); pg.evaluate('scrollTo(0,0)')
     pos(G1 - 150 * YD); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
@@ -128,6 +135,8 @@ with sync_playwright() as pw:
     on_pin = tap_on('.hm-pin'); t = pg.inner_text('.hmtap'); g_pct = int((_re.search(r'Green (\d+)%', pg.inner_text('.hmpc')) or [0, 0])[1])
     check('Zone on: tapping the green moves the aim there (≈400 from you, ≈0 to go), no separate tap marker, landing split follows',
           len(on_pin) == 2 and abs(on_pin[0] - 400) <= 3 and on_pin[1] <= 3 and 'to your aim' in t and pg.locator('.hm-tapdot').count() == 0 and pg.evaluate('window.__SL_TEST.state.map.cone.moved') and g_pct > 10, (on_pin, t, g_pct))
+    zw = pg.evaluate("[...document.querySelectorAll('.hmwp b')].map(b => +b.textContent)")
+    check('Zone on: waypoint bar reads Aim from the aim point (≈400, center ≈0), no ✕', len(zw) == 4 and abs(zw[0] - 400) <= 3 and zw[2] <= 3 and 'Aim' in pg.inner_text('.hmwp') and pg.locator('.hmwp button').count() == 0, zw)
     pg.click('button[data-a=hmzreset]')
     w0 = pg.evaluate('window.__SL_TEST.state.map.cone.w')
     check('Club default zone sits on the 2.5-yd grid', w0 % 2.5 == 0, w0)
