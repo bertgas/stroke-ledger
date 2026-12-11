@@ -17,7 +17,13 @@ def way(i, tags, pts): return {'type': 'way', 'id': i, 'tags': tags, 'geometry':
 # Course B 600 m east also has a hole 1 (green 300 yds north of its tee); course A has hole 2 with no green area (line end used).
 FIX = {'elements': [way(1, {'golf': 'hole', 'ref': '1'}, [at(0), at(G1)]), way(2, {'golf': 'green'}, sq(G1, 0)),
                     way(3, {'golf': 'hole', 'ref': '1'}, [at(0, 600), at(300 * YD, 600)]), way(4, {'golf': 'green'}, sq(300 * YD, 600)),
-                    way(5, {'golf': 'hole', 'ref': '2'}, [at(G1 + 40, 0), at(G1 + 40 + 180 * YD, 0)])]}
+                    way(5, {'golf': 'hole', 'ref': '2'}, [at(G1 + 40, 0), at(G1 + 40 + 180 * YD, 0)]),
+                    # Map features on hole 1: fairway, tee box, a bunker right at 230-250 yds, water across the line at 340-355 yds
+                    way(6, {'golf': 'fairway'}, [at(150 * YD, -18), at(150 * YD, 18), at(G1 - 20, 18), at(G1 - 20, -18), at(150 * YD, -18)]),
+                    way(7, {'golf': 'tee'}, sq(0, 0, 6)),
+                    way(8, {'golf': 'bunker'}, [at(230 * YD, 20), at(230 * YD, 32), at(250 * YD, 32), at(250 * YD, 20), at(230 * YD, 20)]),
+                    {'type': 'relation', 'id': 9, 'tags': {'natural': 'water', 'type': 'multipolygon'}, 'members': [{'type': 'way', 'role': 'outer', 'geometry': [{'lat': a, 'lon': b} for a, b in [at(340 * YD, -150), at(340 * YD, 150), at(355 * YD, 150), at(355 * YD, -150), at(340 * YD, -150)]]}]},
+                    way(10, {'golf': 'bunker'}, sq(G1 + 25, 400, 5))]}  # far-off bunker: not on hole 1
 calls = []
 with sync_playwright() as pw:
     br = pw.chromium.launch()
@@ -78,6 +84,58 @@ with sync_playwright() as pw:
     pg.evaluate("(() => { const s = window.__SL_TEST.state, r = s.rounds.find(r => r.id === s.activeId); r.cur = 2; window.__SL_TEST.render() })()")
     pg.click('button[data-a=fw][data-v=H]'); t = gps('ap')
     check('Unmapped hole 3: says so and lists the mapped holes', 'no hole 3 near you' in t and '1, 2' in t, t[:0])
+    # ---- Hole map ----
+    pg.evaluate("(() => { const s = window.__SL_TEST.state, r = s.rounds.find(r => r.id === s.activeId); r.cur = 0; s.map = null; window.__SL_TEST.render() })()")
+    pos(0); pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=10000); t = pg.inner_text('.hmpanel')
+    check('Map button opens the hole 1 map: 400 center, front 384, back 416 from the tee', '400' in t and 'center' in t and ('Front 383' in t or 'Front 384' in t) and ('Back 416' in t or 'Back 417' in t), t[:200])
+    rows = pg.evaluate("[...document.querySelectorAll('.hmhz tbody tr')].map(r => [...r.cells].map(c => c.innerText.trim()))")
+    check('Hazards ahead: bunker right 231/252 (along the line to it), water in line 340/355; far bunker not listed',
+          rows == [['Bunker', 'right', '231', '252'], ['Water', 'in line', '340', '355']], rows)
+    check('Map draws fairway, tee, bunker, water and green', all(pg.locator(c).count() >= 1 for c in ['.hmap .hm-fw', '.hmap .hm-tee', '.hmap .hm-bk', '.hmap .hm-wt', '.hmap .hm-gr', '.hmap .hm-you']))
+    box = pg.locator('svg.hmap').bounding_box(); pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    tt = pg.inner_text('.hmtap'); import re as _re; nums = [int(x) for x in _re.findall(r'(\d+) yds', tt)]
+    check('Tap on the map: yards from you to that spot and from there to the green, adding up to about the hole', len(nums) == 2 and 380 <= nums[0] + nums[1] <= 430 and pg.locator('.hm-tapdot').count() == 1, tt)
+    pos(G1 - 150 * YD); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
+    rows = pg.evaluate("[...document.querySelectorAll('.hmhz tbody tr')].map(r => [...r.cells].map(c => c.innerText.trim()))")
+    check('Update my position at 150 out: bunker behind you drops off, water front 90 / carry 105', rows == [['Water', 'in line', '90', '105']], rows)
+    pos(0, 3000); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
+    check('Off the hole (3 km away): says so and measures from the tee', 'not on this hole' in pg.inner_text('.hmpanel') and pg.locator('.hm-you').count() == 0)
+    # ---- Dispersion zone ----
+    pos(0); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
+    dc = pg.evaluate("window.__SL_TEST.hmSpread('D').carry")
+    pg.select_option('select[data-hmc]', 'D'); t = pg.inner_text('.hmpanel')
+    a = int(_re.search(r'Aim (\d+) yds', t).group(1))
+    check('Driver zone from the tee: aim placed at the driver carry along the hole', abs(a - dc) <= 1 and pg.locator('.hm-cone ellipse').count() == 2, (a, dc))
+    pcs = [int(x) for x in _re.findall(r'(\d+)%', pg.inner_text('.hmpc'))]
+    check('...landing split shown and adds to ~100%; estimate source explained', 98 <= sum(pcs) <= 102 and 'Estimate for a' in t and 'after 8' in t, (pcs, t[-300:]))
+    z0 = pg.evaluate('JSON.stringify(window.__SL_TEST.state.map.cone)')
+    pg.evaluate("(() => { const el = document.querySelector('input[data-hmz=w]'); el.value = 30; el.dispatchEvent(new Event('input', {bubbles: true})) })()"); pg.wait_for_timeout(100)
+    check('Width slider resizes the zone by hand (±30) and offers Reset', '±30' in pg.inner_text('.hmpanel') and pg.evaluate('window.__SL_TEST.state.map.cone.man') and pg.locator('button[data-a=hmzreset]').count() == 1)
+    pg.click('button[data-a=hmzreset]')
+    check('Reset returns to the club spread', pg.evaluate('JSON.stringify(window.__SL_TEST.state.map.cone)') == z0 and pg.locator('button[data-a=hmzreset]').count() == 0)
+    pg.evaluate("document.querySelector('.hm-cone ellipse.hm-z1').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(150)
+    b = pg.locator('.hm-cone ellipse.hm-z1').bounding_box(); cx, cy = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+    x_before = pg.evaluate("(() => { const m = window.__SL_TEST.state.map, r = window.__SL_TEST.state.rounds.find(r => r.id === window.__SL_TEST.state.activeId), T = window.__SL_TEST, h = T.hmHole(r, m); return T.hmFrame(h).to(m.cone.aim)[0] })()")
+    pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx + 25, cy - 10, steps=6); pg.mouse.move(cx + 50, cy - 20, steps=6); pg.mouse.up(); pg.wait_for_timeout(150)
+    x_after = pg.evaluate("(() => { const m = window.__SL_TEST.state.map, r = window.__SL_TEST.state.rounds.find(r => r.id === window.__SL_TEST.state.activeId), T = window.__SL_TEST, h = T.hmHole(r, m); return T.hmFrame(h).to(m.cone.aim)[0] })()")
+    check('Dragging the zone right moves the aim right of the hole line; no stray tap yardage', x_after > x_before + 10 and pg.locator('.hm-tapdot').count() == 0, (x_before, x_after))
+    # From 150 out: aim in the water vs at the green
+    pos(G1 - 150 * YD); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
+    pg.select_option('select[data-hmc]', '8i')
+    def aim_at(n_m): pg.evaluate(f"(() => {{ window.__SL_TEST.state.map.cone.aim = [{at(n_m)[0]}, {at(n_m)[1]}]; window.__SL_TEST.render() }})()")
+    aim_at(347 * YD); w = int((_re.search(r'Water (\d+)%', pg.inner_text('.hmpc')) or [0, 0])[1])
+    aim_at(G1); t2 = pg.inner_text('.hmpc'); g = int((_re.search(r'Green (\d+)%', t2) or [0, 0])[1]); w2 = int((_re.search(r'Water (\d+)%', t2) or [0, 0])[1])
+    check('Aiming into the pond shows mostly water; aiming at the green shows more green and less water', w > 50 and g > 20 and w2 < w, (w, g, w2, t2))
+    # Logged dispersion: 8 approach shots with the 8-iron, average 6 R and 4 short
+    pg.evaluate("""(() => { const T = window.__SL_TEST, s = T.state; const old = { id: 'old', date: '2026-11-01', course: 'Old', nHoles: 18, cur: 0, finished: true,
+      holes: [-3, 1, 9, 12, 4, 8, 6, 11].map((x, i) => Object.assign(T.newHole(4), { done: true, ac: '8i', xA: x, yA: [-8, -2, -6, 0, -4, -7, -1, -4][i] })).concat(Array.from({ length: 10 }, () => T.newHole(4))) };
+      s.rounds.push(old); s.map.cone = null; T.render() })()""")
+    pg.select_option('select[data-hmc]', '8i'); t = pg.inner_text('.hmpanel'); cz = pg.evaluate('window.__SL_TEST.state.map.cone')
+    check('8 logged 8-iron shots: zone uses them (size from your spread, offset by your average miss)', 'From your 8 logged shots' in t and '6 yds right' in t and abs(cz['bx'] - 6) < 0.01 and abs(cz['by'] + 4) < 0.01 and cz['w'] == 10 and cz['d'] == 6, (t[-400:], cz))
+    pg.click('button[data-a=hmap]')
+    check('Back to the hole closes the map', pg.locator('svg.hmap').count() == 0 and pg.locator('button[data-a=gps][data-v=ap]').count() == 1)
+    pg.click('button[data-a=optpanel]'); pg.click('button[data-a=gpson][data-v="0"]')
+    check('GPS off: no Map button', pg.locator('button[data-a=hmap]').count() == 0)
     check('GPS state is not saved to storage (busy/message transient)', 'gpsMsg' not in pg.evaluate("localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('stroke')) || '') || ''"))
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()

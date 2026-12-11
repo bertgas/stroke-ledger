@@ -19,20 +19,20 @@
 <style>
 :root{
   --bg:#FFFFFF;--surface:#FAFAFA;--ink:#0A0A0A;--muted:#737373;--line:#E8E8E8;--edge:#C6C6C6;
-  --green:#0E9F55;--green-soft:#E7F6EE;--red:#E0312F;--red-soft:#FCEAEA;
+  --green:#0E9F55;--green-soft:#E7F6EE;--red:#E0312F;--red-soft:#FCEAEA;--bunker:#EFEADF;--water:#DCE8F1;--water-edge:#9DB8CC;
   --blue:#3D3D3D;--amber:#8C8C8C;--violet:#B5B5B5;--chip:#F1F1F1;--seg-ink:#FFFFFF;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;--edge:#3A3A3A;
-    --green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;
+    --green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;--bunker:#2A2720;--water:#0E1C27;--water-edge:#2C4A60;
     --blue:#CFCFCF;--amber:#8F8F8F;--violet:#575757;--chip:#161616;--seg-ink:#000000;
   }
 }
 :root[data-theme="dark"]{
   --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;--edge:#3A3A3A;
-    --green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;
+    --green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;--bunker:#2A2720;--water:#0E1C27;--water-edge:#2C4A60;
     --blue:#CFCFCF;--amber:#8F8F8F;--violet:#575757;--chip:#161616;--seg-ink:#000000;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -131,6 +131,23 @@ main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-b
 .cta:disabled{opacity:.4;cursor:not-allowed}
 .hint{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
 .flag{font-size:13px;color:var(--amber);margin-top:6px}
+.hmapbtn{font-size:14px;min-height:34px;padding:4px 12px;margin-left:10px;vertical-align:middle;letter-spacing:0;font-weight:500}
+.hmpanel{padding:12px}.hmhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:8px}
+.hmg{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}.hmg b{color:var(--ink);font-size:16px}.hmg .c{font-size:34px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;line-height:1}.hmg .c small{font-size:11px;color:var(--muted);font-weight:400}
+svg.hmap{display:block;width:100%;max-height:62vh;border:1px solid var(--edge);border-radius:12px;background:var(--surface);touch-action:manipulation;cursor:crosshair}
+.hm-fw{fill:var(--green-soft);stroke:var(--green);stroke-opacity:.35;stroke-width:.6}.hm-gr{fill:var(--green);fill-opacity:.55;stroke:var(--green);stroke-width:.8}
+.hm-tee{fill:var(--chip);stroke:var(--edge);stroke-width:.6}.hm-bk{fill:var(--bunker);stroke:var(--edge);stroke-width:.6}.hm-wt{fill:var(--water);stroke:var(--water-edge);stroke-width:.8}.hm-open{fill:none;stroke-width:2}
+.hm-line{fill:none;stroke:var(--muted)}.hm-pin{fill:var(--ink)}.hm-you{fill:var(--bg);stroke:var(--ink)}.hm-tap{stroke:var(--red)}.hm-tap2{stroke:var(--red);stroke-opacity:.6}.hm-tapdot{fill:var(--red)}
+.hm-tl{fill:var(--red);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.hmtap{margin:8px 0;font-size:14px}.hmtap b{color:var(--red)}.hmhint{margin:8px 0}
+.hmhz{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.hmhz th{text-align:left;font-size:11px;color:var(--muted);font-weight:500;padding:4px 0;border-bottom:1px solid var(--line)}.hmhz td{padding:6px 0;border-bottom:1px solid var(--line)}.hmhz td:nth-child(n+3),.hmhz th:nth-child(n+3){text-align:right}
+.hm-aim{stroke:var(--ink);stroke-opacity:.55}.hm-aimpt{fill:var(--ink)}.hm-al{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.hm-z2{fill:var(--ink);fill-opacity:.07;stroke:var(--ink);stroke-opacity:.7}.hm-z1{fill:var(--ink);fill-opacity:.08;stroke:var(--ink);stroke-opacity:.35}.hm-zgrab{fill:transparent;cursor:grab}
+svg.hmap.hm-dragok .hm-cone,svg.hmap.hm-dragok .hm-aimpt,svg.hmap.hm-dragok .hm-al{touch-action:none;cursor:grab}
+.hmz{margin:10px 0 4px;padding:10px 0 2px;border-top:1px solid var(--line)}.hmzrow{display:flex;align-items:center;gap:10px;margin:6px 0}.hmzrow label{flex:0 0 46%;font-size:14px}.hmzrow select,.hmzrow input[type=range]{flex:1;min-width:0}.hmzrow input[type=range]{accent-color:var(--ink)}
+.hmland{font-size:14px;margin:6px 0}.hmpc{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13px;color:var(--muted)}.hmpc b{color:var(--ink)}.hmpc .g b{color:var(--green)}.hmpc .wt b,.hmpc .bk b{color:var(--red)}
+.hmk.hm-bk{background:var(--bunker);border:1px solid var(--edge)}.hmk.hm-wt{background:var(--water);border:1px solid var(--water-edge)}
+.hmk{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .gpsrow{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}.gpsrow .tog{min-height:40px}.gpsmsg{margin-top:4px}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:2px;margin-bottom:10px}
@@ -746,7 +763,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-11.1';
+const BUILD='2026-12-11.3';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -970,7 +987,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['gpsMsg','gpsBusy','shot','gPos','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
+const TRANSIENT=new Set(['gpsMsg','gpsBusy','mapOpen','map','shot','gPos','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -1674,7 +1691,7 @@ function cardGrid(card,teeNames){
 // Phone GPS position + OpenStreetMap hole and green outlines (golf=hole lines numbered by ref, golf=green areas), fetched from the
 // Overpass API around the phone and cached on the device. Measures to the green's center, with front and back along your line.
 // Phone GPS is about ±3-5 yds in open sky, so it never fills a distance inside 30 yds and refuses a weak fix.
-const OVP='https://overpass-api.de/api/interpreter',OSM_LS='sl-osm-v1',OSM_ATTR='© OpenStreetMap contributors',GPS_MIN=30,GPS_MAXACC=15,YD=1.0936133;
+const OVP='https://overpass-api.de/api/interpreter',OSM_LS='sl-osm-v2',OSM_ATTR='© OpenStreetMap contributors',GPS_MIN=30,GPS_MAXACC=15,YD=1.0936133;
 const gpsLL=(a,b)=>{const R=6371008.8,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 // Local flat x/y in metres around o (fine across a golf hole).
 const gpsXY=(o,p)=>{const r=Math.PI/180;return[(p[1]-o[1])*r*6371008.8*Math.cos(o[0]*r),(p[0]-o[0])*r*6371008.8]};
@@ -1689,8 +1706,11 @@ function gpsToLine(p,L){let m=Infinity;const P=L.map(x=>gpsXY(p,x));
   for(let i=0;i<P.length;i++){const a=P[i],b=P[i+1]||a,dx=b[0]-a[0],dy=b[1]-a[1],t=dx||dy?Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/(dx*dx+dy*dy))):0;m=Math.min(m,Math.hypot(a[0]+t*dx,a[1]+t*dy))}return m}
 // Overpass JSON -> holes [{n, line, c (green center), g (green outline or null)}]. A hole line's last point is the green end
 // (OSM convention); the green is the golf=green area containing it, else the nearest within 40 m, else the end point itself.
+// Also returns map features f: [{k: fairway|tee|green|bunker|water, g: outline}] (multipolygon water: one entry per member way).
+const OSM_K=t=>t.golf==='bunker'?'bunker':t.golf==='water_hazard'||t.golf==='lateral_water_hazard'||t.natural==='water'||t.water?'water':t.golf==='fairway'?'fairway':t.golf==='tee'?'tee':t.golf==='green'?'green':null;
 function osmParse(j){
-  const els=(j&&Array.isArray(j.elements)?j.elements:[]).filter(e=>e.type==='way'&&e.tags&&Array.isArray(e.geometry)&&e.geometry.length>1);
+  const all=j&&Array.isArray(j.elements)?j.elements:[];
+  const els=all.filter(e=>e.type==='way'&&e.tags&&Array.isArray(e.geometry)&&e.geometry.length>1);
   const geo=e=>e.geometry.map(p=>[+p.lat,+p.lon]);
   const greens=els.filter(e=>e.tags.golf==='green').map(geo).map(g=>(g.length>3&&gpsLL(g[0],g[g.length-1])<0.5?g.slice(0,-1):g));
   const holes=[];
@@ -1699,21 +1719,29 @@ function osmParse(j){
     let g=greens.find(x=>x.length>2&&gpsInPoly(end,x))||null;
     if(!g){let best=40;greens.forEach(x=>{const d=Math.min(...x.map(p=>gpsLL(end,p)));if(d<best){best=d;g=x}})}
     holes.push({n,line,c:g&&g.length>2?gpsCentroid(g):end,g:g&&g.length>2?g:null})});
-  return holes;
+  const r5=g=>g.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]),f=[];
+  els.forEach(e=>{const k=OSM_K(e.tags);if(k)f.push({k,g:r5(geo(e))})});
+  all.filter(e=>e.type==='relation'&&e.tags&&Array.isArray(e.members)).forEach(e=>{const k=OSM_K(e.tags);if(!k)return;
+    e.members.filter(x=>x.role!=='inner'&&Array.isArray(x.geometry)&&x.geometry.length>1).forEach(x=>f.push({k,g:r5(x.geometry.map(p=>[+p.lat,+p.lon]))}))});
+  return{h:holes,f};
 }
 function osmCache(){try{return JSON.parse(localStorage.getItem(OSM_LS)||'[]')}catch(e){return[]}}
 // Areas fetched within 90 days whose 2.5 km circle holds the point are reused, so a round needs signal once.
-async function osmHoles(pt){
+async function osmLoad(pt){
   const C=osmCache(),now=Date.now(),hit=C.find(x=>now-x.t<90*864e5&&gpsLL(x.p,pt)<1500);
-  if(hit)return hit.h;
-  const q=`[out:json][timeout:25];(way["golf"="hole"](around:2500,${pt[0].toFixed(3)},${pt[1].toFixed(3)});way["golf"="green"](around:2500,${pt[0].toFixed(3)},${pt[1].toFixed(3)}););out geom;`;
-  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);
+  if(hit)return{h:hit.h,f:hit.f||[]};
+  const A=`(around:2500,${pt[0].toFixed(3)},${pt[1].toFixed(3)})`;
+  const q=`[out:json][timeout:25];(way["golf"~"^(hole|green|bunker|fairway|tee|water_hazard|lateral_water_hazard)$"]${A};way["natural"="water"]${A};relation["natural"="water"]${A};);out geom;`;
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
   let r;try{r=await fetch(OVP,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal,credentials:'omit'})}catch(e){throw{code:'net'}}finally{clearTimeout(tm)}
   if(!r.ok)throw{code:'net',status:r.status};
-  const h=osmParse(await r.json());
-  try{localStorage.setItem(OSM_LS,JSON.stringify([{t:now,p:[+pt[0].toFixed(4),+pt[1].toFixed(4)],h}].concat(C.filter(x=>now-x.t<90*864e5)).slice(0,6)))}catch(e){}
-  return h;
+  const d=osmParse(await r.json());
+  const put=L=>localStorage.setItem(OSM_LS,JSON.stringify(L));
+  const L=[{t:now,p:[+pt[0].toFixed(4),+pt[1].toFixed(4)],h:d.h,f:d.f}].concat(C.filter(x=>now-x.t<90*864e5)).slice(0,4);
+  try{put(L)}catch(e){try{put(L.slice(0,1))}catch(e2){}}
+  return d;
 }
+const osmHoles=async pt=>(await osmLoad(pt)).h;
 function gpsFix(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej({code:'nogeo'});
   navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej({code:e&&e.code===1?'denied':'nofix'}),{enableHighAccuracy:true,timeout:15000,maximumAge:0})})}
 // Hole number n's green as seen from pt. Several courses nearby can share hole numbers: the hole line closest to you wins.
@@ -1756,6 +1784,137 @@ async function gpsMeasure(f){
   }catch(e){
     say(e.code==='denied'?'Location is blocked for this app. Allow it in Settings → Privacy → Location Services → Safari Websites, or enter it by hand.':e.code==='nogeo'?'This browser has no GPS access. Enter it by hand.':e.code==='nofix'?'No GPS fix yet. Try again in the open, or enter it by hand.':'Could not load the course map from OpenStreetMap (no signal?). Enter it by hand.',1);
   }finally{state.gpsBusy=null;render()}
+}
+// ---- Hole map (GPS distances on): OSM hole outline drawn tee-to-green, you on it, hazards with front/carry, tap for any yardage ----
+const HM_CORR=40;// metres either side of the hole line that count as "on this hole" for hazards
+// Polygon edges sampled every ~5 m, so long water edges count where they cross the hole even with no vertex nearby.
+function hmDense(g){const out=[];for(let i=0;i<g.length;i++){const a=g[i],b=g[(i+1)%g.length];if(i===g.length-1&&!(g.length>2))break;const d=gpsLL(a,b),k=Math.max(1,Math.ceil(d/5));for(let j=0;j<k;j++)out.push([a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k])}return out}
+// Hole frame: metres, origin at the tee end of the hole line, +y toward the green center, +x to the right.
+function hmFrame(h){const o=h.line[0],c=gpsXY(o,h.c),L=Math.hypot(c[0],c[1])||1,uy=[c[0]/L,c[1]/L],ux=[uy[1],-uy[0]];
+  return{o,to:p=>{const v=gpsXY(o,p);return[v[0]*ux[0]+v[1]*ux[1],v[0]*uy[0]+v[1]*uy[1]]},
+    from:(x,y)=>{const e=x*ux[0]+y*uy[0],n=x*ux[1]+y*uy[1],r=Math.PI/180;return[o[0]+n/(6371008.8*r),o[1]+e/(6371008.8*r*Math.cos(o[0]*r))]}}}
+// Hazards on hole h seen from p: points of each bunker / water area inside the corridor and ahead of you along the hole
+// (further up the tee-to-green axis, by 5 m+). Front / carry = nearest / farthest of them measured along your line to the
+// hazard (projection on the bearing to its middle), so a pond across the hole reads edge to edge, not corner to corner.
+function hmHazards(h,F,p,fr){
+  const py=fr.to(p)[1],out=[];
+  F.filter(f=>f.k==='bunker'||f.k==='water').forEach(f=>{
+    const pts=hmDense(f.g).filter(q=>gpsToLine(q,h.line)<HM_CORR&&fr.to(q)[1]>py+5);if(!pts.length)return;
+    const V=pts.map(q=>gpsXY(p,q)),m=V.reduce((a,v)=>[a[0]+v[0]/V.length,a[1]+v[1]/V.length],[0,0]),L=Math.hypot(m[0],m[1])||1,u=[m[0]/L,m[1]/L];
+    const pr=V.map(v=>(v[0]*u[0]+v[1]*u[1])*YD),fy=Math.max(0,Math.min(...pr)),cy=Math.max(...pr);if(cy<5)return;
+    const mx=pts.map(q=>fr.to(q)[0]).reduce((a,b)=>a+b,0)/pts.length;
+    out.push({k:f.k,f:fy,c:cy,side:Math.abs(mx)<8?'in line':mx<0?'left':'right'})});
+  return out.sort((a,b)=>a.f-b.f).slice(0,8);
+}
+function hmFeats(h,F){return F.filter(f=>f.g.length>1&&hmDense(f.g).some(q=>gpsToLine(q,h.line)<HM_CORR+30))}
+// ---- Dispersion zone on the hole map ----
+// A 2-standard-deviation ellipse (about 86% of shots) around where a club's shots finish, oriented along the shot. Size: your logged
+// dispersion with that club (approach xA/yA with h.ac, tee xT/yT with h.tc) once there are CD_LOGN shots, else the caddy's spread
+// (yours if typed, else its estimate). Bias from logged shots shifts the zone off the aim point. Width/depth can be set by hand.
+function hmLog(k){const xs=[],ys=[];(state.rounds||[]).forEach(r=>(r.holes||[]).forEach(h=>{if(!h)return;
+  if(h.ac===k&&h.xA!=null&&h.yA!=null){xs.push(h.xA);ys.push(h.yA)}if(h.tc===k&&h.xT!=null&&h.yT!=null){xs.push(h.xT);ys.push(h.yT)}}));
+  const n=xs.length;if(n<2)return{n};const m=a=>a.reduce((s,x)=>s+x,0)/a.length,sd=(a,u)=>Math.sqrt(a.reduce((s,x)=>s+(x-u)*(x-u),0)/(a.length-1));
+  const bx=m(xs),by=m(ys);return{n,bx,by,sx:Math.max(2,sd(xs,bx)),sy:Math.max(2,sd(ys,by))}}
+function hmSpread(k){const cb=cdClub(k),L=hmLog(k);
+  if(L.n>=CD_LOGN)return{carry:cb.carry,sx:L.sx,sy:L.sy,bx:L.bx,by:L.by,ds:'logged',n:L.n};
+  return{carry:cb.carry,sx:cb.sx,sy:cb.sy,bx:0,by:0,ds:cb.ds==='yours'?'yours':'est',n:L.n||0}}
+// Walk the hole line from the point nearest p for dist metres (follows a dogleg); straight at the green when close to it.
+function hmAlong(h,p,dist){const L=h.line;let bi=0,bt=0,bd=Infinity;
+  for(let i=0;i<L.length-1;i++){const a=gpsXY(p,L[i]),b=gpsXY(p,L[i+1]),dx=b[0]-a[0],dy=b[1]-a[1],t=dx||dy?Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/(dx*dx+dy*dy))):0,d=Math.hypot(a[0]+t*dx,a[1]+t*dy);if(d<bd){bd=d;bi=i;bt=t}}
+  if(gpsLL(p,h.c)<=dist)return h.c;
+  let cur=[L[bi][0]+(L[bi+1][0]-L[bi][0])*bt,L[bi][1]+(L[bi+1][1]-L[bi][1])*bt],left=dist;
+  for(let i=bi+1;i<L.length;i++){const seg=gpsLL(cur,L[i]);if(seg>=left){const f=left/seg;return[cur[0]+(L[i][0]-cur[0])*f,cur[1]+(L[i][1]-cur[1])*f]}left-=seg;cur=L[i]}
+  return h.c}
+// Zone geometry in the hole frame (metres): aim A, landing centre C (aim + bias), half-axes rx (L/R) and ry (long/short), angle.
+function hmZone(fr,P,z){const A=fr.to(z.aim),dx=A[0]-P[0],dy=A[1]-P[1],L=Math.hypot(dx,dy)||1,u=[dx/L,dy/L],r=[u[1],-u[0]],bx=(z.bx||0)/YD,by=(z.by||0)/YD;
+  return{A,C:[A[0]+r[0]*bx+u[0]*by,A[1]+r[1]*bx+u[1]*by],u,r,rx:z.w/YD,ry:z.d/YD,ang:Math.atan2(dx,dy)*180/Math.PI}}
+// Where shots finish: a 13 x 13 grid over a 2-D normal with sd = half-axis / 2, weighted by density; each point is classed by the
+// first mapped area it falls in (water, bunker, green, fairway, else rough / other). Estimate: OSM shapes, no roll, no slopes.
+function hmLand(fr,Z,F){
+  const P={water:[],bunker:[],green:[],fairway:[]};F.forEach(f=>{if(P[f.k]&&f.g.length>2)P[f.k].push(f.g.map(fr.to))});
+  const inP=(q,g)=>{let c=false;for(let i=0,j=g.length-1;i<g.length;j=i++){const[xi,yi]=g[i],[xj,yj]=g[j];if((yi>q[1])!==(yj>q[1])&&q[0]<(xj-xi)*(q[1]-yi)/(yj-yi)+xi)c=!c}return c};
+  const t={water:0,bunker:0,green:0,fairway:0,other:0};let W=0;
+  for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const a=i/2.4,b=j/2.4,w=Math.exp(-(a*a+b*b)/2);W+=w;
+    const ox=a*Z.rx/2,oy=b*Z.ry/2,q=[Z.C[0]+Z.r[0]*ox+Z.u[0]*oy,Z.C[1]+Z.r[1]*ox+Z.u[1]*oy];
+    const k=['water','bunker','green','fairway'].find(x=>P[x].some(g=>inP(q,g)))||'other';t[k]+=w}
+  Object.keys(t).forEach(k=>t[k]=Math.round(t[k]/W*100));return t}
+function hmConeSet(h,O,k){const S=hmSpread(k);const z={k,w:Math.round(2*S.sx),d:Math.round(2*S.sy),bx:S.bx,by:S.by,man:false};
+  z.aim=hmAlong(h,O.p,S.carry/YD);return z}
+const HM_ON=600;// metres from the hole line beyond which you are "not on this hole": distances then run from the tee
+function hmOrigin(h,m){if(m&&m.pos&&gpsToLine(m.pos,h.line)<HM_ON)return{p:m.pos,you:true};return{p:h.line[0],you:false}}
+function mapPanel(r){
+  const m=state.map||{},n=r.cur+1,close='<div class="acts" style="margin:8px 0"><button data-a="hmap">Back to hole '+n+'</button>'+(m.d?'<button data-a="hmapgo"'+(m.busy?' disabled':'')+'>'+(m.busy?'Locating…':'Update my position')+'</button>':'')+'</div>';
+  if(!m.d)return `<div class="panel hmpanel">${m.err?`<div class="flag">${m.err}</div>`:'<div class="sub">Locating you and loading the course map…</div>'}${close}</div>`;
+  const cands=m.d.h.filter(x=>x.n===n);
+  if(!cands.length)return `<div class="panel hmpanel"><div class="flag">OpenStreetMap has no hole ${n} near ${m.pos?'you':'the last course loaded'}${m.d.h.length?' (mapped: '+[...new Set(m.d.h.map(x=>x.n))].sort((a,b)=>a-b).join(', ')+')':''}.</div>${close}</div>`;
+  const h=m.pos&&cands.length>1?cands.slice().sort((a,b)=>gpsToLine(m.pos,a.line)-gpsToLine(m.pos,b.line))[0]:cands[0];
+  const fr=hmFrame(h),F=hmFeats(h,m.d.f),O=hmOrigin(h,m),P=fr.to(O.p);
+  // Bounds: hole line, green and the corridor, plus you if you are on the hole.
+  // On the hole: frame from 40 m behind you to the green, so the part still to play fills the screen.
+  const B=[...hmDense(h.line).map(fr.to),fr.to(h.c),...(h.g||[]).map(fr.to),O.you?P:null].filter(v=>v&&(!O.you||v[1]>=P[1]-40)),pad=25;
+  let x0=Math.min(...B.map(v=>v[0]))-pad-15,x1=Math.max(...B.map(v=>v[0]))+pad+15,y0=Math.min(...B.map(v=>v[1]))-pad,y1=Math.max(...B.map(v=>v[1]))+pad;
+  const minW=(y1-y0)*0.42;if(x1-x0<minW){const c=(x0+x1)/2;x0=c-minW/2;x1=c+minW/2}
+  const W=x1-x0,Hh=y1-y0,sx=v=>(v[0]-x0).toFixed(1),sy=v=>(y1-v[1]).toFixed(1),pts=g=>g.map(q=>{const v=fr.to(q);return sx(v)+','+sy(v)}).join(' ');
+  const cls={fairway:'hm-fw',tee:'hm-tee',bunker:'hm-bk',water:'hm-wt',green:'hm-gr'},ord=['water','fairway','tee','bunker','green'];
+  let svg='';ord.forEach(k=>F.filter(f=>f.k===k).forEach(f=>{const closed=f.g.length>2&&gpsLL(f.g[0],f.g[f.g.length-1])<1||f.k!=='water';svg+=closed?`<polygon class="${cls[k]}" points="${pts(f.g)}"/>`:`<polyline class="${cls[k]} hm-open" points="${pts(f.g)}"/>`}));
+  if(!h.g)svg+=`<circle class="hm-gr" cx="${sx(fr.to(h.c))}" cy="${sy(fr.to(h.c))}" r="10"/>`;
+  const k=Math.max(W,Hh)/320;// px-ish unit so marks stay the same size on long and short holes
+  svg+=`<polyline class="hm-line" points="${pts(h.line)}" stroke-width="${(1.2*k).toFixed(2)}" stroke-dasharray="${(4*k).toFixed(1)} ${(4*k).toFixed(1)}"/>`;
+  svg+=`<circle class="hm-pin" cx="${sx(fr.to(h.c))}" cy="${sy(fr.to(h.c))}" r="${(3*k).toFixed(1)}"/>`;
+  const lab=(v,t,cl)=>`<text class="${cl||'hm-t'}" x="${sx(v)}" y="${(y1-v[1]-6*k).toFixed(1)}" font-size="${(11*k).toFixed(1)}" text-anchor="middle">${t}</text>`;
+  let tapTxt='';
+  if(m.pick&&m.pick.k===r.id+':'+r.cur){const q=fr.to(m.pick.p),a=Math.round(gpsLL(O.p,m.pick.p)*YD),b=Math.round(gpsLL(m.pick.p,h.c)*YD);
+    svg+=`<line class="hm-tap" x1="${sx(P)}" y1="${sy(P)}" x2="${sx(q)}" y2="${sy(q)}" stroke-width="${(1.6*k).toFixed(2)}"/><line class="hm-tap2" x1="${sx(q)}" y1="${sy(q)}" x2="${sx(fr.to(h.c))}" y2="${sy(fr.to(h.c))}" stroke-width="${(1.2*k).toFixed(2)}" stroke-dasharray="${(3*k).toFixed(1)} ${(3*k).toFixed(1)}"/><circle class="hm-tapdot" cx="${sx(q)}" cy="${sy(q)}" r="${(4.5*k).toFixed(1)}"/>`+lab(q,a+' · '+b+' to go','hm-tl');
+    tapTxt=`<div class="hmtap"><b>${a} yds</b> ${O.you?'from you':'from the tee'} to that spot · then <b>${b} yds</b> to the green center</div>`}
+  let zone='',Zs=null;const key=r.id+':'+r.cur;
+  if(m.cone&&m.cone.k){if(m.cone.hk!==key){const keep=m.cone.man?{w:m.cone.w,d:m.cone.d,man:true}:{};m.cone=Object.assign(hmConeSet(h,O,m.cone.k),keep,{hk:key})}
+    const z=m.cone,Z=hmZone(fr,P,z),c=v=>sx(v)+','+sy(v);Zs={z,Z,land:hmLand(fr,Z,F),a:Math.round(gpsLL(O.p,z.aim)*YD),g:Math.round(gpsLL(z.aim,h.c)*YD)};
+    svg+=`<line class="hm-aim" x1="${sx(P)}" y1="${sy(P)}" x2="${sx(Z.A)}" y2="${sy(Z.A)}" stroke-width="${(1.4*k).toFixed(2)}"/><g class="hm-cone" transform="translate(${c(Z.C)}) rotate(${Z.ang.toFixed(1)})"><ellipse class="hm-z2" rx="${Z.rx.toFixed(1)}" ry="${Z.ry.toFixed(1)}" stroke-width="${(1.4*k).toFixed(2)}"/><ellipse class="hm-z1" rx="${(Z.rx/2).toFixed(1)}" ry="${(Z.ry/2).toFixed(1)}" stroke-width="${(1*k).toFixed(2)}"/><circle class="hm-zgrab" r="${Math.max(Z.rx,Z.ry,14*k).toFixed(1)}"/></g><circle class="hm-aimpt" cx="${sx(Z.A)}" cy="${sy(Z.A)}" r="${(3.2*k).toFixed(1)}"/>`+lab(Z.A,'Aim '+Zs.a,'hm-al')}
+  svg+=O.you?`<circle class="hm-you" cx="${sx(P)}" cy="${sy(P)}" r="${(5*k).toFixed(1)}" stroke-width="${(2*k).toFixed(1)}"/>`:'';
+  const g=gpsGreen([h],n,O.p),acc=m.acc!=null?Math.round(m.acc):null;
+  const hz=hmHazards(h,F,O.p,fr),nm={bunker:'Bunker',water:'Water'};
+  const head=`<div class="hmhead"><div><b>Hole ${n}</b><div class="sub">${O.you?'From you'+(acc!=null?' · GPS ±'+acc+' yds':''):m.pos?'You are not on this hole: distances from the tee':'No position: distances from the tee'}</div></div><div class="hmg"><span>Back <b>${g.b!=null?Math.round(g.b):'–'}</b></span><span class="c">${Math.round(g.c)}<small>center</small></span><span>Front <b>${g.f!=null?Math.round(g.f):'–'}</b></span></div></div>`;
+  const list=hz.length?`<table class="hmhz"><thead><tr><th>Ahead</th><th>Side</th><th>Front</th><th>Carry</th></tr></thead><tbody>${hz.map(z=>`<tr><td><i class="hmk ${cls[z.k]}"></i>${nm[z.k]}</td><td>${z.side}</td><td>${Math.round(z.f)}</td><td>${Math.round(z.c)}</td></tr>`).join('')}</tbody></table>`:'<div class="sub">No bunkers or water mapped ahead on this hole.</div>';
+  const B2=bag(),zc=Zs?Zs.z:null,S=zc?hmSpread(zc.k):null;
+  const zsrc=!zc?'':zc.man?'Sized by hand. Reset to go back to your club’s spread.':S.ds==='logged'?`From your ${S.n} logged shots with this club${Math.abs(S.bx)>=1||Math.abs(S.by)>=1?` (average miss ${cdSide(S.bx,'left','right')}, ${cdSide(S.by,'short','long')}: the zone sits off your aim point by that much)`:''}.`:S.ds==='yours'?'From the spread you typed in Caddy for this club.':`Estimate for a ${S.carry}-yd carry. Log dispersion with this club and the zone switches to your own shots after ${CD_LOGN} (${S.n} so far).`;
+  const lnd=Zs?Zs.land:null,pc=(l,v,cl)=>v?`<span${cl?` class="${cl}"`:''}>${l} <b>${v}%</b></span>`:'';
+  const zui=`<div class="hmz"><div class="hmzrow"><label for="hmc">Dispersion zone</label><select id="hmc" data-hmc="1"><option value="">Off</option>${B2.map(c=>`<option value="${esc(c)}"${zc&&zc.k===c?' selected':''}>${esc(clubName(c))} · ${cdClub(c).carry}</option>`).join('')}</select></div>${zc?`
+    <div class="hmland">Aim <b>${Zs.a} yds</b> ${O.you?'from you':'from the tee'} · <b>${Zs.g}</b> to the green center<div class="hmpc">${pc('Green',lnd.green,'g')}${pc('Fairway',lnd.fairway)}${pc('Bunker',lnd.bunker,'bk')}${pc('Water',lnd.water,'wt')}${pc('Rough / other',lnd.other)}</div></div>
+    <div class="hmzrow"><label>Left / right <b>±${zc.w}</b> yds</label><input type="range" min="2" max="60" step="1" data-hmz="w" value="${zc.w}" aria-label="Zone half-width in yards"></div>
+    <div class="hmzrow"><label>Long / short <b>±${zc.d}</b> yds</label><input type="range" min="2" max="60" step="1" data-hmz="d" value="${zc.d}" aria-label="Zone half-depth in yards"></div>
+    <div class="sub">Drag the zone to move your aim. Outer ring = 2 standard deviations (about 86% of shots), inner = 1 (about 39%). ${zsrc} Landing split is an estimate from mapped areas only: no roll, slopes or wind.</div>
+    ${zc.man||zc.moved?`<div class="acts" style="margin:6px 0 0"><button data-a="hmzreset">Reset ${esc(clubName(zc.k))} zone</button></div>`:''}`:'<div class="sub">Pick a club to overlay where its shots land, sized from your dispersion.</div>'}</div>`;
+  return `<div class="panel hmpanel">${head}<svg class="hmap${zc?' hm-dragok':''}" viewBox="0 0 ${W.toFixed(1)} ${Hh.toFixed(1)}" data-hk="${esc(r.id)}:${r.cur}" data-x0="${x0}" data-y1="${y1}" role="img" aria-label="Map of hole ${n}. Tap anywhere for the yardage.">${svg}</svg>${tapTxt||'<div class="sub hmhint">Tap anywhere on the map for the yardage to it and from it to the green.</div>'}${zui}${list}<div class="sub" style="margin-top:6px">Yards, ±3–5 yds from phone GPS; trust it less inside 30 yds. Map © OpenStreetMap contributors (ODbL); features only show if they are mapped.</div>${m.err?`<div class="flag">${m.err}</div>`:''}${close}</div>`;
+}
+function hmHole(r,m){const n=r.cur+1,c=m&&m.d?m.d.h.filter(x=>x.n===n):[];if(!c.length)return null;return m.pos&&c.length>1?c.slice().sort((a,b)=>gpsToLine(m.pos,a.line)-gpsToLine(m.pos,b.line))[0]:c[0]}
+function mapTap(svg,e){if(hmDrag.moved){hmDrag.moved=false;return}
+  const m=state.map,r=activeRound();if(!m||!m.d||!r)return;const n=r.cur+1,cands=m.d.h.filter(x=>x.n===n);if(!cands.length)return;
+  const h=m.pos&&cands.length>1?cands.slice().sort((a,b)=>gpsToLine(m.pos,a.line)-gpsToLine(m.pos,b.line))[0]:cands[0];
+  const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());
+  const x=q.x+ +svg.dataset.x0,y=+svg.dataset.y1-q.y;
+  m.pick={k:r.id+':'+r.cur,p:hmFrame(h).from(x,y)};render();
+}
+// Drag: pointer listeners sit on the document so the map can be redrawn under the finger; the view box does not depend on the zone.
+const hmDrag={on:false,moved:false,inv:null,x0:0,y1:0};let hmRaf=0;
+function hmRedraw(){if(hmRaf)return;hmRaf=requestAnimationFrame(()=>{hmRaf=0;const el=document.querySelector('.hmpanel'),r=activeRound();if(el&&r&&state.mapOpen){el.outerHTML=mapPanel(r)}})}
+document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('.hm-cone,.hm-aimpt,.hm-al');if(!g)return;const svg=g.ownerSVGElement;
+  Object.assign(hmDrag,{on:true,moved:false,inv:svg.getScreenCTM().inverse(),x0:+svg.dataset.x0,y1:+svg.dataset.y1});e.preventDefault()},{passive:false});
+document.addEventListener('pointermove',e=>{if(!hmDrag.on)return;const m=state.map,r=activeRound(),h=r&&hmHole(r,m);if(!h||!m.cone)return;
+  const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(hmDrag.inv);m.cone.aim=hmFrame(h).from(q.x+hmDrag.x0,hmDrag.y1-q.y);m.cone.moved=true;hmDrag.moved=true;e.preventDefault();hmRedraw()},{passive:false});
+document.addEventListener('pointerup',()=>{if(hmDrag.on){hmDrag.on=false;if(hmDrag.moved)setTimeout(()=>{hmDrag.moved=false},350)}});
+document.addEventListener('pointercancel',()=>{hmDrag.on=false});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.hmc)return;const m=state.map,r=activeRound(),h=r&&hmHole(r,m);if(!h)return;
+  m.cone=t.value?Object.assign(hmConeSet(h,hmOrigin(h,m),t.value),{hk:r.id+':'+r.cur}):null;m.pick=null;render()});
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.hmz)return;const z=state.map&&state.map.cone;if(!z)return;z[t.dataset.hmz]=+t.value;z.man=true;hmRedraw()});
+async function mapLoad(){
+  const m=state.map=Object.assign({},state.map||{},{busy:true,err:null});render();
+  let pt=null;
+  try{const c=await gpsFix();m.pos=[c.latitude,c.longitude];m.acc=c.accuracy*YD;pt=m.pos}
+  catch(e){m.pos=null;m.acc=null;m.err=e.code==='denied'?'Location is blocked for this app (Settings → Privacy → Location Services → Safari Websites). Showing distances from the tee.':'No GPS fix. Showing distances from the tee.';
+    const C=osmCache();if(C.length)pt=C[0].p}
+  try{if(pt)m.d=await osmLoad(pt);else if(!m.d)m.err=(m.err?m.err+' ':'')+'Open the map once on the course, with location allowed, to load it.'}
+  catch(e){if(!m.d)m.err='Could not load the course map from OpenStreetMap (no signal?).'}
+  m.busy=false;if(state.map===m)render();
 }
 function seg(items,cur,act,cls2,sug){
   return '<div class="seg'+(cls2?' '+cls2:'')+'">'+items.map(([v,l])=>{const m=String(v)===String(cur);return `<button class="${m?(sug?'sug':'on'):''}" data-a="${act}" data-v="${esc(v)}"${m&&sug?' aria-label="'+esc(String(l).replace(/<[^>]*>/g,''))+', deduced, tap to confirm"':''}>${l}</button>`}).join('')+'</div>';
@@ -2049,10 +2208,11 @@ function viewPlay(){
   // My bag is its own page: only the top bar stays (Bag lit, tap it again to go back); Finish, Save and the hole are hidden.
   if(state.bagOpen)return s+'</div>'+bagPanel('play',r.cur+1);
   s+=strip(r);
-  s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
+  s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}${state.gpsOn?`<button class="tog hmapbtn${state.mapOpen?' on':''}" data-a="hmap" aria-pressed="${!!state.mapOpen}">${state.mapOpen?'Map ✕':'⌖ Map'}</button>`:''}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
   {const on=OPTG.filter(([g])=>optOn(g)),op=!!state.optPanel;
    s+=`<div class="optbar"><div>Optional details<span>${on.length?on.length+' of '+OPTG.length+' shown: '+on.map(x=>x[1]).join(' · '):'none shown'}</span></div>${seg([['all','All'],['guided','Guided']],entryMode(),'emode','emseg')}<button class="tog" data-a="optpanel" aria-expanded="${op}">${op?'Done':'Choose'}</button></div>`;
    s+='</div>'; // closes .freeze; the picker and the bag editor sit just below it and scroll away
+   if(state.gpsOn&&state.mapOpen)return s+mapPanel(r);
    if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}<button class="tog${state.gpsOn?' on':''}" data-a="gpson" data-v="${state.gpsOn?'0':'1'}" aria-pressed="${!!state.gpsOn}"><b>${state.gpsOn?'✓':'+'} GPS distances</b></button></div>${state.gpsOn?'<div class="sub" style="margin:-4px 0 8px">GPS distances are ±3–5 yds; never used inside 30 yds.</div>':''}`}
   const p=holeParts(r,h);
   let D='',A='',G='',P='';
@@ -3507,6 +3667,9 @@ function act(a,v){
     case 'lie':if(h){rcClear(h,null,'app');if(!h.lt&&h.lie===v){h.lt=1;break}h.lie=h.lie===v?null:v;h.lt=1}break;
     case 'gd':if(h){h.gd=h.gd===v?null:v;gpsUnmark(h,'gd')}break;
     case 'gps':gpsMeasure(v);return;
+    case 'hmap':state.mapOpen=!state.mapOpen;if(state.mapOpen){window.scrollTo(0,0);if(!state.map||!state.map.d){mapLoad();return}}break;
+    case 'hmapgo':mapLoad();return;
+    case 'hmzreset':{const m=state.map,h=r&&hmHole(r,m);if(h&&m.cone)m.cone=Object.assign(hmConeSet(h,hmOrigin(h,m),m.cone.k),{hk:r.id+':'+r.cur})}break;
     case 'gpson':state.gpsOn=v==='1';state.gpsMsg=null;break;
     case 'gl':if(h)h.gl=h.gl===v?null:v;break;
     case 'gc':if(h){rcClear(h,null,'gc');h.gc=+v;h.gct=1;clampPutts(h)}break;
@@ -3629,7 +3792,7 @@ function render(){
   app.style.minHeight='';
   const nv={quick:'play',about:'bench',stats:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
 }
-document.addEventListener('click',e=>{const sb=e.target.closest('.cdsb');if(sb){cdStep(sb);return}const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
+document.addEventListener('click',e=>{const sb=e.target.closest('.cdsb');if(sb){cdStep(sb);return}const hm=e.target.closest('svg.hmap');if(hm){mapTap(hm,e);return}const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.finishAsk)act('finishx')});
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -3702,7 +3865,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={shOut,shotConflicts,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,cdFly,cdCal,cdClub,cdPlan,cdIn,cdAdvise,cdPlaysLike,cdFeel,cdFeelIf,cdWind,cdType,cdCost,cdSit,cdData,cdLog,CD_SH,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={hmHole,hmFrame,hmSpread,shOut,shotConflicts,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,cdFly,cdCal,cdClub,cdPlan,cdIn,cdAdvise,cdPlaysLike,cdFeel,cdFeelIf,cdWind,cdType,cdCost,cdSit,cdData,cdLog,CD_SH,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
