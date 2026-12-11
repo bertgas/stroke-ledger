@@ -1899,7 +1899,7 @@ function mapPanel(r){
   const lab=(v,t,cl)=>`<text class="${cl||'hm-t'}" x="${sx(v)}" y="${(y1-v[1]-6*k).toFixed(1)}" font-size="${(11*k).toFixed(1)}" text-anchor="middle">${t}</text>`;
   let tapTxt='';
   if(m.pick&&m.pick.k===r.id+':'+r.cur){const q=fr.to(m.pick.p),a=Math.round(gpsLL(O.p,m.pick.p)*YD),b=Math.round(gpsLL(m.pick.p,h.c)*YD);
-    svg+=`<line class="hm-tap" x1="${sx(P)}" y1="${sy(P)}" x2="${sx(q)}" y2="${sy(q)}" stroke-width="${(1.6*k).toFixed(2)}"/><line class="hm-tap2" x1="${sx(q)}" y1="${sy(q)}" x2="${sx(fr.to(h.c))}" y2="${sy(fr.to(h.c))}" stroke-width="${(1.2*k).toFixed(2)}" stroke-dasharray="${(3*k).toFixed(1)} ${(3*k).toFixed(1)}"/><circle class="hm-tapdot" cx="${sx(q)}" cy="${sy(q)}" r="${(4.5*k).toFixed(1)}"/>`+lab(q,a+' · '+b+' to go','hm-tl');
+    svg+=`<line class="hm-tap" x1="${sx(P)}" y1="${sy(P)}" x2="${sx(q)}" y2="${sy(q)}" stroke-width="${(1.6*k).toFixed(2)}"/><line class="hm-tap2" x1="${sx(q)}" y1="${sy(q)}" x2="${sx(fr.to(h.c))}" y2="${sy(fr.to(h.c))}" stroke-width="${(1.2*k).toFixed(2)}" stroke-dasharray="${(3*k).toFixed(1)} ${(3*k).toFixed(1)}"/><circle class="hm-tapdot" cx="${sx(q)}" cy="${sy(q)}" r="${(4.5*k).toFixed(1)}"/>`+lab(q,String(a),'hm-tl');
     tapTxt=`<div class="hmtap"><b>${a} yds</b> ${O.you?'from you':'from the tee'} to that spot · then <b>${b} yds</b> to the green center</div>`}
   let zone='',Zs=null;const key=r.id+':'+r.cur;
   if(m.cone&&m.cone.k){if(m.cone.hk!==key){const keep=m.cone.man?{w:m.cone.w,d:m.cone.d,man:true}:{};m.cone=Object.assign(hmConeSet(h,O,m.cone.k),keep,{hk:key})}
