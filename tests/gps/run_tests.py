@@ -100,6 +100,12 @@ with sync_playwright() as pw:
     box = pg.locator('svg.hmap').bounding_box(); pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
     tt = pg.inner_text('.hmtap'); import re as _re; nums = [int(x) for x in _re.findall(r'(\d+) yds', tt)]
     check('Tap on the map: yards from you to that spot and from there to the green, adding up to about the hole', len(nums) == 2 and 380 <= nums[0] + nums[1] <= 430 and pg.locator('.hm-tapdot').count() == 1, tt)
+    def tap_on(sel):
+        pg.evaluate(f"document.querySelector('{sel}').scrollIntoView({{block: 'center'}})"); bb = pg.locator(sel).bounding_box(); pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)
+        return [int(x) for x in _re.findall(r'(\d+) yds', pg.inner_text('.hmtap'))]
+    on_pin = tap_on('.hm-pin'); on_tee = tap_on('.hm-tee')
+    check('Tap lands where you tap: on the green center pin = 400 then 0; on the tee box = 0 then 400 (±3)', len(on_pin) == 2 and abs(on_pin[0] - 400) <= 3 and on_pin[1] <= 3 and len(on_tee) == 2 and on_tee[0] <= 3 and abs(on_tee[1] - 400) <= 3, (on_pin, on_tee))
+    pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); pg.evaluate('scrollTo(0,0)')
     pos(G1 - 150 * YD); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
     rows = pg.evaluate("[...document.querySelectorAll('.hmhz tbody tr')].map(r => [...r.cells].map(c => c.innerText.trim()))")
     check('Update my position at 150 out: bunker behind you drops off, water front 90 / carry 105', rows == [['Water', 'in line', '90', '105']], rows)
@@ -117,8 +123,11 @@ with sync_playwright() as pw:
     pcs = [int(x) for x in _re.findall(r'(\d+)%', pg.inner_text('.hmpc'))]
     check('...landing split shown and adds to ~100%; estimate source explained', 98 <= sum(pcs) <= 102 and 'Estimate for a' in t and 'after 8' in t, (pcs, t[-300:]))
     z0 = pg.evaluate('JSON.stringify(window.__SL_TEST.state.map.cone)')
-    pg.evaluate("(() => { const el = document.querySelector('input[data-hmz=w]'); el.value = 30; el.dispatchEvent(new Event('input', {bubbles: true})) })()"); pg.wait_for_timeout(100)
-    check('Width slider resizes the zone by hand (±30) and offers Reset', '±30' in pg.inner_text('.hmpanel') and pg.evaluate('window.__SL_TEST.state.map.cone.man') and pg.locator('button[data-a=hmzreset]').count() == 1)
+    w0 = pg.evaluate('window.__SL_TEST.state.map.cone.w')
+    check('Club default zone sits on the 2.5-yd grid', w0 % 2.5 == 0, w0)
+    pg.click('button[data-a=hmzst][data-v="w:1"]'); pg.click('button[data-a=hmzst][data-v="w:1"]'); pg.click('button[data-a=hmzst][data-v="d:-1"]')
+    z = pg.evaluate('window.__SL_TEST.state.map.cone')
+    check('+ / − steppers move width and depth in 2.5-yd steps, offer Reset; no sliders', z['w'] == w0 + 5 and z['man'] and pg.locator('button[data-a=hmzreset]').count() == 1 and pg.locator('.hmpanel input[type=range]').count() == 0 and ('±%g' % (w0 + 5)) in pg.inner_text('.hmpanel'), (w0, z))
     pg.click('button[data-a=hmzreset]')
     check('Reset returns to the club spread', pg.evaluate('JSON.stringify(window.__SL_TEST.state.map.cone)') == z0 and pg.locator('button[data-a=hmzreset]').count() == 0)
     pg.evaluate("document.querySelector('.hm-cone ellipse.hm-z1').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(150)
@@ -139,7 +148,7 @@ with sync_playwright() as pw:
       holes: [-3, 1, 9, 12, 4, 8, 6, 11].map((x, i) => Object.assign(T.newHole(4), { done: true, ac: '8i', xA: x, yA: [-8, -2, -6, 0, -4, -7, -1, -4][i] })).concat(Array.from({ length: 10 }, () => T.newHole(4))) };
       s.rounds.push(old); s.map.cone = null; T.render() })()""")
     pg.select_option('select[data-hmc]', '8i'); t = pg.inner_text('.hmpanel'); cz = pg.evaluate('window.__SL_TEST.state.map.cone')
-    check('8 logged 8-iron shots: zone uses them (size from your spread, offset by your average miss)', 'From your 8 logged shots' in t and '6 yds right' in t and abs(cz['bx'] - 6) < 0.01 and abs(cz['by'] + 4) < 0.01 and cz['w'] == 10 and cz['d'] == 6, (t[-400:], cz))
+    check('8 logged 8-iron shots: zone uses them (size from your spread, offset by your average miss)', 'From your 8 logged shots' in t and '6 yds right' in t and abs(cz['bx'] - 6) < 0.01 and abs(cz['by'] + 4) < 0.01 and cz['w'] == 10 and cz['d'] == 5, (t[-400:], cz))
     pg.click('button[data-a=hmap]')
     check('Back to the hole closes the map', pg.locator('svg.hmap').count() == 0 and pg.locator('button[data-a=gps][data-v=ap]').count() == 1)
     pg.click('button[data-a=optpanel]'); pg.click('button[data-a=gpson][data-v="0"]')

@@ -145,6 +145,7 @@ svg.hmap{display:block;width:100%;max-height:62vh;border:1px solid var(--edge);b
 .hm-z2{fill:var(--ink);fill-opacity:.07;stroke:var(--ink);stroke-opacity:.7}.hm-z1{fill:var(--ink);fill-opacity:.08;stroke:var(--ink);stroke-opacity:.35}.hm-zgrab{fill:transparent;cursor:grab}
 svg.hmap.hm-dragok .hm-cone,svg.hmap.hm-dragok .hm-aimpt,svg.hmap.hm-dragok .hm-al{touch-action:none;cursor:grab}
 .hmz{margin:10px 0 4px;padding:10px 0 2px;border-top:1px solid var(--line)}.hmzrow{display:flex;align-items:center;gap:10px;margin:6px 0}.hmzrow label{flex:0 0 46%;font-size:14px}.hmzrow select,.hmzrow input[type=range]{flex:1;min-width:0}.hmzrow input[type=range]{accent-color:var(--ink)}
+.hmst{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:8px}.hmst .tog{min-width:52px;min-height:44px;font-size:20px;padding:0}.hmst b{min-width:52px;text-align:center;font-size:17px}
 .hmland{font-size:14px;margin:6px 0}.hmpc{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13px;color:var(--muted)}.hmpc b{color:var(--ink)}.hmpc .g b{color:var(--green)}.hmpc .wt b,.hmpc .bk b{color:var(--red)}
 .hmk.hm-bk{background:var(--bunker);border:1px solid var(--edge)}.hmk.hm-wt{background:var(--water);border:1px solid var(--water-edge)}
 .hmk{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -763,7 +764,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-11.6';
+const BUILD='2026-12-11.7';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1859,7 +1860,7 @@ function hmLand(fr,Z,F){
     const ox=a*Z.rx/2,oy=b*Z.ry/2,q=[Z.C[0]+Z.r[0]*ox+Z.u[0]*oy,Z.C[1]+Z.r[1]*ox+Z.u[1]*oy];
     const k=['water','bunker','green','fairway'].find(x=>P[x].some(g=>inP(q,g)))||'other';t[k]+=w}
   Object.keys(t).forEach(k=>t[k]=Math.round(t[k]/W*100));return t}
-function hmConeSet(h,O,k){const S=hmSpread(k);const z={k,w:Math.round(2*S.sx),d:Math.round(2*S.sy),bx:S.bx,by:S.by,man:false};
+function hmConeSet(h,O,k){const S=hmSpread(k);const snap=v=>Math.min(60,Math.max(2.5,Math.round(v/2.5)*2.5)),z={k,w:snap(2*S.sx),d:snap(2*S.sy),bx:S.bx,by:S.by,man:false};
   z.aim=hmAlong(h,O.p,S.carry/YD);return z}
 const HM_ON=600;// metres from the hole line beyond which you are "not on this hole": distances then run from the tee
 function hmOrigin(h,m){if(m&&m.pos&&hmRef(m)===m.pos&&gpsToLine(m.pos,h.line)<HM_ON)return{p:m.pos,you:true};return{p:h.line[0],you:false}}
@@ -1901,18 +1902,22 @@ function mapPanel(r){
   const lnd=Zs?Zs.land:null,pc=(l,v,cl)=>v?`<span${cl?` class="${cl}"`:''}>${l} <b>${v}%</b></span>`:'';
   const zui=`<div class="hmz"><div class="hmzrow"><label for="hmc">Dispersion zone</label><select id="hmc" data-hmc="1"><option value="">Off</option>${B2.map(c=>`<option value="${esc(c)}"${zc&&zc.k===c?' selected':''}>${esc(clubName(c))} · ${cdClub(c).carry}</option>`).join('')}</select></div>${zc?`
     <div class="hmland">Aim <b>${Zs.a} yds</b> ${O.you?'from you':'from the tee'} · <b>${Zs.g}</b> to the green center<div class="hmpc">${pc('Green',lnd.green,'g')}${pc('Fairway',lnd.fairway)}${pc('Bunker',lnd.bunker,'bk')}${pc('Water',lnd.water,'wt')}${pc('Rough / other',lnd.other)}</div></div>
-    <div class="hmzrow"><label>Left / right <b>±${zc.w}</b> yds</label><input type="range" min="2" max="60" step="1" data-hmz="w" value="${zc.w}" aria-label="Zone half-width in yards"></div>
-    <div class="hmzrow"><label>Long / short <b>±${zc.d}</b> yds</label><input type="range" min="2" max="60" step="1" data-hmz="d" value="${zc.d}" aria-label="Zone half-depth in yards"></div>
+    ${[['w','Left / right','half-width'],['d','Long / short','half-depth']].map(([f,l,a])=>`<div class="hmzrow"><label>${l}</label><div class="hmst"><button class="tog" data-a="hmzst" data-v="${f}:-1" aria-label="Zone ${a} 2.5 yards less">−</button><b>±${zc[f].toFixed(1).replace(/\.0$/,'')}</b><span class="sub">yds</span><button class="tog" data-a="hmzst" data-v="${f}:1" aria-label="Zone ${a} 2.5 yards more">+</button></div></div>`).join('')}
     <div class="sub">Drag the zone to move your aim. Outer ring = 2 standard deviations (about 86% of shots), inner = 1 (about 39%). ${zsrc} Landing split is an estimate from mapped areas only: no roll, slopes or wind.</div>
     ${zc.man||zc.moved?`<div class="acts" style="margin:6px 0 0"><button data-a="hmzreset">Reset ${esc(clubName(zc.k))} zone</button></div>`:''}`:'<div class="sub">Pick a club to overlay where its shots land, sized from your dispersion.</div>'}</div>`;
   return `<div class="panel hmpanel">${head}<svg class="hmap${zc?' hm-dragok':''}" viewBox="0 0 ${W.toFixed(1)} ${Hh.toFixed(1)}" data-hk="${esc(r.id)}:${r.cur}" data-x0="${x0}" data-y1="${y1}" role="img" aria-label="Map of hole ${n}. Tap anywhere for the yardage.">${svg}</svg>${tapTxt||'<div class="sub hmhint">Tap anywhere on the map for the yardage to it and from it to the green.</div>'}${zui}${list}<div class="sub" style="margin-top:6px">Yards, ±3–5 yds from phone GPS; trust it less inside 30 yds. Map © OpenStreetMap contributors (ODbL); features only show if they are mapped.</div>${m.err?`<div class="flag">${m.err}</div>`:''}${close}</div>`;
 }
 const hmRef=m=>m&&(m.pos&&(!m.anchor||gpsLL(m.pos,m.anchor)<MAP_NEAR)?m.pos:m.anchor||m.pos);
+// Screen point -> map units, from the SVG's box and viewBox ("meet" scaling, centred), inside its border. Safari on iPhone returns
+// a wrong getScreenCTM() for this map, which put taps hundreds of yards off.
+function hmSvgPt(svg,cx,cy){const b=svg.getBoundingClientRect(),cs=getComputedStyle(svg),bl=parseFloat(cs.borderLeftWidth)||0,bt=parseFloat(cs.borderTopWidth)||0,
+  br=parseFloat(cs.borderRightWidth)||0,bb=parseFloat(cs.borderBottomWidth)||0,w=b.width-bl-br,h=b.height-bt-bb,vb=svg.viewBox.baseVal,k=Math.min(w/vb.width,h/vb.height);
+  return{x:vb.x+(cx-b.left-bl-(w-vb.width*k)/2)/k,y:vb.y+(cy-b.top-bt-(h-vb.height*k)/2)/k}}
 function hmHole(r,m){const n=r.cur+1,c=m&&m.d?m.d.h.filter(x=>x.n===n):[],p=hmRef(m);if(!c.length)return null;return p&&c.length>1?c.slice().sort((a,b)=>gpsToLine(p,a.line)-gpsToLine(p,b.line))[0]:c[0]}
 function mapTap(svg,e){if(hmDrag.moved){hmDrag.moved=false;return}
   const m=state.map,r=activeRound();if(!m||!m.d||!r)return;const n=r.cur+1,cands=m.d.h.filter(x=>x.n===n);if(!cands.length)return;
   const h=m.pos&&cands.length>1?cands.slice().sort((a,b)=>gpsToLine(m.pos,a.line)-gpsToLine(m.pos,b.line))[0]:cands[0];
-  const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());
+  const q=hmSvgPt(svg,e.clientX,e.clientY);
   const x=q.x+ +svg.dataset.x0,y=+svg.dataset.y1-q.y;
   m.pick={k:r.id+':'+r.cur,p:hmFrame(h).from(x,y)};render();
 }
@@ -1920,14 +1925,13 @@ function mapTap(svg,e){if(hmDrag.moved){hmDrag.moved=false;return}
 const hmDrag={on:false,moved:false,inv:null,x0:0,y1:0};let hmRaf=0;
 function hmRedraw(){if(hmRaf)return;hmRaf=requestAnimationFrame(()=>{hmRaf=0;const el=document.querySelector('.hmpanel'),r=activeRound();if(el&&r&&state.mapOpen){el.outerHTML=mapPanel(r)}})}
 document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('.hm-cone,.hm-aimpt,.hm-al');if(!g)return;const svg=g.ownerSVGElement;
-  Object.assign(hmDrag,{on:true,moved:false,inv:svg.getScreenCTM().inverse(),x0:+svg.dataset.x0,y1:+svg.dataset.y1});e.preventDefault()},{passive:false});
+  Object.assign(hmDrag,{on:true,moved:false,svg,x0:+svg.dataset.x0,y1:+svg.dataset.y1});e.preventDefault()},{passive:false});
 document.addEventListener('pointermove',e=>{if(!hmDrag.on)return;const m=state.map,r=activeRound(),h=r&&hmHole(r,m);if(!h||!m.cone)return;
-  const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(hmDrag.inv);m.cone.aim=hmFrame(h).from(q.x+hmDrag.x0,hmDrag.y1-q.y);m.cone.moved=true;hmDrag.moved=true;e.preventDefault();hmRedraw()},{passive:false});
+  const sv=document.querySelector('svg.hmap')||hmDrag.svg,q=hmSvgPt(sv,e.clientX,e.clientY);m.cone.aim=hmFrame(h).from(q.x+hmDrag.x0,hmDrag.y1-q.y);m.cone.moved=true;hmDrag.moved=true;e.preventDefault();hmRedraw()},{passive:false});
 document.addEventListener('pointerup',()=>{if(hmDrag.on){hmDrag.on=false;if(hmDrag.moved)setTimeout(()=>{hmDrag.moved=false},350)}});
 document.addEventListener('pointercancel',()=>{hmDrag.on=false});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.hmc)return;const m=state.map,r=activeRound(),h=r&&hmHole(r,m);if(!h)return;
   m.cone=t.value?Object.assign(hmConeSet(h,hmOrigin(h,m),t.value),{hk:r.id+':'+r.cur}):null;m.pick=null;render()});
-document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.hmz)return;const z=state.map&&state.map.cone;if(!z)return;z[t.dataset.hmz]=+t.value;z.man=true;hmRedraw()});
 // Where the round's course is: saved on the course (course search gives it; else looked up once by name on OpenStreetMap's
 // Nominatim and saved). Lets the map open a course from anywhere, with distances from the tee.
 async function courseGeo(r){
@@ -3708,6 +3712,7 @@ function act(a,v){
     case 'gps':gpsMeasure(v);return;
     case 'hmap':state.mapOpen=!state.mapOpen;if(state.mapOpen){window.scrollTo(0,0);if(!state.map||!state.map.d){mapLoad();return}}break;
     case 'hmapgo':mapLoad();return;
+    case 'hmzst':{const z=state.map&&state.map.cone;if(z){const[f,dir]=v.split(':');z[f]=Math.min(60,Math.max(2.5,Math.round(z[f]/2.5+ +dir)*2.5));z.man=true}}break;
     case 'hmzreset':{const m=state.map,h=r&&hmHole(r,m);if(h&&m.cone)m.cone=Object.assign(hmConeSet(h,hmOrigin(h,m),m.cone.k),{hk:r.id+':'+r.cur})}break;
     case 'gpson':state.gpsOn=v==='1';state.gpsMsg=null;break;
     case 'gl':if(h)h.gl=h.gl===v?null:v;break;
