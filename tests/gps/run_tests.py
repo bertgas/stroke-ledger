@@ -201,6 +201,20 @@ with sync_playwright() as pw:
     tt = mp_.inner_text('.hmtap'); nn = [int(x) for x in _re.findall(r'(\d+) yds', tt)]
     check('Touch: zone starts at the 7-iron carry, then a finger tap on the green moves the aim there', a0 != mp_.evaluate('window.__SL_TEST.state.map.cone.aim') and 'to your aim' in tt and len(nn) == 2 and abs(nn[0] - 400) <= 3 and nn[1] <= 3, (tt, a0))
     mctx.close()
+    # Map relay set: used first, public servers not needed
+    rctx = br.new_context(viewport={'width': 390, 'height': 844}, permissions=['geolocation'], geolocation={'latitude': 40.715, 'longitude': -74.016, 'accuracy': 5})
+    rp = rctx.new_page(); rp.on('pageerror', lambda e: errs.append(str(e))); rel = []
+    for u in ['https://overpass-api.de/**', 'https://overpass.private.coffee/**', 'https://maps.mail.ru/**', 'https://nominatim.openstreetmap.org/**']: rp.route(u, lambda r: r.abort())
+    def relay(route):
+        rel.append(route.request.url); u = route.request.url
+        body = json.dumps({'lat': LAT0, 'lon': LON0, 'name': 'Relay GC'}) if '/geo?' in u else json.dumps(FIX)
+        route.fulfill(status=200, content_type='application/json', body=body, headers={'Access-Control-Allow-Origin': '*'})
+    rp.route('https://relay.test/**', relay)
+    rp.add_init_script("window.__SL_TEST=true;window.__SL_SECS_OPEN=true;window.__SL_RELAY='https://relay.test'"); rp.goto('http://127.0.0.1:8731/'); rp.evaluate('localStorage.clear()'); rp.reload()
+    rp.click('button[data-a=nav][data-v=play]'); rp.click('button[data-a=gpson][data-v="1"]'); rp.fill('#f-course', 'Relay GC'); rp.click('button[data-a=start]')
+    rp.click('button[data-a=hmap]'); rp.wait_for_selector('svg.hmap', timeout=15000)
+    check('Relay set, public servers down: course found and map loaded through the relay (position rounded)', any('/geo?q=Relay%20GC' in u for u in rel) and any(_re.search(r'/map\?lat=26\.300&lon=-80\.200$', u) for u in rel) and rp.locator('.hm-gr').count() >= 1, rel)
+    rctx.close()
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()
 srv.terminate()
