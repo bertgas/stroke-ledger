@@ -108,6 +108,7 @@ with sync_playwright() as pw:
     tap_on('polygon.hm-bk'); w1 = wp(); gb = pg.inner_text('.hmgbar:not(.hmwp)')
     check('Waypoint bar: spot ~240 from the tee, then green front < center < back from the spot (~160 center); top bar stays from the tee', len(w1) == 4 and 230 <= w1[0] <= 255 and w1[1] < w1[2] < w1[3] and 145 <= w1[2] <= 175 and ('Front\n383' in gb or 'Front\n384' in gb), (w1, gb))
     tap_on('.hm-pin'); w2 = wp()
+    check('Map label at the tapped spot shows only the distance to it (no "to go")', pg.text_content('.hmap text.hm-tl').strip().isdigit(), pg.text_content('.hmap text.hm-tl'))
     check('...updates on the next tap: on the pin = 400 to the spot, front 0, center 0', len(w2) == 4 and abs(w2[0] - 400) <= 3 and w2[1] == 0 and w2[2] <= 3, w2)
     cols = pg.evaluate("['Front','Center','Back'].map((_, i) => [...document.querySelectorAll('.hmgbar')].map(r => { const b = r.querySelectorAll('.hmc')[i + 1].getBoundingClientRect(); return Math.round(b.left + b.width / 2) }))")
     check('...whole-hole and spot rows line up: Front, Center and Back sit in the same columns (±2 px)', all(len(c) == 2 and abs(c[0] - c[1]) <= 2 for c in cols), cols)
