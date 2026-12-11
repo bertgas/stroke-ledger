@@ -131,6 +131,7 @@ main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-b
 .cta:disabled{opacity:.4;cursor:not-allowed}
 .hint{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
 .flag{font-size:13px;color:var(--amber);margin-top:6px}
+.gpsrow{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}.gpsrow .tog{min-height:40px}.gpsmsg{margin-top:4px}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:2px;margin-bottom:10px}
 .chips::-webkit-scrollbar{display:none}
@@ -612,6 +613,7 @@ const SOURCES=[
  {id:'usgaroh',t:'USGA / The R&A. Rules of Handicapping (World Handicap System™): Rule 5.2 and Definitions.',u:'https://www.usga.org/handicapping/roh/Content/rules/Definitions.htm',u2:'https://www.randa.org/roh/the-rules-of-handicapping/rule-1',use:'Score Differential™ formula and the lowest-N-of-20 averaging used for the unofficial handicap estimate.',kind:'Primary'},
  {id:'usgatm',t:'USGA. Rules of Handicapping, Rule 1.2 — Authorization to Use the World Handicap System (trademark list).',u:'https://www.usga.org/handicapping/roh/Content/rules/1%202%20Authorization%20to%20Use%20the%20World%20Handicap.htm',use:'Trademark notice below; only authorized golf associations may issue a Handicap Index® or a Course Rating™ and Slope Rating™.',kind:'Primary'},
  {id:'decade',t:'DECADE Golf (Scott Fawcett). Course-management system; “Five Stats Every Golfer Should Be Tracking (But Probably Don’t)” handout, which calls these the “Tiger 5.”',u:'https://mygolfspy.com/news-opinion/cracking-the-course-management-code-with-decade/',use:'Definitions of the five costly mistakes and the six-per-tournament goal. The handout itself has no public link on file; the link is a third-party profile of DECADE.',kind:'Vendor material'},
+ {id:'osmgps',t:'OpenStreetMap contributors. Golf hole lines (golf=hole, numbered by ref) and green outlines (golf=green), read through the Overpass API (overpass-api.de).',u:'https://www.openstreetmap.org/copyright',u2:'https://wiki.openstreetmap.org/wiki/Tag:golf%3Dhole',use:'GPS distances (optional): center, front and back of the green from your phone\'s location. Cached on the device for 90 days. Phone GPS is about ±3–5 yds in open sky (app estimate), so distances inside 30 yds are not filled. Data under the ODbL v1.0.',kind:'Data (ODbL 1.0)'},
  {id:'ogapi',t:'OpenGolfAPI (“OpenGolf”). Community-maintained US golf course database and schema.',u:'https://courses.opengolfapi.org',u2:'https://github.com/opengolfapi/schema',use:'Course search: pars, stroke index, tee ratings, slopes and yardages. Licensed under the ODbL v1.0; the schema requires attribution as “OpenGolf.”',kind:'Data (ODbL 1.0)'},
  {id:'osm',t:'© OpenStreetMap contributors. Data available under the Open Database License (ODbL) v1.0.',u:'https://www.openstreetmap.org/copyright',u2:'https://opendatacommons.org/licenses/odbl/1-0/',use:'Underlying course geography in the OpenGolfAPI dataset.',kind:'Data (ODbL 1.0)'},
  {id:'cdtour',t:'Trackman. “PGA TOUR Averages” (club speed, attack angle, ball speed, smash factor, launch angle, spin rate, max height, land angle and carry by club, Driver to PW).',u:'https://support.trackmangolf.com/hc/en-us/article_attachments/7349802113051',u2:'https://www.golfmagic.com/golf-news/page-4-iron-averages-tour',use:'Caddy: the 12 measured trajectories the ball-flight model’s drag and lift coefficients were fitted to; default launch angle and spin by club. Cross-checked against GolfMagic’s copy of the iron rows and Golf Monthly’s spin list.',kind:'Primary (vendor data) + secondary check'},
@@ -744,7 +746,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-08.5';
+const BUILD='2026-12-11.1';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -919,6 +921,8 @@ function autoGc(h){if(h.gct||!h.gir||h.gir==='Y')return;h.gc=Math.min(3,Math.max
 // What around-the-green strokes gained still needs on a missed green (empty = complete).
 function argNeeds(h){if(!h.gir||h.gir==='Y')return[];const n=[];if(!h.gd)n.push('distance to hole');if(!h.gl)n.push('lie');if(h.putts>0&&!(h.pd||[])[0])n.push('first putt distance');return n}
 const bucketOf=y=>y<50?'a':y<100?'b':y<150?'c':y<200?'d':'e';
+// Yards left after the tee shot; on a par 4 approached in 2 (or a par 5 you went for in 2) it also sets the approach bucket.
+function setDl(r,h,v){h.dl=v;if(v!=null&&h.par===4&&!(h.an>=3)){h.ap=bucketOf(v);h.at=1}if(h.par===5){if(v>0&&h.an===2&&!h.at)h.ap=bucketOf(v);autoGc(h);clampPutts(h)}}
 const MET=[
   {id:'fir',l:'Fairways hit',u:'%',d:'hi',g:'Tee to green',dec:0},
   {id:'gir',l:'Greens in regulation',u:'%',d:'hi',g:'Tee to green',dec:0},
@@ -966,7 +970,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['shot','gPos','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
+const TRANSIENT=new Set(['gpsMsg','gpsBusy','shot','gPos','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -1666,6 +1670,93 @@ function cardGrid(card,teeNames){
 /* ---------- Views ---------- */
 // sug = the value shown was deduced from earlier answers, not picked: thick outline, no fill, and aria-pressed false, so it
 // reads as a suggestion to tap. Tapping it confirms it (each handler keeps the value instead of clearing it).
+// ---- GPS distances (optional, device setting state.gpsOn; off by default) ----
+// Phone GPS position + OpenStreetMap hole and green outlines (golf=hole lines numbered by ref, golf=green areas), fetched from the
+// Overpass API around the phone and cached on the device. Measures to the green's center, with front and back along your line.
+// Phone GPS is about ±3-5 yds in open sky, so it never fills a distance inside 30 yds and refuses a weak fix.
+const OVP='https://overpass-api.de/api/interpreter',OSM_LS='sl-osm-v1',OSM_ATTR='© OpenStreetMap contributors',GPS_MIN=30,GPS_MAXACC=15,YD=1.0936133;
+const gpsLL=(a,b)=>{const R=6371008.8,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+// Local flat x/y in metres around o (fine across a golf hole).
+const gpsXY=(o,p)=>{const r=Math.PI/180;return[(p[1]-o[1])*r*6371008.8*Math.cos(o[0]*r),(p[0]-o[0])*r*6371008.8]};
+function gpsCentroid(g){const o=g[0],P=g.map(p=>gpsXY(o,p));let A=0,cx=0,cy=0;
+  for(let i=0;i<P.length;i++){const[a,b]=P[i],[c,d]=P[(i+1)%P.length],k=a*d-c*b;A+=k;cx+=(a+c)*k;cy+=(b+d)*k}
+  if(Math.abs(A)<1e-6){const m=P.reduce((s,p)=>[s[0]+p[0]/P.length,s[1]+p[1]/P.length],[0,0]);cx=m[0];cy=m[1]}else{cx/=3*A;cy/=3*A}
+  const r=Math.PI/180;return[o[0]+cy/(6371008.8*r),o[1]+cx/(6371008.8*r*Math.cos(o[0]*r))]}
+function gpsInPoly(pt,g){const o=g[0],q=gpsXY(o,pt),P=g.map(p=>gpsXY(o,p));let c=false;
+  for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>q[1])!==(yj>q[1])&&q[0]<(xj-xi)*(q[1]-yi)/(yj-yi)+xi)c=!c}return c}
+// Distance in metres from point p to polyline L.
+function gpsToLine(p,L){let m=Infinity;const P=L.map(x=>gpsXY(p,x));
+  for(let i=0;i<P.length;i++){const a=P[i],b=P[i+1]||a,dx=b[0]-a[0],dy=b[1]-a[1],t=dx||dy?Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/(dx*dx+dy*dy))):0;m=Math.min(m,Math.hypot(a[0]+t*dx,a[1]+t*dy))}return m}
+// Overpass JSON -> holes [{n, line, c (green center), g (green outline or null)}]. A hole line's last point is the green end
+// (OSM convention); the green is the golf=green area containing it, else the nearest within 40 m, else the end point itself.
+function osmParse(j){
+  const els=(j&&Array.isArray(j.elements)?j.elements:[]).filter(e=>e.type==='way'&&e.tags&&Array.isArray(e.geometry)&&e.geometry.length>1);
+  const geo=e=>e.geometry.map(p=>[+p.lat,+p.lon]);
+  const greens=els.filter(e=>e.tags.golf==='green').map(geo).map(g=>(g.length>3&&gpsLL(g[0],g[g.length-1])<0.5?g.slice(0,-1):g));
+  const holes=[];
+  els.filter(e=>e.tags.golf==='hole').forEach(e=>{const n=parseInt(e.tags.ref,10);if(!(n>=1&&n<=36))return;
+    const line=geo(e),end=line[line.length-1];
+    let g=greens.find(x=>x.length>2&&gpsInPoly(end,x))||null;
+    if(!g){let best=40;greens.forEach(x=>{const d=Math.min(...x.map(p=>gpsLL(end,p)));if(d<best){best=d;g=x}})}
+    holes.push({n,line,c:g&&g.length>2?gpsCentroid(g):end,g:g&&g.length>2?g:null})});
+  return holes;
+}
+function osmCache(){try{return JSON.parse(localStorage.getItem(OSM_LS)||'[]')}catch(e){return[]}}
+// Areas fetched within 90 days whose 2.5 km circle holds the point are reused, so a round needs signal once.
+async function osmHoles(pt){
+  const C=osmCache(),now=Date.now(),hit=C.find(x=>now-x.t<90*864e5&&gpsLL(x.p,pt)<1500);
+  if(hit)return hit.h;
+  const q=`[out:json][timeout:25];(way["golf"="hole"](around:2500,${pt[0].toFixed(3)},${pt[1].toFixed(3)});way["golf"="green"](around:2500,${pt[0].toFixed(3)},${pt[1].toFixed(3)}););out geom;`;
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);
+  let r;try{r=await fetch(OVP,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal,credentials:'omit'})}catch(e){throw{code:'net'}}finally{clearTimeout(tm)}
+  if(!r.ok)throw{code:'net',status:r.status};
+  const h=osmParse(await r.json());
+  try{localStorage.setItem(OSM_LS,JSON.stringify([{t:now,p:[+pt[0].toFixed(4),+pt[1].toFixed(4)],h}].concat(C.filter(x=>now-x.t<90*864e5)).slice(0,6)))}catch(e){}
+  return h;
+}
+function gpsFix(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej({code:'nogeo'});
+  navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej({code:e&&e.code===1?'denied':'nofix'}),{enableHighAccuracy:true,timeout:15000,maximumAge:0})})}
+// Hole number n's green as seen from pt. Several courses nearby can share hole numbers: the hole line closest to you wins.
+function gpsGreen(holes,n,pt){
+  const c=holes.filter(x=>x.n===n);if(!c.length)return null;
+  const h=c.length===1?c[0]:c.slice().sort((a,b)=>gpsToLine(pt,a.line)-gpsToLine(pt,b.line))[0];
+  const ctr=gpsLL(pt,h.c)*YD;let f=null,b=null;
+  if(h.g){const o=pt,cv=gpsXY(o,h.c),L=Math.hypot(cv[0],cv[1])||1,u=[cv[0]/L,cv[1]/L],pr=h.g.map(p=>{const v=gpsXY(o,p);return v[0]*u[0]+v[1]*u[1]});f=Math.min(...pr)*YD;b=Math.max(...pr)*YD}
+  return{c:ctr,f,b};
+}
+const GD_LO=[0,15,25,35,55],gdBucket=y=>y>100?null:GK[GD_LO.filter(x=>y>x).length-1]||GK[0];
+const gpsSrc=(h,f)=>!!(h.src&&h.src[f]==='g');
+function gpsUnmark(h,...fs){if(h&&h.src){fs.forEach(f=>delete h.src[f]);if(!Object.keys(h.src).length)delete h.src}}
+function gpsMark(h,...fs){h.src=Object.assign({},h.src||{});fs.forEach(f=>h.src[f]='g')}
+function gpsUI(f){
+  if(!state.gpsOn)return '';const r=activeRound(),h=r&&r.holes[r.cur];if(!h)return '';
+  const m=state.gpsMsg&&state.gpsMsg.f===f&&state.gpsMsg.k===r.id+':'+r.cur?state.gpsMsg:null,busy=state.gpsBusy===f;
+  return `<div class="gpsrow"><button class="tog" data-a="gps" data-v="${f}"${busy?' disabled':''}>${busy?'Measuring…':'⌖ GPS to green'}</button><span class="sub">${gpsSrc(h,f)?'<b>from GPS</b> · ':''}±3–5 yds · center of green</span></div>${m?`<div class="${m.bad?'flag':'sub gpsmsg'}">${m.t}</div>`:''}`;
+}
+async function gpsMeasure(f){
+  const r=activeRound();if(!r||state.gpsBusy)return;const key=r.id+':'+r.cur,n=r.cur+1;
+  const say=(t,bad)=>{state.gpsMsg={f,k:key,t,bad:!!bad}};
+  state.gpsBusy=f;state.gpsMsg=null;render();
+  try{
+    const c=await gpsFix(),acc=c.accuracy*YD,pt=[c.latitude,c.longitude];
+    if(!(acc<=GPS_MAXACC)){say(`GPS signal is weak right now (±${Math.round(acc)} yds). Try again in a few seconds, or enter it by hand.`,1);return}
+    const holes=await osmHoles(pt),g=gpsGreen(holes,n,pt);
+    if(!holes.length){say('OpenStreetMap has no numbered holes within 2.5 km of you. Enter distances by hand on this course.',1);return}
+    if(!g){say(`OpenStreetMap has no hole ${n} near you (holes mapped: ${[...new Set(holes.map(x=>x.n))].sort((a,b)=>a-b).join(', ')}). Enter it by hand.`,1);return}
+    const y=Math.round(g.c);
+    if(y>650){say(`Hole ${n}'s green is ${y} yds away: check you are on hole ${n}. Nothing filled in.`,1);return}
+    if(y<GPS_MIN){say(`${y} yds by GPS, but inside ${GPS_MIN} yds the ±3–5 yd error is too large. Enter it by hand.`,1);return}
+    const h=r.holes[r.cur];if(r.id!==(activeRound()||{}).id||(activeRound()||{}).cur!==r.cur)return;
+    const fb=g.f!=null?` · front ${Math.round(g.f)} · back ${Math.round(g.b)}`:'';
+    if(f==='gd'){const b=gdBucket(y);if(!b){say(`${y} yds to the center: too far for a shot from off the green. Nothing filled in.`,1);return}h.gd=b;gpsMark(h,'gd')}
+    else if(f==='dl'||(f==='ap'&&h.par>=4&&apShot(h)===2)){setDl(r,h,y);if(f==='ap'){h.ap=bucketOf(y);h.at=1}gpsMark(h,'dl','ap')}
+    else{h.ap=bucketOf(y);h.at=1;gpsMark(h,'ap');if(h.par===5){autoGc(h);clampPutts(h)}}
+    say(`<b>${y} yds</b> to center${fb} · your GPS ±${Math.max(1,Math.round(acc))} yds · greens ${OSM_ATTR}`);
+    save();
+  }catch(e){
+    say(e.code==='denied'?'Location is blocked for this app. Allow it in Settings → Privacy → Location Services → Safari Websites, or enter it by hand.':e.code==='nogeo'?'This browser has no GPS access. Enter it by hand.':e.code==='nofix'?'No GPS fix yet. Try again in the open, or enter it by hand.':'Could not load the course map from OpenStreetMap (no signal?). Enter it by hand.',1);
+  }finally{state.gpsBusy=null;render()}
+}
 function seg(items,cur,act,cls2,sug){
   return '<div class="seg'+(cls2?' '+cls2:'')+'">'+items.map(([v,l])=>{const m=String(v)===String(cur);return `<button class="${m?(sug?'sug':'on'):''}" data-a="${act}" data-v="${esc(v)}"${m&&sug?' aria-label="'+esc(String(l).replace(/<[^>]*>/g,''))+', deduced, tap to confirm"':''}>${l}</button>`}).join('')+'</div>';
 }
@@ -1778,6 +1869,7 @@ function viewSetup(){
   h+=`<div class="two"><div class="fl"><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(s.date||today())}"></div>
   <div class="fl"><label>Holes</label>${seg([[18,'18'],[9,'9']],s.nh||18,'nh')}</div></div>
 `;
+  h+=`<div class="fl"><label>GPS distances <em>${state.gpsOn?'on':'off'} · this device</em></label>${seg([['0','Off'],['1','On']],state.gpsOn?'1':'0','gpson','sm')}<div class="sub">Adds a “GPS to green” button to yards left, approach and chip distance: your phone's location to the center of the green from OpenStreetMap maps. <b>Accurate to about ±3–5 yds</b>, so it never fills a distance inside 30 yds. Needs location access and, once per course, signal to load the map.</div></div>`;
   h+=`<div class="fl"><label>Entry style</label>${seg([['all','All at once'],['guided','Guided']],entryMode(),'emode','sm')}<div class="sub">${entryMode()==='guided'?'One question at a time, in the order you played the hole: each tap moves on, optional details come last, then a review to save.':'Every field for the hole on one screen, grouped by shot.'} Change it any time from the hole screen.</div></div>`;
   {const hid=new Set(OPTG.map(([g])=>g).filter(optHidden));
    h+=`<div class="fl"><label>Hole entry <em>optional details · tap to collapse or show</em></label><div class="optg">${OPTG.map(([g,l,d])=>`<button class="tog${hid.has(g)?'':' on'}" data-a="opthide" data-v="${g}" aria-pressed="${!hid.has(g)}"><b>${hid.has(g)?'▸':'✓'} ${l}</b><span>${hid.has(g)?'collapsed':d}</span></button>`).join('')}</div>
@@ -1846,7 +1938,7 @@ function holeParts(r,h){
   const cardY=!!yd&&!(r.ydsMan&&r.ydsMan[r.cur]),dlNeed=h.par===5||(h.par===4&&apShot(h)>2),hlNeed=!cardY&&(h.par===5||(h.par===4&&h.fw==='G'));
   const amb=' style="color:var(--red)"',p={yd,need,miss,dlNeed,hlNeed};
   p.HL=h.par>=4&&!cardY&&(hlNeed||optOn('drive'))?`<div class="field"><label id="need-hl">Hole length <em${hlNeed&&!yd?amb:''}>yds from your tee · ${hlNeed?(h.par===5?'needed to split driving from approach':'needed for driving strokes gained'):'optional · with yards left gives drive distance'}</em></label><input type="number" inputmode="numeric" data-hl="1" value="${yd||''}" placeholder="from the tee sign or GPS">${yd&&yd<(h.par===5?350:h.par===4?200:0)?`<div class="flag">${yd} yds is short for a par ${h.par}: check the number.</div>`:''}</div>`:'';
-  p.DL=h.par>=4&&h.fw!=='G'&&(dlNeed||optOn('drive'))?`<div class="field"><label>Yards left after tee shot <em${dlNeed&&h.dl==null?amb:''}>${dlNeed?(h.par===5?'needed for driving strokes gained':'needed: approach was not your 2nd shot'):'optional · sets approach distance'+(yd?' and drive distance':'')}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:yd?'':`<div class="flag">Drive distance needs the hole length${p.HL?' above':' (Show all)'}.</div>`):''}</div>`:'';
+  p.DL=h.par>=4&&h.fw!=='G'&&(dlNeed||optOn('drive'))?`<div class="field"><label>Yards left after tee shot <em${dlNeed&&h.dl==null?amb:''}>${dlNeed?(h.par===5?'needed for driving strokes gained':'needed: approach was not your 2nd shot'):'optional · sets approach distance'+(yd?' and drive distance':'')}</em></label><input type="number" inputmode="numeric" data-hf="dl" value="${h.dl==null?'':h.dl}" placeholder="e.g. 145">${gpsUI('dl')}${h.dl!=null?(yd&&h.dl<yd?`<div class="pdl">Drive: <b>${yd-h.dl} yds</b></div>`:yd?'':`<div class="flag">Drive distance needs the hole length${p.HL?' above':' (Show all)'}.</div>`):''}</div>`:'';
   p.tc=optOn('clubs')?`<div class="field"><label>Tee club</label>${clubSelect(teeClubs(),h.tc,'tc',null)}</div>`:'';
   p.fwLab=`Fairway${h.par===4?' <em>Green = drove it on</em>':''}`;
   p.fwSeg=seg([['H','Hit'],['L','Left'],['R','Right']].concat(h.par===4?[['G','Green']]:[]),h.fw,'fw');
@@ -1854,13 +1946,13 @@ function holeParts(r,h){
   p.an='';const anDed=!h.done&&!h.an&&hcf(h).an!==apShot(h);
   if(h.par===5&&h.fw!=='G')p.an=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for auto':'auto: '+(apShot(h)===2?'went for it in 2':'laid up')}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight',anDed)}</div>`;
   if(h.par===4&&h.fw&&h.fw!=='G')p.an=`<div class="field"><label>Approach was <em>${h.an?'set by you · tap again for 2nd':'2nd shot · change if you punched out or re-teed'}</em></label>${seg([[2,'2nd shot'],[3,'3rd shot'],[4,'4th+']],apShot(h),'an','tight',anDed)}</div>`;
-  {const d=!h.done&&!!h.ap&&!h.at&&hcf(h).ap!==h.ap;p.apSeg=seg(AK.map((k,i)=>[k,AS[i]]),h.ap,'ap','tight',d)+(d?ded('yards left after the tee shot'):'')}
+  {const d=!h.done&&!!h.ap&&!h.at&&hcf(h).ap!==h.ap;p.apSeg=seg(AK.map((k,i)=>[k,AS[i]]),h.ap,'ap','tight',d)+(d?ded('yards left after the tee shot'):'')+(h.par>=4?gpsUI('ap'):'')}
   {const d=!h.done&&!!h.lie&&!h.lt;p.lieSeg=seg(LK.map((k,i)=>[k,LS[i]]),h.lie,'lie','tight',d)+(d?ded('your tee shot'):'')}
   p.ac=optOn('clubs')?`<div class="pdl"><b>Club</b> · optional</div>${clubSelect(appClubs(),h.ac,'acs','Not logged')}`:'';
   p.acBag='';
   p.girSeg=seg([['OL','Long-L'],['O','Long'],['OR','Long-R'],['L','Left'],['Y','On green'],['R','Right'],['SL','Short-L'],['S','Short'],['SR','Short-R']],h.gir,'gir','g3');
   p.girNote=`<div class="sub" style="margin-top:4px">Green in regulation: <b>${girReg(h)?'Yes':'No'}</b> · from score and putts (on in ${Math.max(0,h.score-h.putts)}${h.putts===0?', holed from off the green':''}, regulation is ${h.par-2}). A missed approach followed by a chip on can still be a GIR.</div>`;
-  p.gdSeg=seg(GK.map((k,i)=>[k,GS[i]]),h.gd,'gd','tight');
+  p.gdSeg=seg(GK.map((k,i)=>[k,GS[i]]),h.gd,'gd','tight')+gpsUI('gd');
   p.glSeg=seg(GLK.map((k,i)=>[k,GLS[i]]),h.gl,'gl','tight');
   p.ss=optOn('ss')?`<div class="pdl"><b>Short-sided?</b> · optional · little green between you and the hole</div>${seg([[1,'Yes'],[0,'No']],h.ss,'ss','tight')}`:'';
   const gcDed=!h.done&&!h.gct&&hcf(h).gc!==h.gc;
@@ -1961,7 +2053,7 @@ function viewPlay(){
   {const on=OPTG.filter(([g])=>optOn(g)),op=!!state.optPanel;
    s+=`<div class="optbar"><div>Optional details<span>${on.length?on.length+' of '+OPTG.length+' shown: '+on.map(x=>x[1]).join(' · '):'none shown'}</span></div>${seg([['all','All'],['guided','Guided']],entryMode(),'emode','emseg')}<button class="tog" data-a="optpanel" aria-expanded="${op}">${op?'Done':'Choose'}</button></div>`;
    s+='</div>'; // closes .freeze; the picker and the bag editor sit just below it and scroll away
-   if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>`}
+   if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}<button class="tog${state.gpsOn?' on':''}" data-a="gpson" data-v="${state.gpsOn?'0':'1'}" aria-pressed="${!!state.gpsOn}"><b>${state.gpsOn?'✓':'+'} GPS distances</b></button></div>${state.gpsOn?'<div class="sub" style="margin:-4px 0 8px">GPS distances are ±3–5 yds; never used inside 30 yds.</div>':''}`}
   const p=holeParts(r,h);
   let D='',A='',G='',P='';
   if(h.par>=4)D+=`${p.HL}${p.tc}<div class="field"><label id="need-fw">${p.fwLab}</label>${p.fwSeg}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}${conflictUI(h,'T')}</div>${p.DL}${p.dd}`;
@@ -2229,7 +2321,7 @@ function dispTable(c){
     const wx=X.length>=3?Math.round(4*sdOf(X)):null,wy=Y.length>=3?Math.round(4*sdOf(Y)):null;
     if(wx!=null||wy!=null)tk.push('about 95% of shots land within a window '+[wx!=null?wx+' yds wide':'',wy!=null?wy+' yds deep':''].filter(Boolean).join(' and '));
     if(tk.length)take+=`<div class="note">${lab}: ${tk.join('; ')}.</div>`;
-    // Scatter (shots with both axes), aim point at the centre, dashed box = mean ± 1 SD.
+    // Scatter (shots with both axes), aim point at the center, dashed box = mean ± 1 SD.
     const P=a.filter(x=>x.dx!=null&&x.dy!=null);
     if(P.length>=2){const R=Math.max(10,...P.map(x=>Math.max(Math.abs(x.dx),Math.abs(x.dy))))*1.1,W=150,sx=v=>W/2+v/R*(W/2-6),sy=v=>W/2-v/R*(W/2-6);
       const mx=mean(P.map(x=>x.dx)),my=mean(P.map(x=>x.dy)),dx=sdOf(P.map(x=>x.dx)),dy=sdOf(P.map(x=>x.dy));
@@ -2239,7 +2331,7 @@ function dispTable(c){
         `<text x="${W/2+3}" y="10" font-size="8" fill="var(--muted)">long</text><text x="${W/2+3}" y="${W-3}" font-size="8" fill="var(--muted)">short</text><text x="3" y="${W/2-3}" font-size="8" fill="var(--muted)">L</text><text x="${W-8}" y="${W/2-3}" font-size="8" fill="var(--muted)">R</text></svg><figcaption>${lab} · ±${Math.round(R/1.1)} yds</figcaption></figure>`}
   });
   t+='</tbody></table></div>'+take+(plots?`<div class="dscw">${plots}</div>`:'');
-  return t+'<details class="how"><summary>How this works</summary><div class="sub">Yards from the spot you aimed at (not the flag or the fairway centre): left/right and short/long, logged by eye. Avg = your average miss direction (bias), with its 95% range; red = clear of the range, so a real lean rather than noise. SD = spread around that average; about 95% of shots fall within ±2 SD, so the window width is 4 SD. Spread from a handful of shots is itself rough. Rows by tee or approach club; under 5 shots dimmed. Scatter: centre = aim point, dashed box = average ± 1 SD, dots green when the shot gained strokes, red when it lost, grey without strokes-gained data. Eyeballed distances tend to understate big misses, so read the spread as a lower bound. Your data only: no published baseline. '+howPm()+'</div></details>';
+  return t+'<details class="how"><summary>How this works</summary><div class="sub">Yards from the spot you aimed at (not the flag or the fairway center): left/right and short/long, logged by eye. Avg = your average miss direction (bias), with its 95% range; red = clear of the range, so a real lean rather than noise. SD = spread around that average; about 95% of shots fall within ±2 SD, so the window width is 4 SD. Spread from a handful of shots is itself rough. Rows by tee or approach club; under 5 shots dimmed. Scatter: center = aim point, dashed box = average ± 1 SD, dots green when the shot gained strokes, red when it lost, grey without strokes-gained data. Eyeballed distances tend to understate big misses, so read the spread as a lower bound. Your data only: no published baseline. '+howPm()+'</div></details>';
 }
 function strikeTable(c){
   const rated=c.sh.filter(x=>x.st&&['ott','app','arg','putt'].includes(x.c));
@@ -3408,12 +3500,14 @@ function act(a,v){
     case 'step':if(h){const o=h.score;h.score=Math.max(1,h.score+ +v);if(h.score!==o)rcOnScore(h,o);h.t=1;if(h.ga){h.gir=null;h.ga=0}autoGc(h);clampPutts(h)}break;
     case 'putts':if(h){rcClear(h,null,'putts');h.putts=+v;h.pt=1;h.pd=(h.pd||[]).slice(0,h.putts);while(h.pd.length<h.putts)h.pd.push(null);h.pm=(h.pm||[]).slice(0,Math.max(0,h.putts-1));h.pr=(h.pr||[]).slice(0,Math.max(0,h.putts-1));h.pk=(h.pk||[]).slice(0,h.putts);autoGc(h)}break;
     case 'pd':if(h){rcClear(h,null,'putts');const[k,x]=v.split(':');h.pd[+k]=h.pd[+k]===x?null:x}break;
-    case 'ap':if(h){rcClear(h,null,'app');if(!h.at&&h.ap===v){hcf(h).ap=v;break}h.ap=h.ap===v?null:v;h.at=1;if(h.par===5){autoGc(h);clampPutts(h)}}break;
+    case 'ap':if(h){rcClear(h,null,'app');gpsUnmark(h,'ap');if(!h.at&&h.ap===v){hcf(h).ap=v;break}h.ap=h.ap===v?null:v;h.at=1;if(h.par===5){autoGc(h);clampPutts(h)}}break;
     // Par 5 approach shot number. Tapping your own choice again returns to auto. Approaching in 2 means the approach
     // yardage is the yards left after the drive, so fill that bucket in if you have not set one.
     case 'an':if(h){rcClear(h,null,'app');if(!h.an&&apShot(h)===+v){hcf(h).an=+v;break}h.an=h.an===+v?null:+v;if(h.par===4&&h.an===2)h.an=null;if(apShot(h)===2&&h.dl>0&&(!h.at||h.par===4))h.ap=bucketOf(h.dl);autoGc(h);clampPutts(h)}break;
     case 'lie':if(h){rcClear(h,null,'app');if(!h.lt&&h.lie===v){h.lt=1;break}h.lie=h.lie===v?null:v;h.lt=1}break;
-    case 'gd':if(h)h.gd=h.gd===v?null:v;break;
+    case 'gd':if(h){h.gd=h.gd===v?null:v;gpsUnmark(h,'gd')}break;
+    case 'gps':gpsMeasure(v);return;
+    case 'gpson':state.gpsOn=v==='1';state.gpsMsg=null;break;
     case 'gl':if(h)h.gl=h.gl===v?null:v;break;
     case 'gc':if(h){rcClear(h,null,'gc');h.gc=+v;h.gct=1;clampPutts(h)}break;
     case 'tc':if(h){h.tc=v;h.tcT=1}break;
@@ -3577,7 +3671,7 @@ document.addEventListener('change',e=>{
     h[key]=n==null||n<=0?null:sgn*Math.min(150,Math.round(n));save();render()}}
   else if(t.dataset&&t.dataset.hl){const r=activeRound();if(r){const v=num(t.value);if(!Array.isArray(r.yds))r.yds=Array(18).fill(null);
     r.yds[r.cur]=v>0&&v<800?Math.round(v):null;(r.ydsMan=r.ydsMan||[])[r.cur]=1;save();render()}}
-  else if(t.dataset&&t.dataset.hf){const r=activeRound();if(r){const h=r.holes[r.cur],v=num(t.value);if(t.dataset.hf==='dd')h.dd=v>0?Math.round(v):null;else{h.dl=v;if(v!=null&&h.par===4&&!(h.an>=3)){h.ap=bucketOf(v);h.at=1}if(h.par===5){if(v>0&&h.an===2&&!h.at)h.ap=bucketOf(v);autoGc(h);clampPutts(h)}}save();render()}}
+  else if(t.dataset&&t.dataset.hf){const r=activeRound();if(r){const h=r.holes[r.cur],v=num(t.value);if(t.dataset.hf==='dd')h.dd=v>0?Math.round(v):null;else{setDl(r,h,v);gpsUnmark(h,'dl','ap')}save();render()}}
 
 });
 if(state.view==='quick')state.view='play'; // the Grid screen was removed
