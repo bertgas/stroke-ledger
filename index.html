@@ -763,7 +763,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-11.4';
+const BUILD='2026-12-11.5';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1691,7 +1691,8 @@ function cardGrid(card,teeNames){
 // Phone GPS position + OpenStreetMap hole and green outlines (golf=hole lines numbered by ref, golf=green areas), fetched from the
 // Overpass API around the phone and cached on the device. Measures to the green's center, with front and back along your line.
 // Phone GPS is about ±3-5 yds in open sky, so it never fills a distance inside 30 yds and refuses a weak fix.
-const OVP='https://overpass-api.de/api/interpreter',OSM_LS='sl-osm-v2',OSM_ATTR='© OpenStreetMap contributors',GPS_MIN=30,GPS_MAXACC=15,YD=1.0936133;
+// Public Overpass servers, tried in order: the main one, then two community mirrors, when one is slow or busy.
+const OVPS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'],OSM_LS='sl-osm-v2',OSM_ATTR='© OpenStreetMap contributors',GPS_MIN=30,GPS_MAXACC=15,YD=1.0936133;
 const gpsLL=(a,b)=>{const R=6371008.8,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 // Local flat x/y in metres around o (fine across a golf hole).
 const gpsXY=(o,p)=>{const r=Math.PI/180;return[(p[1]-o[1])*r*6371008.8*Math.cos(o[0]*r),(p[0]-o[0])*r*6371008.8]};
@@ -1730,12 +1731,18 @@ function osmCache(){try{return JSON.parse(localStorage.getItem(OSM_LS)||'[]')}ca
 async function osmLoad(pt){
   const C=osmCache(),now=Date.now(),hit=C.find(x=>now-x.t<90*864e5&&gpsLL(x.p,pt)<1500);
   if(hit)return{h:hit.h,f:hit.f||[]};
-  const R=2500,A=`(around:${R},${pt[0].toFixed(3)},${pt[1].toFixed(3)})`,dl=R/111195,dn=dl/Math.cos(pt[0]*Math.PI/180),bb=[pt[0]-dl,pt[1]-dn,pt[0]+dl,pt[1]+dn].map(x=>x.toFixed(4)).join(',');
-  // Water only inside golf courses, and every outline clipped to the 5 km box: a river or bay next to you no longer swamps the request.
-  const q=`[out:json][timeout:25];(way["leisure"="golf_course"]${A};relation["leisure"="golf_course"]${A};)->.gc;.gc map_to_area->.a;(way["golf"~"^(hole|green|bunker|fairway|tee|water_hazard|lateral_water_hazard)$"]${A};way["natural"="water"](area.a);relation["natural"="water"](area.a););out geom(${bb});`;
-  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
-  let r;try{r=await fetch(OVP,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal,credentials:'omit'})}catch(e){throw{code:ctl.signal.aborted?'slow':'net'}}finally{clearTimeout(tm)}
-  if(!r.ok)throw{code:'http',status:r.status};
+  // Only a position rounded to ~100 m leaves the phone, in the radius and in the clip box.
+  const R=2000,c0=[+pt[0].toFixed(3),+pt[1].toFixed(3)],A=`(around:${R},${c0[0].toFixed(3)},${c0[1].toFixed(3)})`,dl=R/111195,dn=dl/Math.cos(c0[0]*Math.PI/180),bb=[c0[0]-dl,c0[1]-dn,c0[0]+dl,c0[1]+dn].map(x=>x.toFixed(4)).join(',');
+  // Ways only, no area or relation queries: big water relations (rivers, the Everglades) made the server time out. Golf ponds are
+  // almost always single ways. Every outline is clipped to the 4 km box so a long canal or shoreline stays small.
+  const q=`[out:json][timeout:20];(way["golf"~"^(hole|green|bunker|fairway|tee|water_hazard|lateral_water_hazard)$"]${A};way["natural"="water"]${A};);out geom(${bb});`;
+  let r=null,err=null;
+  for(const url of OVPS){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),22000);
+    try{r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal,credentials:'omit'});
+      if(r.ok)break;err={code:'http',status:r.status};r=null}
+    catch(e){err={code:ctl.signal.aborted?'slow':'net'};r=null}finally{clearTimeout(tm)}
+    if(err&&err.code==='net'&&!navigator.onLine)break}
+  if(!r)throw err||{code:'net'};
   const d=osmParse(await r.json());
   const put=L=>localStorage.setItem(OSM_LS,JSON.stringify(L));
   const L=[{t:now,p:[+pt[0].toFixed(4),+pt[1].toFixed(4)],h:d.h,f:d.f}].concat(C.filter(x=>now-x.t<90*864e5)).slice(0,4);
@@ -1931,7 +1938,7 @@ async function mapLoad(){
   if(!near&&m.pos&&geo)m.note='You are away from '+esc(r.course)+': distances run from the tee.';
   if(!pt){m.err=r&&r.course!==UNNAMED?`Could not find “${esc(r.course)}” on OpenStreetMap. Pick the course with Search for a course when you start the round, or use the club's full name.`:'Name the course when you start the round (or be at it with location on) to load its map.';m.busy=false;render();return}
   try{m.d=await osmLoad(pt);if(!m.d.h.length)m.err=`OpenStreetMap has no numbered holes ${near?'within 2.5 km of you':'at '+esc(r.course)}. If the course is mapped in FairwayMapper or another editor, the holes need their numbers (ref) for the app to use them.`}
-  catch(e){if(!m.d)m.err=e.code==='slow'?'OpenStreetMap took too long to answer. Try again in a minute.':e.code==='http'?`OpenStreetMap's map server is busy (error ${e.status}). Try again in a minute.`:'Could not reach OpenStreetMap (no signal?).'}
+  catch(e){if(!m.d)m.err=e.code==='slow'?'OpenStreetMap’s map servers all took too long to answer. Try again in a minute.':e.code==='http'?`OpenStreetMap’s map servers are busy (error ${e.status}). Try again in a minute.`:'Could not reach OpenStreetMap (no signal?).'}
   m.busy=false;if(state.map===m)render();
 }
 function seg(items,cur,act,cls2,sug){
