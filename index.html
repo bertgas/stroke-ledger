@@ -142,7 +142,7 @@ main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-b
 .hmbot{flex:0 1 auto;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 0 8px;border-top:1px solid var(--line);margin-top:6px}
 .hmbot .hmz{margin-top:4px;padding-top:6px}.hmbot .hmzrow{margin:4px 0}.hmbot .hmzrow label{flex:0 1 auto}.hmdet summary{font-size:14px;padding:6px 0;cursor:pointer}.hmmsg{padding:16px 0}
 body.hmlock{overflow:hidden}
-.hmapbtn{font-size:14px;min-height:34px;padding:4px 12px;margin-left:10px;vertical-align:middle;letter-spacing:0;font-weight:500}
+.tog.hmapbtn{font-size:16px;min-height:40px;padding:6px 14px;margin-left:12px;vertical-align:middle;letter-spacing:0;font-weight:700;color:var(--green);border:1.5px solid var(--green);border-radius:999px;background:var(--green-soft)}.tog.hmapbtn.on{color:var(--ink);border-color:var(--edge);background:var(--surface)}
 .hmpanel{padding:12px}.hmhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:8px}
 .hmg{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}.hmg b{color:var(--ink);font-size:16px}.hmg .c{font-size:34px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;line-height:1}.hmg .c small{font-size:11px;color:var(--muted);font-weight:400}
 svg.hmap{display:block;width:100%;max-height:62vh;border:1px solid var(--edge);border-radius:12px;background:var(--surface);touch-action:manipulation;cursor:crosshair}
@@ -168,7 +168,7 @@ svg.hmap.hm-dragok .hm-cone,svg.hmap.hm-dragok .hm-aimpt,svg.hmap.hm-dragok .hm-
 .hmland{font-size:14px;margin:6px 0}.hmpc{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13px;color:var(--muted)}.hmpc b{color:var(--ink)}.hmpc .g b{color:var(--green)}.hmpc .wt b,.hmpc .bk b{color:var(--red)}
 .hmk.hm-bk{background:var(--bunker);border:1px solid var(--edge)}.hmk.hm-wt{background:var(--water);border:1px solid var(--water-edge)}
 .hmk{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.gpsrow{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}.gpsrow .tog{min-height:40px}.gpsmsg{margin-top:4px}
+.gpsrow{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}.gpsrow .tog{min-height:44px;font-size:15px;font-weight:700;color:var(--green);border:1.5px solid var(--green);background:var(--green-soft);padding:6px 14px}.gpsrow .tog:disabled{opacity:.6}.gpsrow .sub{color:var(--ink);font-size:13px}.gpsmsg{margin-top:4px}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:2px;margin-bottom:10px}
 .chips::-webkit-scrollbar{display:none}
@@ -1711,7 +1711,7 @@ function cardGrid(card,teeNames){
 /* ---------- Views ---------- */
 // sug = the value shown was deduced from earlier answers, not picked: thick outline, no fill, and aria-pressed false, so it
 // reads as a suggestion to tap. Tapping it confirms it (each handler keeps the value instead of clearing it).
-// ---- GPS distances (optional, device setting state.gpsOn; off by default) ----
+// ---- GPS distances (always available in hole entry; location is only asked for on the first GPS tap) ----
 // Phone GPS position + OpenStreetMap hole and green outlines (golf=hole lines numbered by ref, golf=green areas), fetched from the
 // Overpass API around the phone and cached on the device. Measures to the green's center, with front and back along your line.
 // Phone GPS is about ±3-5 yds in open sky, so it never fills a distance inside 30 yds and refuses a weak fix.
@@ -1809,7 +1809,7 @@ const gpsSrc=(h,f)=>!!(h.src&&h.src[f]==='g');
 function gpsUnmark(h,...fs){if(h&&h.src){fs.forEach(f=>delete h.src[f]);if(!Object.keys(h.src).length)delete h.src}}
 function gpsMark(h,...fs){h.src=Object.assign({},h.src||{});fs.forEach(f=>h.src[f]='g')}
 function gpsUI(f){
-  if(!state.gpsOn)return '';const r=activeRound(),h=r&&r.holes[r.cur];if(!h)return '';
+  const r=activeRound(),h=r&&r.holes[r.cur];if(!h)return '';
   const m=state.gpsMsg&&state.gpsMsg.f===f&&state.gpsMsg.k===r.id+':'+r.cur?state.gpsMsg:null,busy=state.gpsBusy===f;
   return `<div class="gpsrow"><button class="tog" data-a="gps" data-v="${f}"${busy?' disabled':''}>${busy?'Measuring…':'⌖ GPS to green'}</button><span class="sub">${gpsSrc(h,f)?'<b>from GPS</b> · ':''}±3–5 yds · center of green</span></div>${m?`<div class="${m.bad?'flag':'sub gpsmsg'}">${m.t}</div>`:''}`;
 }
@@ -1837,7 +1837,7 @@ async function gpsMeasure(f){
     say(e.code==='denied'?'Location is blocked for this app. Allow it in Settings → Privacy → Location Services → Safari Websites, or enter it by hand.':e.code==='nogeo'?'This browser has no GPS access. Enter it by hand.':e.code==='nofix'?'No GPS fix yet. Try again in the open, or enter it by hand.':'Could not load the course map from OpenStreetMap (no signal?). Enter it by hand.',1);
   }finally{state.gpsBusy=null;render()}
 }
-// ---- Hole map (GPS distances on): OSM hole outline drawn tee-to-green, you on it, hazards with front/carry, tap for any yardage ----
+// ---- Hole map (⌖ GPS map in the hole header): OSM hole outline drawn tee-to-green, you on it, hazards with front/carry, tap for any yardage ----
 const HM_CORR=40;// metres either side of the hole line that count as "on this hole" for hazards
 // Polygon edges sampled every ~5 m, so long water edges count where they cross the hole even with no vertex nearby.
 function hmDense(g){const out=[];for(let i=0;i<g.length;i++){const a=g[i],b=g[(i+1)%g.length];if(i===g.length-1&&!(g.length>2))break;const d=gpsLL(a,b),k=Math.max(1,Math.ceil(d/5));for(let j=0;j<k;j++)out.push([a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k])}return out}
@@ -2211,7 +2211,6 @@ function viewSetup(){
   h+=`<div class="two"><div class="fl"><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(s.date||today())}"></div>
   <div class="fl"><label>Holes</label>${seg([[18,'18'],[9,'9']],s.nh||18,'nh')}</div></div>
 `;
-  h+=`<div class="fl"><label>GPS distances <em>${state.gpsOn?'on':'off'} · this device</em></label>${seg([['0','Off'],['1','On']],state.gpsOn?'1':'0','gpson','sm')}<div class="sub">Adds a “GPS to green” button to yards left, approach and chip distance: your phone's location to the center of the green from OpenStreetMap maps. <b>Accurate to about ±3–5 yds</b>, so it never fills a distance inside 30 yds. Needs location access and, once per course, signal to load the map.</div></div>`;
   h+=`<div class="fl"><label>Entry style</label>${seg([['all','All at once'],['guided','Guided']],entryMode(),'emode','sm')}<div class="sub">${entryMode()==='guided'?'One question at a time, in the order you played the hole: each tap moves on, optional details come last, then a review to save.':'Every field for the hole on one screen, grouped by shot.'} Change it any time from the hole screen.</div></div>`;
   {const hid=new Set(OPTG.map(([g])=>g).filter(optHidden));
    h+=`<div class="fl"><label>Hole entry <em>optional details · tap to collapse or show</em></label><div class="optg">${OPTG.map(([g,l,d])=>`<button class="tog${hid.has(g)?'':' on'}" data-a="opthide" data-v="${g}" aria-pressed="${!hid.has(g)}"><b>${hid.has(g)?'▸':'✓'} ${l}</b><span>${hid.has(g)?'collapsed':d}</span></button>`).join('')}</div>
@@ -2396,12 +2395,12 @@ function viewPlay(){
   // My bag is its own page: only the top bar stays (Bag lit, tap it again to go back); Finish, Save and the hole are hidden.
   if(state.bagOpen)return s+'</div>'+bagPanel('play',r.cur+1);
   s+=strip(r);
-  s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}${state.gpsOn?`<button class="tog hmapbtn${state.mapOpen?' on':''}" data-a="hmap" aria-pressed="${!!state.mapOpen}">${state.mapOpen?'Map ✕':'⌖ Map'}</button>`:''}</h2>${state.ydEdit===r.id+':'+r.cur?`<div class="sub ydedit"><input type="number" inputmode="numeric" min="50" max="800" data-yded="1" value="${yd||''}" aria-label="Hole ${r.cur+1} yards"> yds <button class="tog" data-a="ydedit">Done</button></div>`:(yd||si)?`<div class="sub">${yd?`<button class="ydbtn" data-a="ydedit" aria-label="Hole ${r.cur+1}: ${yd} yards. Tap to correct">${yd} yds${r.ydsOrig&&r.ydsOrig[r.cur]!=null&&r.ydsOrig[r.cur]!==yd?' · edited':''} ✎</button>`:''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
+  s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}<button class="tog hmapbtn${state.mapOpen?' on':''}" data-a="hmap" aria-pressed="${!!state.mapOpen}" aria-label="${state.mapOpen?'Close the GPS hole map':'Open the GPS hole map: yardages from where you stand'}">${state.mapOpen?'Map ✕':'⌖ GPS map'}</button></h2>${state.ydEdit===r.id+':'+r.cur?`<div class="sub ydedit"><input type="number" inputmode="numeric" min="50" max="800" data-yded="1" value="${yd||''}" aria-label="Hole ${r.cur+1} yards"> yds <button class="tog" data-a="ydedit">Done</button></div>`:(yd||si)?`<div class="sub">${yd?`<button class="ydbtn" data-a="ydedit" aria-label="Hole ${r.cur+1}: ${yd} yards. Tap to correct">${yd} yds${r.ydsOrig&&r.ydsOrig[r.cur]!=null&&r.ydsOrig[r.cur]!==yd?' · edited':''} ✎</button>`:''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
   {const on=OPTG.filter(([g])=>optOn(g)),op=!!state.optPanel;
    s+=`<div class="optbar"><div>Optional details<span>${on.length?on.length+' of '+OPTG.length+' shown: '+on.map(x=>x[1]).join(' · '):'none shown'}</span></div>${seg([['all','All'],['guided','Guided']],entryMode(),'emode','emseg')}<button class="tog" data-a="optpanel" aria-expanded="${op}">${op?'Done':'Choose'}</button></div>`;
    s+='</div>'; // closes .freeze; the picker and the bag editor sit just below it and scroll away
-   if(state.gpsOn&&state.mapOpen)return s+mapPanel(r);
-   if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}<button class="tog${state.gpsOn?' on':''}" data-a="gpson" data-v="${state.gpsOn?'0':'1'}" aria-pressed="${!!state.gpsOn}"><b>${state.gpsOn?'✓':'+'} GPS distances</b></button></div>${state.gpsOn?'<div class="sub" style="margin:-4px 0 8px">GPS distances are ±3–5 yds; never used inside 30 yds.</div>':''}`}
+   if(state.mapOpen)return s+mapPanel(r);
+   if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>`}
   const p=holeParts(r,h);
   let D='',A='',G='',P='';
   if(h.par>=4)D+=`${p.HL}${p.tc}<div class="field"><label id="need-fw">${p.fwLab}</label>${p.fwSeg}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}${conflictUI(h,'T')}</div>${p.DL}${p.dd}`;
@@ -3863,7 +3862,6 @@ function act(a,v){
     case 'hmclear':if(state.map)state.map.pick=null;break;
     case 'hmzst':{const z=state.map&&state.map.cone;if(z){const[f,dir]=v.split(':');z[f]=Math.min(60,Math.max(2.5,Math.round(z[f]/2.5+ +dir)*2.5));z.man=true}}break;
     case 'hmzreset':{const m=state.map,h=r&&hmHole(r,m);if(h&&m.cone)m.cone=Object.assign(hmConeSet(h,hmOrigin(h,m),m.cone.k),{hk:r.id+':'+r.cur})}break;
-    case 'gpson':state.gpsOn=v==='1';state.gpsMsg=null;break;
     case 'gl':if(h)h.gl=h.gl===v?null:v;break;
     case 'gc':if(h){rcClear(h,null,'gc');h.gc=+v;h.gct=1;clampPutts(h)}break;
     case 'tc':if(h){h.tc=v;h.tcT=1}break;

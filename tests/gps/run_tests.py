@@ -46,11 +46,10 @@ with sync_playwright() as pw:
         return pg.inner_text('body')
 
     pg.click('button[data-a=nav][data-v=play]')
-    check('GPS distances is off by default on the New round screen', pg.locator('button[data-a=gpson][data-v="0"].on, button[data-a=gpson][data-v="0"][aria-pressed=true]').count() == 1 and not S().get('gpsOn'))
+    check('No GPS on/off option on the New round screen', pg.locator('button[data-a=gpson]').count() == 0 and 'GPS distances' not in pg.inner_text('body'))
     pg.fill('#f-course', 'Test GC'); pg.click('button[data-a=start]')
-    check('Off: no GPS buttons on the hole', pg.locator('button[data-a=gps]').count() == 0)
-    pg.click('button[data-a=optpanel]'); pg.click('button[data-a=gpson][data-v="1"]')
-    check('Turned on from the hole\'s Optional details picker, with the ±3-5 yd note', S()['gpsOn'] is True and '±3–5 yds' in pg.inner_text('body'))
+    check('GPS button shows on the hole without turning anything on', pg.locator('button[data-a=gps]').count() >= 1)
+    check('GPS always available on the hole: map button and ±3-5 yd note, no toggle', pg.locator('button[data-a=hmap]').count() == 1 and '±3–5 yds' in pg.inner_text('body') and pg.locator('button[data-a=gpson]').count() == 0)
     pg.click('button[data-a=optpanel]')
     check('On: GPS button on approach distance (par 4), with the ±3-5 yds label', pg.locator('button[data-a=gps][data-v=ap]').count() == 1)
 
@@ -124,7 +123,7 @@ with sync_playwright() as pw:
     check('Course location looked up once by name (Nominatim) and saved on the course', len(noms) == 1 and 'Test%20GC' in noms[0] and pg.evaluate("window.__SL_TEST.state.courses[Object.keys(window.__SL_TEST.state.courses).find(k => k.includes('test'))].geo") == [round(LAT0 + 0.001, 5), LON0], (noms, ))
     ctx.set_geolocation({'latitude': 40.715, 'longitude': -74.016, 'accuracy': 5}); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
     check('From Manhattan: still opens the course (from the tee), no new lookup', 'away from Test GC' in pg.inner_text('.hmpanel') and len(noms) == 1 and pg.locator('svg.hmap').count() == 1)
-    mp = tap_on('.hm-pin')
+    pg.wait_for_timeout(200); mp = tap_on('.hm-pin')
     check('From Manhattan, with another course\'s hole 1 nearby: tapping the pin reads 400 then 0 (tap uses the hole the map draws)', len(mp) == 2 and abs(mp[0] - 400) <= 3 and mp[1] <= 3, mp)
     # ---- Dispersion zone ----
     pos(0); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
@@ -174,14 +173,15 @@ with sync_playwright() as pw:
     pg.click('button[data-a=hmhole][data-v="-1"]')
     pg.click('.hmx')
     check('Back to the hole closes the map', pg.locator('svg.hmap').count() == 0 and pg.locator('button[data-a=gps][data-v=ap]').count() == 1)
-    pg.click('button[data-a=optpanel]'); pg.click('button[data-a=gpson][data-v="0"]')
-    check('GPS off: no Map button', pg.locator('button[data-a=hmap]').count() == 0)
+    pg.click('button[data-a=optpanel]')
+    check('No GPS toggle in Optional details; Map button stays', pg.locator('button[data-a=gpson]').count() == 0 and pg.locator('button[data-a=hmap]').count() == 1)
+    pg.click('button[data-a=optpanel]')
     check('GPS state is not saved to storage (busy/message transient)', 'gpsMsg' not in pg.evaluate("localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('stroke')) || '') || ''"))
     # Main Overpass server busy: the first mirror answers
     mir = []
     pg.route('https://overpass-api.de/**', lambda r: r.fulfill(status=504, body='busy', headers={'Access-Control-Allow-Origin': '*'}))
     pg.route('https://maps.mail.ru/**', lambda r: (mir.append(1), r.fulfill(status=200, content_type='application/json', body=json.dumps(FIX), headers={'Access-Control-Allow-Origin': '*'})))
-    pg.evaluate("localStorage.removeItem('sl-osm-v2'); window.__SL_TEST.state.map = null; window.__SL_TEST.state.mapOpen = false; window.__SL_TEST.state.gpsOn = true; window.__SL_TEST.render()")
+    pg.evaluate("localStorage.removeItem('sl-osm-v2'); window.__SL_TEST.state.map = null; window.__SL_TEST.state.mapOpen = false; window.__SL_TEST.render()")
     pos(0); pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=15000)
     check('Main map server returns 504: the mirror is used and the map opens', len(mir) == 1)
     # Every Overpass server failing: the error names each one
@@ -203,8 +203,8 @@ with sync_playwright() as pw:
     mp_.route('https://overpass-api.de/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(FIX), headers={'Access-Control-Allow-Origin': '*'}))
     mp_.route('https://nominatim.openstreetmap.org/**', lambda r: r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps([{'lat': str(LAT0), 'lon': str(LON0), 'category': 'leisure', 'type': 'golf_course', 'display_name': 'Test GC'}])))
     mp_.add_init_script("window.__SL_TEST=true;window.__SL_SECS_OPEN=true;window.__SL_RELAY=''"); mp_.goto('http://127.0.0.1:8731/'); mp_.evaluate('localStorage.clear()'); mp_.reload()
-    mp_.tap('button[data-a=nav][data-v=play]'); mp_.tap('button[data-a=gpson][data-v="1"]'); mp_.fill('#f-course', 'Test GC'); mp_.tap('button[data-a=start]')
-    mp_.tap('button[data-a=hmap]'); mp_.wait_for_selector('svg.hmap', timeout=10000)
+    mp_.tap('button[data-a=nav][data-v=play]'); mp_.fill('#f-course', 'Test GC'); mp_.tap('button[data-a=start]')
+    mp_.tap('button[data-a=hmap]'); mp_.wait_for_selector('svg.hmap', timeout=10000); mp_.wait_for_function('!window.__SL_TEST.state.map.busy'); mp_.wait_for_timeout(200)
     bb = mp_.locator('.hm-pin').bounding_box(); mp_.touchscreen.tap(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); mp_.wait_for_timeout(200)
     tt = mp_.inner_text('.hmtap'); nn = [int(x) for x in _re.findall(r'(\d+) yds', tt)]
     check('Touch: finger tap on the green with no zone measures 400 then 0', len(nn) == 2 and abs(nn[0] - 400) <= 3 and nn[1] <= 3, tt)
@@ -223,7 +223,7 @@ with sync_playwright() as pw:
         route.fulfill(status=200, content_type='application/json', body=body, headers={'Access-Control-Allow-Origin': '*'})
     rp.route('https://relay.test/**', relay)
     rp.add_init_script("window.__SL_TEST=true;window.__SL_SECS_OPEN=true;window.__SL_RELAY='https://relay.test'"); rp.goto('http://127.0.0.1:8731/'); rp.evaluate('localStorage.clear()'); rp.reload()
-    rp.click('button[data-a=nav][data-v=play]'); rp.click('button[data-a=gpson][data-v="1"]'); rp.fill('#f-course', 'Relay GC'); rp.click('button[data-a=start]')
+    rp.click('button[data-a=nav][data-v=play]'); rp.fill('#f-course', 'Relay GC'); rp.click('button[data-a=start]')
     rp.click('button[data-a=hmap]'); rp.wait_for_selector('svg.hmap', timeout=15000)
     check('Relay set, public servers down: course found and map loaded through the relay (position rounded)', any('/geo?q=Relay%20GC' in u for u in rel) and any(_re.search(r'/map\?lat=26\.300&lon=-80\.200$', u) for u in rel) and rp.locator('.hm-gr').count() >= 1, rel)
     rctx.close()

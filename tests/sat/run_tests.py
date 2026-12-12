@@ -44,7 +44,6 @@ def run(key, sess_status=200):
     pg.route('https://tile.googleapis.com/v1/2dtiles/**', lambda r: (tiles.append(r.request.url), r.fulfill(status=200, content_type='image/png', body=PNG)))
     pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8741/'); pg.evaluate('localStorage.clear()'); pg.reload()
     pg.click('button[data-a=nav][data-v=play]'); pg.fill('#f-course', 'Test GC'); pg.click('button[data-a=start]')
-    pg.click('button[data-a=optpanel]'); pg.click('button[data-a=gpson][data-v="1"]'); pg.click('button[data-a=optpanel]')
     pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=10000); pg.wait_for_timeout(600)
     return ctx, pg, errs, tiles, sess, vps
 

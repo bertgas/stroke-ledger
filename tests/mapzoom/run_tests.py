@@ -48,7 +48,6 @@ with sync_playwright() as pw:
 
 
     pg.click('button[data-a=nav][data-v=play]'); pg.fill('#f-course', 'Test GC'); pg.click('button[data-a=start]')
-    pg.click('button[data-a=optpanel]'); pg.click('button[data-a=gpson][data-v="1"]'); pg.click('button[data-a=optpanel]')
     pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=10000); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
     pg.wait_for_selector('svg.hmap[viewBox]'); pg.wait_for_timeout(300)
     cdp = ctx.new_cdp_session(pg)
@@ -98,7 +97,6 @@ with sync_playwright() as pw:
     pg.context.grant_permissions(['geolocation']); pg.context.set_geolocation({'latitude': LAT0, 'longitude': LON0, 'accuracy': 3})
     pg.add_init_script("window.__SL_TEST=true;window.__SL_RELAY=''"); pg.goto('http://127.0.0.1:8742/'); pg.evaluate('localStorage.clear()'); pg.reload()
     pg.click('button[data-a=nav][data-v=play]'); pg.fill('#f-course', 'Test GC'); pg.click('button[data-a=start]')
-    pg.click('button[data-a=optpanel]'); pg.click('button[data-a=gpson][data-v="1"]'); pg.click('button[data-a=optpanel]')
     pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=10000); pg.wait_for_function('!window.__SL_TEST.state.map.busy'); pg.wait_for_timeout(300)
     w0 = VB(); b = pg.locator('svg.hmap').bounding_box(); pg.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); pg.mouse.wheel(0, -300); pg.wait_for_timeout(300)
     check('Desktop: wheel zooms in', VB()[2] < w0[2] * 0.8, (w0, VB()))

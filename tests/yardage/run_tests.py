@@ -50,7 +50,6 @@ with sync_playwright() as pw:
     pg.click('button.ydbtn'); pg.fill('[data-yded]', '9999'); pg.click('.ydedit button[data-a=ydedit]'); pg.wait_for_timeout(150)
     check('Out-of-range entry ignored; Done closes the editor without reopening it', S('r.yds[0]') == 380 and pg.locator('[data-yded]').count() == 0 and pg.locator('button.ydbtn').count() == 1)
     # Map: open at the tee to load, then step off the course so distances are from the tee.
-    pg.click('button[data-a=optpanel]'); pg.click('button[data-a=gpson][data-v="1"]'); pg.click('button[data-a=optpanel]')
     pos(0); pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=10000)
     pos(0, 3000); pg.click('button[data-a=hmapgo]'); pg.wait_for_function('!window.__SL_TEST.state.map.busy')
     cen = lambda: int(re.search(r'Center\n(\d+)', pg.inner_text('.hmgbar')).group(1))
