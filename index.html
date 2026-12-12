@@ -297,6 +297,8 @@ tr.cntr td{padding:0 4px 5px;font-size:11.5px;color:var(--muted);text-align:left
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{flex:1;min-height:56px;background:none;border:0;font-size:13px;font-weight:500;color:var(--muted);border-top:3px solid transparent}
 nav button.on{color:var(--ink);border-top-color:var(--green);font-weight:600}
+/* iPhone keyboard open (a typing field has focus): iOS pins fixed bars to the layout viewport, so once you scroll they float mid-screen. Hide them until the keyboard closes, like native apps. */
+@media (pointer:coarse){html.kb nav,html.kb .scorebar,html.kb #sync,html.kb #upd{display:none!important}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* Mobile fit: no double-tap zoom on buttons (pinch-zoom still works), no font inflation in landscape,
    and every field at 16px on touch screens so iOS Safari never auto-zooms when a field is tapped. */
@@ -2229,6 +2231,11 @@ function pinLayout(){
 window.addEventListener('resize',()=>requestAnimationFrame(pinLayout));
 if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>requestAnimationFrame(pinLayout));
 document.addEventListener('focusout',()=>setTimeout(()=>requestAnimationFrame(pinLayout),350));
+// Keyboard state: typing fields only (not sliders, checkboxes, date/file pickers). Removal is deferred so hopping between fields with the
+// keyboard's up/down arrows doesn't flash the bars.
+const kbField=el=>!!el&&(el.tagName==='TEXTAREA'||el.isContentEditable||(el.tagName==='INPUT'&&/^(text|number|email|password|search|tel|url)$/.test(el.type||'text')));
+document.addEventListener('focusin',e=>{if(kbField(e.target)&&!document.documentElement.classList.contains('kb')){document.documentElement.classList.add('kb');requestAnimationFrame(pinLayout)}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!kbField(document.activeElement)){document.documentElement.classList.remove('kb');requestAnimationFrame(pinLayout)}},120));
 // Hole entry: one set of field pieces (holeParts) shown two ways, chosen per golfer (state.entryMode, synced):
 // "All at once" = the four sections, collapsed whenever a hole opens (tap a header to open one); "Guided" = one question per card in
 // the order the shots happened (gQs), required-for-strokes-gained first, optional details after, then a review card with Save.
