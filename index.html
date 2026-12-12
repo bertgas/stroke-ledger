@@ -146,19 +146,20 @@ body.hmlock{overflow:hidden}
 .hmpanel{padding:12px}.hmhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:8px}
 .hmg{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}.hmg b{color:var(--ink);font-size:16px}.hmg .c{font-size:34px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;line-height:1}.hmg .c small{font-size:11px;color:var(--muted);font-weight:400}
 svg.hmap{display:block;width:100%;max-height:62vh;border:1px solid var(--edge);border-radius:12px;background:var(--surface);touch-action:manipulation;cursor:crosshair}
-.hm-fw{fill:var(--green-soft);stroke:var(--green);stroke-opacity:.35;stroke-width:.6}.hm-gr{fill:var(--green);fill-opacity:.55;stroke:var(--green);stroke-width:.8}
-.hm-tee{fill:var(--chip);stroke:var(--edge);stroke-width:.6}.hm-bk{fill:var(--bunker);stroke:var(--edge);stroke-width:.6}.hm-wt{fill:var(--water);stroke:var(--water-edge);stroke-width:.8}.hm-open{fill:none;stroke-width:2}
+.hm-fw{fill:var(--green-soft);stroke:var(--green);stroke-opacity:.35;stroke-width:calc(.6px / var(--hmz,1))}.hm-gr{fill:var(--green);fill-opacity:.55;stroke:var(--green);stroke-width:calc(.8px / var(--hmz,1))}
+.hm-tee{fill:var(--chip);stroke:var(--edge);stroke-width:calc(.6px / var(--hmz,1))}.hm-bk{fill:var(--bunker);stroke:var(--edge);stroke-width:calc(.6px / var(--hmz,1))}.hm-wt{fill:var(--water);stroke:var(--water-edge);stroke-width:calc(.8px / var(--hmz,1))}.hm-open{fill:none;stroke-width:calc(2px / var(--hmz,1))}
 .hm-line{fill:none;stroke:var(--muted)}.hm-ctee{fill:var(--bg);stroke:var(--ink)}.hm-sat .hm-ctee{fill:#fff;stroke:#000}
 svg.hmap.hm-sat{background:#0d0f0d}.hm-img{pointer-events:none}
-.hm-sat .hm-fw{fill:none;stroke:#fff;stroke-opacity:.45;stroke-width:.8}.hm-sat .hm-tee{fill:none;stroke:#fff;stroke-opacity:.6;stroke-width:.8}
-.hm-sat .hm-gr{fill:#2fbf5b;fill-opacity:.18;stroke:#fff;stroke-width:1.2}.hm-sat .hm-bk{fill:none;stroke:#f3e3b3;stroke-width:1}.hm-sat .hm-wt{fill:none;stroke:#8fd0ff;stroke-width:1.2}
+.hm-sat .hm-fw{fill:none;stroke:#fff;stroke-opacity:.45;stroke-width:calc(.8px / var(--hmz,1))}.hm-sat .hm-tee{fill:none;stroke:#fff;stroke-opacity:.6;stroke-width:calc(.8px / var(--hmz,1))}
+.hm-sat .hm-gr{fill:#2fbf5b;fill-opacity:.18;stroke:#fff;stroke-width:calc(1.2px / var(--hmz,1))}.hm-sat .hm-bk{fill:none;stroke:#f3e3b3;stroke-width:calc(1px / var(--hmz,1))}.hm-sat .hm-wt{fill:none;stroke:#8fd0ff;stroke-width:calc(1.2px / var(--hmz,1))}
 .hm-sat .hm-line{stroke:#fff;stroke-opacity:.75}.hm-sat .hm-pin{fill:#fff}.hm-sat .hm-you{fill:#fff;stroke:#000}.hm-sat .hm-aim{stroke:#fff;stroke-opacity:.8}.hm-sat .hm-aimpt{fill:#fff}
 .hm-sat .hm-al,.hm-sat .hm-t{fill:#fff;stroke:#000;paint-order:stroke}.hm-sat .hm-tl{stroke:#000}.hm-sat .hm-z2{fill:#fff;fill-opacity:.12;stroke:#fff;stroke-opacity:.9}.hm-sat .hm-z1{fill:#fff;fill-opacity:.12;stroke:#fff;stroke-opacity:.5}
+.hmfit{position:absolute;left:6px;top:6px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--ink);font-size:13px;font-weight:600;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .hmattr{position:absolute;right:6px;bottom:6px;font-size:10px;line-height:1.2;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none;max-width:70%;text-align:right}.hmattr span{font-weight:600}.hm-pin{fill:var(--ink)}.hm-you{fill:var(--bg);stroke:var(--ink)}.hm-tap{stroke:var(--red)}.hm-tap2{stroke:var(--red);stroke-opacity:.6}.hm-tapdot{fill:var(--red)}
-.hm-tl{fill:var(--red);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.hm-tl{fill:var(--red);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:calc(3px / var(--hmz,1))}
 .hmtap{margin:8px 0;font-size:14px}.hmtap b{color:var(--red)}.hmhint{margin:8px 0}
 .hmhz{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.hmhz th{text-align:left;font-size:11px;color:var(--muted);font-weight:500;padding:4px 0;border-bottom:1px solid var(--line)}.hmhz td{padding:6px 0;border-bottom:1px solid var(--line)}.hmhz td:nth-child(n+3),.hmhz th:nth-child(n+3){text-align:right}
-.hm-aim{stroke:var(--ink);stroke-opacity:.55}.hm-aimpt{fill:var(--ink)}.hm-al{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.hm-aim{stroke:var(--ink);stroke-opacity:.55}.hm-aimpt{fill:var(--ink)}.hm-al{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:calc(3px / var(--hmz,1))}
 .hm-z2{fill:var(--ink);fill-opacity:.07;stroke:var(--ink);stroke-opacity:.7}.hm-z1{fill:var(--ink);fill-opacity:.08;stroke:var(--ink);stroke-opacity:.35}.hm-zgrab{fill:transparent;cursor:grab}
 svg.hmap.hm-dragok .hm-cone,svg.hmap.hm-dragok .hm-aimpt,svg.hmap.hm-dragok .hm-al{touch-action:none;cursor:grab}
 .hmz{margin:10px 0 4px;padding:10px 0 2px;border-top:1px solid var(--line)}.hmzrow{display:flex;align-items:center;gap:10px;margin:6px 0}.hmzrow label{flex:0 0 46%;font-size:14px}.hmzrow select,.hmzrow input[type=range]{flex:1;min-width:0}.hmzrow input[type=range]{accent-color:var(--ink)}
@@ -1964,7 +1965,7 @@ function mapPanel(r){
   const SL=satLayer(fr,x0,x1,y0,y1),sOn=satOn();
   let svg=SL.svg;ord.forEach(k=>F.filter(f=>f.k===k).forEach(f=>{const closed=f.g.length>2&&gpsLL(f.g[0],f.g[f.g.length-1])<1||f.k!=='water';svg+=closed?`<polygon class="${cls[k]}" points="${pts(f.g)}"/>`:`<polyline class="${cls[k]} hm-open" points="${pts(f.g)}"/>`}));
   if(!h.g)svg+=`<circle class="hm-gr" cx="${sx(fr.to(h.c))}" cy="${sy(fr.to(h.c))}" r="10"/>`;
-  const k=Math.max(W,Hh)/320;// px-ish unit so marks stay the same size on long and short holes
+  const zs=hmZ.k===r.id+':'+r.cur?hmZ.s:1,k=Math.max(W,Hh)/320/zs;// px-ish unit so marks stay the same size on long and short holes, and when zoomed in
   svg+=`<polyline class="hm-line" points="${pts(CT.back?[CT.p,...h.line]:h.line)}" stroke-width="${(1.2*k).toFixed(2)}" stroke-dasharray="${(4*k).toFixed(1)} ${(4*k).toFixed(1)}"/>`;
   svg+=`<circle class="hm-pin" cx="${sx(fr.to(h.c))}" cy="${sy(fr.to(h.c))}" r="${(3*k).toFixed(1)}"/>`;
   const lab=(v,t,cl)=>`<text class="${cl||'hm-t'}" x="${sx(v)}" y="${(y1-v[1]-6*k).toFixed(1)}" font-size="${(11*k).toFixed(1)}" text-anchor="middle">${t}</text>`;
@@ -1998,7 +1999,7 @@ function mapPanel(r){
     ${[['w','Left / right (yds)','half-width'],['d','Long / short (yds)','half-depth']].map(([f,l,a])=>`<div class="hmzrow"><label>${l}</label><div class="hmst"><button class="tog" data-a="hmzst" data-v="${f}:-1" aria-label="Zone ${a} 2.5 yards less">−</button><b>±${zc[f].toFixed(1).replace(/\.0$/,'')}</b><button class="tog" data-a="hmzst" data-v="${f}:1" aria-label="Zone ${a} 2.5 yards more">+</button></div></div>`).join('')}
     <details class="how"><summary>How the zone works</summary><div class="sub">Drag the zone to move your aim. Outer ring = 2 standard deviations (about 86% of shots), inner = 1 (about 39%). ${zsrc} Landing split is an estimate from mapped areas only: no roll, slopes or wind.</div></details>
     ${zc.man||zc.moved?`<div class="acts" style="margin:6px 0 0"><button data-a="hmzreset">Reset ${esc(clubName(zc.k))} zone</button></div>`:''}`:'<div class="sub">Pick a club to overlay where its shots land, sized from your dispersion.</div>'}</div>`;
-  return `<div class="hmpanel hmfull">${top(sub)}${gbar}${wpbar}<div class="hmwrap"><svg class="hmap${zc?' hm-dragok':''}${sOn?' hm-sat':''}" viewBox="0 0 ${W.toFixed(1)} ${Hh.toFixed(1)}" data-hk="${esc(r.id)}:${r.cur}" data-x0="${x0}" data-y1="${y1}" role="img" aria-label="Map of hole ${n}. Tap anywhere for the yardage.">${svg}</svg>${SL.attr}</div><div class="hmbot">${Zs?`<div class="hmtap"><b>${Zs.a} yds</b> ${O.you?'from you':'from the tee'} to your aim · then <b>${Zs.g} yds</b> to the green center<div class="sub">Tap or drag to move the aim.</div></div>`:tapTxt||'<div class="sub hmhint">Tap the map for the yardage to any spot and on to the green.</div>'}${zui}<details class="hmdet"${hz.length?'':' '}><summary>Bunkers &amp; water ahead (${hz.length})</summary>${list}</details>${CT.card&&(CT.far||CT.shift)?`<div class="sub" style="margin-top:6px">${CT.far?`Card ${CT.card} yds vs mapped hole line ${CT.map}: too far apart to be another tee box, so the map's hole line may be off. Distances from the mapped tee.`:`Tee placed for the card's ${CT.card} yds (mapped hole line ${CT.map}, ${CT.shift>0?'tee moved back '+CT.shift:'tee moved up '+(-CT.shift)}). Distances from where you stand are measured, not adjusted.`}</div>`:''}${upd}${satKey()?`<div class="acts" style="margin:8px 0 0"><button class="tog${sOn?' on':''}" data-a="hmsat" aria-pressed="${sOn}">${sOn?'✓ ':''}Satellite</button></div>`:''}${sOn&&sat.err?`<div class="sub">${sat.err}</div>`:''}<div class="sub" style="margin-top:6px">±3–5 yds from phone GPS. Outlines and yardages © OpenStreetMap contributors (ODbL); only mapped features show.${sOn?' Imagery: Google Maps (credit at the map’s bottom right), for display only.':''}</div>${m.err?`<div class="flag">${m.err}</div>`:''}</div></div>`;
+  return `<div class="hmpanel hmfull">${top(sub)}${gbar}${wpbar}<div class="hmwrap"><svg class="hmap${zc?' hm-dragok':''}${sOn?' hm-sat':''}" style="--hmz:${zs}" viewBox="${hmVB(r.id+':'+r.cur,W,Hh)}" data-w="${W.toFixed(1)}" data-h="${Hh.toFixed(1)}" data-hk="${esc(r.id)}:${r.cur}" data-x0="${x0}" data-y1="${y1}" role="img" aria-label="Map of hole ${n}. Tap anywhere for the yardage.">${svg}</svg>${SL.attr}${hmZ.k===r.id+':'+r.cur&&hmZ.s>1.01?'<button class="hmfit" data-a="hmfit" aria-label="Zoom out to the whole hole">Fit hole</button>':''}</div><div class="hmbot">${Zs?`<div class="hmtap"><b>${Zs.a} yds</b> ${O.you?'from you':'from the tee'} to your aim · then <b>${Zs.g} yds</b> to the green center<div class="sub">Tap or drag to move the aim.</div></div>`:tapTxt||'<div class="sub hmhint">Tap the map for the yardage to any spot and on to the green.</div>'}${zui}<details class="hmdet"${hz.length?'':' '}><summary>Bunkers &amp; water ahead (${hz.length})</summary>${list}</details>${CT.card&&(CT.far||CT.shift)?`<div class="sub" style="margin-top:6px">${CT.far?`Card ${CT.card} yds vs mapped hole line ${CT.map}: too far apart to be another tee box, so the map's hole line may be off. Distances from the mapped tee.`:`Tee placed for the card's ${CT.card} yds (mapped hole line ${CT.map}, ${CT.shift>0?'tee moved back '+CT.shift:'tee moved up '+(-CT.shift)}). Distances from where you stand are measured, not adjusted.`}</div>`:''}${upd}${satKey()?`<div class="acts" style="margin:8px 0 0"><button class="tog${sOn?' on':''}" data-a="hmsat" aria-pressed="${sOn}">${sOn?'✓ ':''}Satellite</button></div>`:''}${sOn&&sat.err?`<div class="sub">${sat.err}</div>`:''}<div class="sub" style="margin-top:6px">±3–5 yds from phone GPS. Outlines and yardages © OpenStreetMap contributors (ODbL); only mapped features show.${sOn?' Imagery: Google Maps (credit at the map’s bottom right), for display only.':''}</div>${m.err?`<div class="flag">${m.err}</div>`:''}</div></div>`;
 }
 const hmRef=m=>m&&(m.pos&&(!m.anchor||gpsLL(m.pos,m.anchor)<MAP_NEAR)?m.pos:m.anchor||m.pos);
 // Screen point -> map units, from the SVG's box and viewBox ("meet" scaling, centred), inside its border. Safari on iPhone returns
@@ -2021,15 +2022,50 @@ const hmDrag={on:false,down:false,moved:false,svg:null,x0:0,y1:0,sx:0,sy:0};let 
 function hmRedraw(){if(hmRaf)return;hmRaf=requestAnimationFrame(()=>{hmRaf=0;const el=document.querySelector('.hmpanel'),r=activeRound();if(el&&r&&state.mapOpen){el.outerHTML=mapPanel(r)}})}
 // Map touches are read as raw pointer events, not clicks (Safari on iPhone does not reliably send a click for a tap on this SVG).
 // Down on the zone / aim = drag it. Down anywhere on the map and up within 8 px = a tap: moves the zone's aim, or measures.
-document.addEventListener('pointerdown',e=>{const svg=e.target.closest&&e.target.closest('svg.hmap');if(!svg)return;
+// Zoom: the view box shrinks around a point (map units stay the same, so taps, aim and yardages need no change). Kept per hole
+// (hmZ.k), reset on a new hole or with "Fit hole". Two fingers pinch and pan; one finger pans once zoomed in, except on the zone
+// (that still drags the aim); a short tap still measures. Mouse wheel / trackpad pinch zooms on desktop.
+const hmZ={k:'',s:1,cx:0,cy:0},HMZ_MAX=8,hmPts=new Map();let hmPinch=null;
+function hmVB(k,W,H){if(hmZ.k!==k){hmZ.k=k;hmZ.s=1}if(hmZ.s<=1.001){hmZ.s=1;return`0 0 ${W.toFixed(1)} ${H.toFixed(1)}`}
+  const w=W/hmZ.s,h=H/hmZ.s;hmZ.cx=Math.min(W-w/2,Math.max(w/2,hmZ.cx));hmZ.cy=Math.min(H-h/2,Math.max(h/2,hmZ.cy));
+  return`${(hmZ.cx-w/2).toFixed(2)} ${(hmZ.cy-h/2).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`}
+// Put map point p (map units) under screen point (sx,sy) at scale s, then apply the view box to the live SVG without a redraw.
+function hmZoomTo(svg,s,p,sx,sy){const W=+svg.dataset.w,H=+svg.dataset.h;s=Math.min(HMZ_MAX,Math.max(1,s));
+  const b=svg.getBoundingClientRect(),cs=getComputedStyle(svg),bl=parseFloat(cs.borderLeftWidth)||0,bt=parseFloat(cs.borderTopWidth)||0,
+  w=b.width-bl-(parseFloat(cs.borderRightWidth)||0),h=b.height-bt-(parseFloat(cs.borderBottomWidth)||0),vw=W/s,vh=H/s,k=Math.min(w/vw,h/vh);
+  hmZ.k=svg.dataset.hk;hmZ.s=s;hmZ.cx=p.x-(sx-b.left-bl-(w-vw*k)/2)/k+vw/2;hmZ.cy=p.y-(sy-b.top-bt-(h-vh*k)/2)/k+vh/2;
+  svg.setAttribute('viewBox',hmVB(hmZ.k,W,H))}
+const hmMid=()=>{const a=[...hmPts.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1}};
+const hmLive=()=>document.querySelector('svg.hmap');
+// Map touches are read as raw pointer events, not clicks (Safari on iPhone does not reliably send a click for a tap on this SVG).
+// Down on the zone / aim = drag it. Down anywhere on the map and up within 8 px = a tap: moves the zone's aim, or measures.
+document.addEventListener('pointerdown',e=>{const svg=e.target.closest&&e.target.closest('svg.hmap');if(!svg)return;e.preventDefault();
+  hmPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(hmPts.size===2){const m=hmMid();Object.assign(hmDrag,{down:false,on:false});
+    hmPinch={d0:m.d,s0:hmZ.k===svg.dataset.hk?hmZ.s:1,p0:hmSvgPt(svg,m.x,m.y)};return}
+  if(hmPts.size>2)return;
   const g=e.target.closest('.hm-cone,.hm-aimpt,.hm-al');
-  Object.assign(hmDrag,{on:!!g,moved:false,svg,x0:+svg.dataset.x0,y1:+svg.dataset.y1,sx:e.clientX,sy:e.clientY,down:true});e.preventDefault()},{passive:false});
-document.addEventListener('pointermove',e=>{if(!hmDrag.down)return;if(Math.hypot(e.clientX-hmDrag.sx,e.clientY-hmDrag.sy)>8)hmDrag.moved=true;
-  if(!hmDrag.on||!hmDrag.moved)return;const m=state.map,r=activeRound(),h=r&&hmHole(r,m);if(!h||!m.cone)return;
-  const sv=document.querySelector('svg.hmap')||hmDrag.svg,q=hmSvgPt(sv,e.clientX,e.clientY);m.cone.aim=hmFrame(h).from(q.x+hmDrag.x0,hmDrag.y1-q.y);m.cone.moved=true;e.preventDefault();hmRedraw()},{passive:false});
-document.addEventListener('pointerup',e=>{if(!hmDrag.down)return;const tap=!hmDrag.moved;Object.assign(hmDrag,{down:false,on:false});
-  if(tap){const sv=document.querySelector('svg.hmap')||hmDrag.svg;if(sv)mapTap(sv,e.clientX,e.clientY)}});
-document.addEventListener('pointercancel',()=>{Object.assign(hmDrag,{down:false,on:false})});
+  Object.assign(hmDrag,{on:!!g,moved:false,svg,x0:+svg.dataset.x0,y1:+svg.dataset.y1,sx:e.clientX,sy:e.clientY,down:true,pan:null})},{passive:false});
+document.addEventListener('pointermove',e=>{if(!hmPts.has(e.pointerId))return;hmPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(hmPinch&&hmPts.size===2){const sv=hmLive();if(!sv)return;const m=hmMid();hmZoomTo(sv,hmPinch.s0*m.d/hmPinch.d0,hmPinch.p0,m.x,m.y);e.preventDefault();return}
+  if(!hmDrag.down)return;if(Math.hypot(e.clientX-hmDrag.sx,e.clientY-hmDrag.sy)>8)hmDrag.moved=true;if(!hmDrag.moved)return;
+  const sv=hmLive()||hmDrag.svg;
+  if(!hmDrag.on){if(hmZ.k===sv.dataset.hk&&hmZ.s>1){if(!hmDrag.pan)hmDrag.pan=hmSvgPt(sv,hmDrag.sx,hmDrag.sy);hmZoomTo(sv,hmZ.s,hmDrag.pan,e.clientX,e.clientY);e.preventDefault()}return}
+  const m=state.map,r=activeRound(),h=r&&hmHole(r,m);if(!h||!m.cone)return;
+  const q=hmSvgPt(sv,e.clientX,e.clientY);m.cone.aim=hmFrame(h).from(q.x+hmDrag.x0,hmDrag.y1-q.y);m.cone.moved=true;e.preventDefault();hmRedraw()},{passive:false});
+function hmUp(e,cancel){if(!hmPts.delete(e.pointerId))return;
+  if(hmPinch){hmPinch=null;hmDrag.pinched=true;Object.assign(hmDrag,{down:false,on:false})}
+  if(hmDrag.pinched){if(!hmPts.size){hmDrag.pinched=false;hmRedraw()}return}
+  if(!hmDrag.down)return;const tap=!cancel&&!hmDrag.moved,panned=!!hmDrag.pan;Object.assign(hmDrag,{down:false,on:false,pan:null});
+  if(tap){const sv=hmLive()||hmDrag.svg;if(sv)mapTap(sv,e.clientX,e.clientY)}else if(panned)hmRedraw()}
+document.addEventListener('pointerup',e=>hmUp(e,false));
+document.addEventListener('pointercancel',e=>hmUp(e,true));
+// Desktop: wheel / trackpad pinch (ctrlKey wheel) zooms around the cursor.
+document.addEventListener('wheel',e=>{const svg=e.target.closest&&e.target.closest('svg.hmap');if(!svg)return;e.preventDefault();
+  const s0=hmZ.k===svg.dataset.hk?hmZ.s:1;hmZoomTo(svg,s0*Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.002)),hmSvgPt(svg,e.clientX,e.clientY),e.clientX,e.clientY);
+  clearTimeout(hmZ.t);hmZ.t=setTimeout(hmRedraw,200)},{passive:false});
+// iOS Safari: stop its own page pinch-zoom from grabbing the gesture on the map.
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>{if(e.target.closest&&e.target.closest('.hmwrap'))e.preventDefault()},{passive:false}));
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.hmc)return;const m=state.map,r=activeRound(),h=r&&hmHole(r,m);if(!h)return;
   m.cone=t.value?Object.assign(hmConeSet(h,hmOrigin(h,m),t.value),{hk:r.id+':'+r.cur}):null;m.pick=null;render()});
 // Where the round's course is: saved on the course (course search gives it; else looked up once by name on OpenStreetMap's
@@ -3820,6 +3856,7 @@ function act(a,v){
     case 'hmap':state.mapOpen=!state.mapOpen;if(state.mapOpen){window.scrollTo(0,0);if(!state.map||!state.map.d){mapLoad();return}}break;
     case 'hmapgo':mapLoad();return;
     case 'hmsat':state.satOff=!state.satOff;break;
+    case 'hmfit':hmZ.s=1;break;
     case 'ydedit':{const k=r.id+':'+r.cur;state.ydEdit=state.ydEdit===k?null:k;if(state.ydEdit)setTimeout(()=>{const e=document.querySelector('[data-yded]');if(e){e.focus();e.select()}},0);break}
     case 'hmclear':if(state.map)state.map.pick=null;break;
     case 'hmzst':{const z=state.map&&state.map.cone;if(z){const[f,dir]=v.split(':');z[f]=Math.min(60,Math.max(2.5,Math.round(z[f]/2.5+ +dir)*2.5));z.man=true}}break;
