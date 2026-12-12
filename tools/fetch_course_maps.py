@@ -9,7 +9,7 @@ import json, math, pathlib, re, sys, time, urllib.parse, urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MAPS = ROOT / 'maps'
 UA = 'StrokeLedger/1.0 (golf stat tracker; strokeledger@gmail.com)'
-OVPS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
+OVPS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 R = 2000
 
 def get(url, data=None, timeout=90):
@@ -35,7 +35,9 @@ def query(lat, lon):
     for attempt in range(2):
         for url in OVPS:
             try:
-                return get(url, data=urllib.parse.urlencode({'data': q}).encode(), timeout=150), url
+                j = get(url, data=urllib.parse.urlencode({'data': q}).encode(), timeout=150)
+                if not isinstance(j, dict) or 'elements' not in j: raise RuntimeError('not map data')
+                return j, url
             except Exception as e:
                 errs.append(f'{url}: {e}'); time.sleep(5)
     raise RuntimeError('; '.join(errs))

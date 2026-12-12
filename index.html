@@ -772,7 +772,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-11.11';
+const BUILD='2026-12-12.1';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -1701,9 +1701,10 @@ function cardGrid(card,teeNames){
 // Overpass API around the phone and cached on the device. Measures to the green's center, with front and back along your line.
 // Phone GPS is about ±3-5 yds in open sky, so it never fills a distance inside 30 yds and refuses a weak fix.
 // The app's own relay (worker/map-relay.js on Cloudflare's free plan), tried first when set; '' = not deployed yet.
-const MAP_RELAY=(typeof window!=='undefined'&&window.__SL_RELAY)||'';// tests can point it at a mock
+const MAP_RELAY=typeof window!=='undefined'&&'__SL_RELAY' in window?window.__SL_RELAY:'https://royal-shadow-2d3d.gasawayb.workers.dev';// tests can point it at a mock
 // Public Overpass servers, tried in order: the main one, then two community mirrors, when one is slow or busy.
-const OVPS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'],OSM_LS='sl-osm-v2',OSM_ATTR='© OpenStreetMap contributors',GPS_MIN=30,GPS_MAXACC=15,YD=1.0936133;
+// Dec 2026: private.coffee and kumi answer with error pages; the main server and mail.ru work but can take 10-40 s, so each gets 60 s.
+const OVPS=['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'],OSM_LS='sl-osm-v2',OSM_ATTR='© OpenStreetMap contributors',GPS_MIN=30,GPS_MAXACC=15,YD=1.0936133;
 const gpsLL=(a,b)=>{const R=6371008.8,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 // Local flat x/y in metres around o (fine across a golf hole).
 const gpsXY=(o,p)=>{const r=Math.PI/180;return[(p[1]-o[1])*r*6371008.8*Math.cos(o[0]*r),(p[0]-o[0])*r*6371008.8]};
@@ -1764,10 +1765,10 @@ async function osmLoad(pt){
     try{const x=await fetch(`${MAP_RELAY}/map?lat=${c0[0].toFixed(3)}&lon=${c0[1].toFixed(3)}`,{signal:ctl.signal,credentials:'omit'});
       if(x.ok)r=x;else{let t='';try{const j=await x.json();t=j.tried?' ('+j.tried.join(', ')+')':''}catch(e){}tried.push('relay: error '+x.status+t);err={code:'http',status:x.status}}}
     catch(e){tried.push('relay: '+(ctl.signal.aborted?'no answer in 60 s':'unreachable'));err={code:ctl.signal.aborted?'slow':'net'}}finally{clearTimeout(tm)}}
-  if(!r)for(const url of OVPS){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),22000),host=new URL(url).host;
+  if(!r)for(const url of OVPS){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000),host=new URL(url).host;
     try{r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal,credentials:'omit'});
-      if(r.ok)break;err={code:'http',status:r.status};tried.push(host+': error '+r.status);r=null}
-    catch(e){err={code:ctl.signal.aborted?'slow':'net'};tried.push(host+(ctl.signal.aborted?': no answer in 22 s':': refused or unreachable'));r=null}finally{clearTimeout(tm)}
+      if(r.ok&&/json/.test(r.headers.get('Content-Type')||''))break;err={code:'http',status:r.status};tried.push(host+(r.ok?': error page':': error '+r.status));r=null}
+    catch(e){err={code:ctl.signal.aborted?'slow':'net'};tried.push(host+(ctl.signal.aborted?': no answer in 60 s':': refused or unreachable'));r=null}finally{clearTimeout(tm)}
     if(err&&err.code==='net'&&!navigator.onLine)break}
   if(!r&&err)err.detail=tried.join(' · ');
   if(!r)throw err||{code:'net'};
@@ -1883,7 +1884,7 @@ function mapPanel(r){
   // Full screen: top bar (close, hole, previous / next), green numbers, the map filling the middle, controls in a short scroll below.
   const top=sub=>`<div class="hmtop"><button class="tog hmx" data-a="hmap" aria-label="Close map, back to hole ${n}">✕</button><div class="hmtt"><b>Hole ${n}${hp?' · Par '+hp:''}</b>${sub?`<span>${sub}</span>`:''}</div><div class="hmnav"><button class="tog" data-a="hmhole" data-v="-1"${n<=1?' disabled':''} aria-label="Previous hole">‹</button><button class="tog" data-a="hmhole" data-v="1"${n>=r.nHoles?' disabled':''} aria-label="Next hole">›</button></div></div>`;
   const upd=m.d||m.err?`<div class="acts" style="margin:8px 0 0"><button data-a="hmapgo"${m.busy?' disabled':''}>${m.busy?'Locating…':'Update my position'}</button></div>`:'';
-  if(!m.d)return `<div class="hmpanel hmfull">${top('')}<div class="hmmsg">${m.err?`<div class="flag">${m.err}</div>`:'<div class="sub">Locating you and loading the course map…</div>'}${upd}</div></div>`;
+  if(!m.d)return `<div class="hmpanel hmfull">${top('')}<div class="hmmsg">${m.err?`<div class="flag">${m.err}</div>`:'<div class="sub">Locating you and loading the course map… When OpenStreetMap is busy this can take up to a minute the first time; after that the course is saved on your phone.</div>'}${upd}</div></div>`;
   const cands=m.d.h.filter(x=>x.n===n);
   if(!cands.length)return `<div class="hmpanel hmfull">${top('')}<div class="hmmsg"><div class="flag">OpenStreetMap has no hole ${n} near ${m.pos?'you':'the last course loaded'}${m.d.h.length?' (mapped: '+[...new Set(m.d.h.map(x=>x.n))].sort((a,b)=>a-b).join(', ')+')':''}.</div>${upd}</div></div>`;
   const h=hmHole(r,m);

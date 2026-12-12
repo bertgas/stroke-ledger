@@ -37,7 +37,7 @@ with sync_playwright() as pw:
         noms.append(route.request.url); route.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'},
             body=json.dumps([{'lat': str(LAT0 + 0.001), 'lon': str(LON0), 'category': 'leisure', 'type': 'golf_course', 'display_name': 'Test GC, Davie, Florida'}]))
     pg.route('https://nominatim.openstreetmap.org/**', nom)
-    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8731/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script("window.__SL_TEST=true;window.__SL_SECS_OPEN=true;window.__SL_RELAY=''"); pg.goto('http://127.0.0.1:8731/'); pg.evaluate('localStorage.clear()'); pg.reload()
     H = lambda: pg.evaluate("(() => { const s = window.__SL_TEST.state, r = s.rounds.find(r => r.id === s.activeId); return r.holes[r.cur] })()")
     S = lambda: pg.evaluate('window.__SL_TEST.state')
     def pos(n_m, e_m=0.0, acc=3): a, b = at(n_m, e_m); ctx.set_geolocation({'latitude': a, 'longitude': b, 'accuracy': acc})
@@ -168,16 +168,16 @@ with sync_playwright() as pw:
     # Main Overpass server busy: the first mirror answers
     mir = []
     pg.route('https://overpass-api.de/**', lambda r: r.fulfill(status=504, body='busy', headers={'Access-Control-Allow-Origin': '*'}))
-    pg.route('https://overpass.private.coffee/**', lambda r: (mir.append(1), r.fulfill(status=200, content_type='application/json', body=json.dumps(FIX), headers={'Access-Control-Allow-Origin': '*'})))
+    pg.route('https://maps.mail.ru/**', lambda r: (mir.append(1), r.fulfill(status=200, content_type='application/json', body=json.dumps(FIX), headers={'Access-Control-Allow-Origin': '*'})))
     pg.evaluate("localStorage.removeItem('sl-osm-v2'); window.__SL_TEST.state.map = null; window.__SL_TEST.state.mapOpen = false; window.__SL_TEST.state.gpsOn = true; window.__SL_TEST.render()")
     pos(0); pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=15000)
     check('Main map server returns 504: the mirror is used and the map opens', len(mir) == 1)
     # Every Overpass server failing: the error names each one
-    for u in ['https://overpass-api.de/**', 'https://overpass.private.coffee/**', 'https://maps.mail.ru/**']:
+    for u in ['https://overpass-api.de/**', 'https://maps.mail.ru/**', 'https://maps.mail.ru/**']:
         pg.unroute(u); pg.route(u, lambda r: r.abort())
     pg.evaluate("localStorage.removeItem('sl-osm-v2'); window.__SL_TEST.state.map = null; window.__SL_TEST.state.mapOpen = false; window.__SL_TEST.render()")
     pg.click('button[data-a=hmap]'); pg.wait_for_function('window.__SL_TEST.state.map && !window.__SL_TEST.state.map.busy', timeout=15000); t = pg.inner_text('.hmpanel')
-    check('All map servers down: error lists each server and suggests the published list', all(h in t for h in ['overpass-api.de', 'overpass.private.coffee', 'maps.mail.ru']) and 'published list' in t, t)
+    check('All map servers down: error lists each server and suggests the published list', all(h in t for h in ['overpass-api.de', 'maps.mail.ru']) and 'published list' in t, t)
     # Published copy (maps/index.json) covers the course: opens with every server down
     pg.route('http://127.0.0.1:8731/maps/index.json*', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps([{'slug': 'test', 'name': 'Test', 'lat': LAT0, 'lon': LON0, 'file': 'test.json', 'holes': [1, 2], 'features': 9, 't': '2026-12-11'}])))
     pg.route('http://127.0.0.1:8731/maps/test.json', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(FIX)))
@@ -190,7 +190,7 @@ with sync_playwright() as pw:
     mp_ = mctx.new_page(); mp_.on('pageerror', lambda e: errs.append(str(e)))
     mp_.route('https://overpass-api.de/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(FIX), headers={'Access-Control-Allow-Origin': '*'}))
     mp_.route('https://nominatim.openstreetmap.org/**', lambda r: r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps([{'lat': str(LAT0), 'lon': str(LON0), 'category': 'leisure', 'type': 'golf_course', 'display_name': 'Test GC'}])))
-    mp_.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); mp_.goto('http://127.0.0.1:8731/'); mp_.evaluate('localStorage.clear()'); mp_.reload()
+    mp_.add_init_script("window.__SL_TEST=true;window.__SL_SECS_OPEN=true;window.__SL_RELAY=''"); mp_.goto('http://127.0.0.1:8731/'); mp_.evaluate('localStorage.clear()'); mp_.reload()
     mp_.tap('button[data-a=nav][data-v=play]'); mp_.tap('button[data-a=gpson][data-v="1"]'); mp_.fill('#f-course', 'Test GC'); mp_.tap('button[data-a=start]')
     mp_.tap('button[data-a=hmap]'); mp_.wait_for_selector('svg.hmap', timeout=10000)
     bb = mp_.locator('.hm-pin').bounding_box(); mp_.touchscreen.tap(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); mp_.wait_for_timeout(200)
@@ -204,7 +204,7 @@ with sync_playwright() as pw:
     # Map relay set: used first, public servers not needed
     rctx = br.new_context(viewport={'width': 390, 'height': 844}, permissions=['geolocation'], geolocation={'latitude': 40.715, 'longitude': -74.016, 'accuracy': 5})
     rp = rctx.new_page(); rp.on('pageerror', lambda e: errs.append(str(e))); rel = []
-    for u in ['https://overpass-api.de/**', 'https://overpass.private.coffee/**', 'https://maps.mail.ru/**', 'https://nominatim.openstreetmap.org/**']: rp.route(u, lambda r: r.abort())
+    for u in ['https://overpass-api.de/**', 'https://maps.mail.ru/**', 'https://maps.mail.ru/**', 'https://nominatim.openstreetmap.org/**']: rp.route(u, lambda r: r.abort())
     def relay(route):
         rel.append(route.request.url); u = route.request.url
         body = json.dumps({'lat': LAT0, 'lon': LON0, 'name': 'Relay GC'}) if '/geo?' in u else json.dumps(FIX)

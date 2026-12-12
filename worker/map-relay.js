@@ -39,9 +39,11 @@ export default {
         const host = new URL(s).host;
         try {
           const r = await fetch(s, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': UA }, signal: AbortSignal.timeout(45000) });
-          // Streamed straight through: no parsing, so it stays far under the free plan's 10 ms CPU limit.
-          if (r.ok) return new Response(r.body, { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400', 'X-Map-Source': host } });
-          tried.push(`${host}: error ${r.status}`);
+          // Only JSON counts: a broken server can answer 200 with an HTML error page. Streamed straight through, unparsed,
+          // so it stays far under the free plan's 10 ms CPU limit.
+          const ct = r.headers.get('Content-Type') || '';
+          if (r.ok && ct.includes('json')) return new Response(r.body, { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400', 'X-Map-Source': host, 'Access-Control-Expose-Headers': 'X-Map-Source' } });
+          tried.push(`${host}: ${r.ok ? 'error page' : 'error ' + r.status}`);
         } catch (e) { tried.push(`${host}: ${e && e.name === 'TimeoutError' ? 'no answer in 45 s' : 'unreachable'}`); }
       }
       return json({ error: 'all map servers failed', tried }, 502);
@@ -56,7 +58,7 @@ export default {
           if (!r.ok) continue;
           const g = (await r.json()).find(e => e.type === 'golf_course' || (e.category === 'leisure' && /golf/i.test(e.display_name || '')));
           if (g) return json({ lat: +(+g.lat).toFixed(5), lon: +(+g.lon).toFixed(5), name: g.display_name }, 200, { 'Cache-Control': 'public, max-age=2592000' });
-        } catch (e) { /* try the next form of the name */ }
+        } catch (e) { continue; } // try the next form of the name
       }
       return json({ error: 'not found' }, 404);
     }
