@@ -107,6 +107,7 @@ main[data-view=play] .field{scroll-margin-top:var(--freezeH,0px);scroll-margin-b
 .sgo{flex:none;border:1.5px solid var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}.gsec .sech{min-height:52px}.sech i{font-style:normal;color:var(--muted)}
 .secb{padding:0 12px}.secb>.field:first-child{border-top:0}
 .holehead h2{font-size:30px}
+.ydbtn{all:unset;cursor:pointer;color:inherit;border-bottom:1px dashed var(--muted)}.ydedit{display:flex;align-items:center;gap:6px}.ydedit input{width:76px;padding:4px 6px;font-size:16px}
 .holehead .par{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
 .field{padding:8px 0;border-top:1px solid var(--line)}
 .field>label{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:13px;margin-bottom:5px}
@@ -147,7 +148,13 @@ body.hmlock{overflow:hidden}
 svg.hmap{display:block;width:100%;max-height:62vh;border:1px solid var(--edge);border-radius:12px;background:var(--surface);touch-action:manipulation;cursor:crosshair}
 .hm-fw{fill:var(--green-soft);stroke:var(--green);stroke-opacity:.35;stroke-width:.6}.hm-gr{fill:var(--green);fill-opacity:.55;stroke:var(--green);stroke-width:.8}
 .hm-tee{fill:var(--chip);stroke:var(--edge);stroke-width:.6}.hm-bk{fill:var(--bunker);stroke:var(--edge);stroke-width:.6}.hm-wt{fill:var(--water);stroke:var(--water-edge);stroke-width:.8}.hm-open{fill:none;stroke-width:2}
-.hm-line{fill:none;stroke:var(--muted)}.hm-pin{fill:var(--ink)}.hm-you{fill:var(--bg);stroke:var(--ink)}.hm-tap{stroke:var(--red)}.hm-tap2{stroke:var(--red);stroke-opacity:.6}.hm-tapdot{fill:var(--red)}
+.hm-line{fill:none;stroke:var(--muted)}.hm-ctee{fill:var(--bg);stroke:var(--ink)}.hm-sat .hm-ctee{fill:#fff;stroke:#000}
+svg.hmap.hm-sat{background:#0d0f0d}.hm-img{pointer-events:none}
+.hm-sat .hm-fw{fill:none;stroke:#fff;stroke-opacity:.45;stroke-width:.8}.hm-sat .hm-tee{fill:none;stroke:#fff;stroke-opacity:.6;stroke-width:.8}
+.hm-sat .hm-gr{fill:#2fbf5b;fill-opacity:.18;stroke:#fff;stroke-width:1.2}.hm-sat .hm-bk{fill:none;stroke:#f3e3b3;stroke-width:1}.hm-sat .hm-wt{fill:none;stroke:#8fd0ff;stroke-width:1.2}
+.hm-sat .hm-line{stroke:#fff;stroke-opacity:.75}.hm-sat .hm-pin{fill:#fff}.hm-sat .hm-you{fill:#fff;stroke:#000}.hm-sat .hm-aim{stroke:#fff;stroke-opacity:.8}.hm-sat .hm-aimpt{fill:#fff}
+.hm-sat .hm-al,.hm-sat .hm-t{fill:#fff;stroke:#000;paint-order:stroke}.hm-sat .hm-tl{stroke:#000}.hm-sat .hm-z2{fill:#fff;fill-opacity:.12;stroke:#fff;stroke-opacity:.9}.hm-sat .hm-z1{fill:#fff;fill-opacity:.12;stroke:#fff;stroke-opacity:.5}
+.hmattr{position:absolute;right:6px;bottom:6px;font-size:10px;line-height:1.2;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none;max-width:70%;text-align:right}.hmattr span{font-weight:600}.hm-pin{fill:var(--ink)}.hm-you{fill:var(--bg);stroke:var(--ink)}.hm-tap{stroke:var(--red)}.hm-tap2{stroke:var(--red);stroke-opacity:.6}.hm-tapdot{fill:var(--red)}
 .hm-tl{fill:var(--red);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
 .hmtap{margin:8px 0;font-size:14px}.hmtap b{color:var(--red)}.hmhint{margin:8px 0}
 .hmhz{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.hmhz th{text-align:left;font-size:11px;color:var(--muted);font-weight:500;padding:4px 0;border-bottom:1px solid var(--line)}.hmhz td{padding:6px 0;border-bottom:1px solid var(--line)}.hmhz td:nth-child(n+3),.hmhz th:nth-child(n+3){text-align:right}
@@ -529,6 +536,7 @@ input.dval{border:0!important;border-bottom:2px solid var(--ink)!important;borde
   <button data-a="nav" data-v="bench">Reference</button>
 </nav>
 <script src="firebase-config.js"></script>
+<script src="maps-config.js"></script>
 <script>
 (function(){
 'use strict';
@@ -643,6 +651,7 @@ const SOURCES=[
  {id:'decade',t:'DECADE Golf (Scott Fawcett). Course-management system; “Five Stats Every Golfer Should Be Tracking (But Probably Don’t)” handout, which calls these the “Tiger 5.”',u:'https://mygolfspy.com/news-opinion/cracking-the-course-management-code-with-decade/',use:'Definitions of the five costly mistakes and the six-per-tournament goal. The handout itself has no public link on file; the link is a third-party profile of DECADE.',kind:'Vendor material'},
  {id:'osmgps',t:'OpenStreetMap contributors. Golf hole lines (golf=hole, numbered by ref) and green outlines (golf=green), read through the Overpass API (overpass-api.de).',u:'https://www.openstreetmap.org/copyright',u2:'https://wiki.openstreetmap.org/wiki/Tag:golf%3Dhole',use:'GPS distances (optional): center, front and back of the green from your phone\'s location. Cached on the device for 90 days. Phone GPS is about ±3–5 yds in open sky (app estimate), so distances inside 30 yds are not filled. Data under the ODbL v1.0.',kind:'Data (ODbL 1.0)'},
  {id:'ogapi',t:'OpenGolfAPI (“OpenGolf”). Community-maintained US golf course database and schema.',u:'https://courses.opengolfapi.org',u2:'https://github.com/opengolfapi/schema',use:'Course search: pars, stroke index, tee ratings, slopes and yardages. Licensed under the ODbL v1.0; the schema requires attribution as “OpenGolf.”',kind:'Data (ODbL 1.0)'},
+ {id:'gmaps',t:'Google Maps Platform, Map Tiles API (2D satellite tiles), Google LLC. Imagery © its providers as credited on the map.',u:'https://developers.google.com/maps/documentation/tile/policies',u2:'https://cloud.google.com/maps-platform/terms',use:'Hole map (optional, only when a Google key is set): satellite imagery under the OpenStreetMap outlines, for display only. Yardages never come from the imagery. Tiles are not stored by the app.',kind:'Imagery (Google Maps Platform terms)'},
  {id:'osm',t:'© OpenStreetMap contributors. Data available under the Open Database License (ODbL) v1.0.',u:'https://www.openstreetmap.org/copyright',u2:'https://opendatacommons.org/licenses/odbl/1-0/',use:'Underlying course geography in the OpenGolfAPI dataset.',kind:'Data (ODbL 1.0)'},
  {id:'cdtour',t:'Trackman. “PGA TOUR Averages” (club speed, attack angle, ball speed, smash factor, launch angle, spin rate, max height, land angle and carry by club, Driver to PW).',u:'https://support.trackmangolf.com/hc/en-us/article_attachments/7349802113051',u2:'https://www.golfmagic.com/golf-news/page-4-iron-averages-tour',use:'Caddy: the 12 measured trajectories the ball-flight model’s drag and lift coefficients were fitted to; default launch angle and spin by club. Cross-checked against GolfMagic’s copy of the iron rows and Golf Monthly’s spin list.',kind:'Primary (vendor data) + secondary check'},
  {id:'cdr22',t:'The R&A and USGA (2019). “Launch conditions of male and female golfers of different skill levels,” report R22-01, Tables 6–7.',u:'https://usga.org/content/dam/usga/pdf/Equipment/R22-01%20Launch%20conditions%20of%20male%20and%20female%20golfers%20of%20different%20skill%20levels.pdf',use:'Caddy: ball speed, launch, spin and carry of PGA TOUR players and amateur handicap categories 1–4 (driver and 6-iron). Their ratios scale the Tour defaults to your level.',kind:'Primary'},
@@ -998,7 +1007,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['gpsMsg','gpsBusy','mapOpen','map','shot','gPos','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
+const TRANSIENT=new Set(['ydEdit','gpsMsg','gpsBusy','mapOpen','map','shot','gPos','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -1873,7 +1882,59 @@ function hmLand(fr,Z,F){
 function hmConeSet(h,O,k){const S=hmSpread(k);const snap=v=>Math.min(60,Math.max(2.5,Math.round(v/2.5)*2.5)),z={k,w:snap(2*S.sx),d:snap(2*S.sy),bx:S.bx,by:S.by,man:false};
   z.aim=hmAlong(h,O.p,S.carry/YD);return z}
 const HM_ON=600;// metres from the hole line beyond which you are "not on this hole": distances then run from the tee
-function hmOrigin(h,m){if(m&&m.pos&&hmRef(m)===m.pos&&gpsToLine(m.pos,h.line)<HM_ON)return{p:m.pos,you:true};return{p:h.line[0],you:false}}
+// Card tee: the point on the hole line where tee to green center, measured along the line, equals the round's yardage for this hole
+// (the scorecard, or the figure corrected on the hole screen). A gap between card and map is almost always a different tee box,
+// so the tee moves up the line (card shorter than the mapped line) or back along the first segment (card longer); nothing is scaled.
+// Over HM_TEEMAX yds apart it reads as a mapping problem and the mapped tee is kept. Distances from where you stand never change.
+const HM_TEEMAX=120;
+function gpsOff(o,e,n){const r=Math.PI/180;return[o[0]+n/(6371008.8*r),o[1]+e/(6371008.8*r*Math.cos(o[0]*r))]}
+function hmCardTee(h,r){const L=h.line,y=r&&r.yds&&r.yds[r.cur];let len=gpsLL(L[L.length-1],h.c);for(let i=0;i<L.length-1;i++)len+=gpsLL(L[i],L[i+1]);
+  const map=Math.round(len*YD),T={p:L[0],map,card:y||null,shift:0,far:false};if(!y||L.length<2)return T;
+  const d=len-y/YD;if(Math.abs(d)*YD>HM_TEEMAX){T.far=true;return T}if(Math.abs(d)*YD<1)return T;T.shift=Math.round(-d*YD);
+  if(d>0){let left=d;for(let i=0;i<L.length-1;i++){const sl=gpsLL(L[i],L[i+1]);if(left<=sl){const f=sl?left/sl:0;T.p=[L[i][0]+(L[i+1][0]-L[i][0])*f,L[i][1]+(L[i+1][1]-L[i][1])*f];return T}left-=sl}T.p=L[L.length-1];return T}
+  const v=gpsXY(L[0],L[1]),k=Math.hypot(v[0],v[1])||1;T.p=gpsOff(L[0],v[0]/k*d,v[1]/k*d);T.back=true;return T}
+function hmOrigin(h,m){if(m&&m.pos&&hmRef(m)===m.pos&&gpsToLine(m.pos,h.line)<HM_ON)return{p:m.pos,you:true};return{p:hmCardTee(h,activeRound()).p,you:false}}
+// ---- Satellite imagery under the hole map (optional): Google Map Tiles API 2D satellite tiles, only with a key in maps-config.js.
+// Display only (Map Tiles API policies): tiles are not stored by the service worker, not traced and not analysed. The OpenStreetMap
+// outlines drawn on top stay the source of every yardage. Only the session token (not map content) is kept on the device.
+const SAT_LS='sl-gtile',SAT_MAXT=90;
+const satKey=()=>typeof window.SL_GMAPS_KEY==='string'&&window.SL_GMAPS_KEY.trim()?window.SL_GMAPS_KEY.trim():null;
+const satOn=()=>!!satKey()&&!state.satOff;
+const sat={tok:null,vp:{},err:null};
+async function satSession(){const k=satKey(),now=Date.now()/1000;if(sat.tok&&sat.tok.k===k&&sat.tok.exp>now+3600)return sat.tok.s;
+  try{const c=JSON.parse(localStorage.getItem(SAT_LS)||'null');if(c&&c.k===k&&c.exp>now+3600){sat.tok=c;return c.s}}catch(e){}
+  const x=await fetch('https://tile.googleapis.com/v1/createSession?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mapType:'satellite',language:'en-US',region:'US'})});
+  if(!x.ok)throw{st:x.status};const j=await x.json();if(!j.session)throw{st:0};
+  sat.tok={s:j.session,exp:+j.expiry||now+86400,k};try{localStorage.setItem(SAT_LS,JSON.stringify(sat.tok))}catch(e){}return j.session}
+// Viewport info for the map's box: Google's data attribution (must be shown) and the deepest zoom with imagery there. One request per box.
+function satVp(bb,z){const id=bb.map(v=>v.toFixed(4)).join(','),v=sat.vp[id];if(v)return v.done?v:null;sat.vp[id]={done:false};
+  (async()=>{try{const s=await satSession(),k=encodeURIComponent(satKey());
+      const x=await fetch(`https://tile.googleapis.com/tile/v1/viewport?session=${s}&key=${k}&zoom=${z}&north=${bb[0]}&south=${bb[1]}&east=${bb[2]}&west=${bb[3]}`);
+      if(!x.ok)throw{st:x.status};const j=await x.json();let mz=0;
+      (j.maxZoomRects||[]).forEach(q=>{if(q.north>bb[1]&&q.south<bb[0]&&q.east>bb[3]&&q.west<bb[2])mz=Math.max(mz,+q.maxZoom||0)});
+      sat.vp[id]={done:true,cr:j.copyright||'',mz:mz||z};sat.err=null}
+    catch(e){sat.vp[id]={done:true,fail:true};
+      sat.err=e&&(e.st===400||e.st===401||e.st===403)?'Google refused the satellite key (check that it allows the Map Tiles API and this site). Showing the outline map.':'Satellite imagery did not load (no signal?). Showing the outline map.'}
+    hmRedraw()})();return null}
+// Tiles for the map's view box (hole frame x0..x1, y0..y1, metres). Each Web Mercator tile is placed by an affine transform from three
+// of its corners in hole-frame coordinates, so the imagery turns with the hole (tee at the bottom, green at the top) and lines up with
+// the outlines. Zoom: about 1000 tile pixels across the longer side of the view, 15-19, capped at the deepest imagery available.
+function satLayer(fr,x0,x1,y0,y1){const none={svg:'',attr:''};if(!satOn())return none;
+  const C=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(([x,y])=>fr.from(x,y)),la=C.map(c=>c[0]),lo=C.map(c=>c[1]);
+  const bb=[Math.max(...la),Math.min(...la),Math.max(...lo),Math.min(...lo)],lat=(bb[0]+bb[1])/2;
+  let z=Math.round(Math.log2(156543.03*Math.cos(lat*Math.PI/180)/(Math.max(x1-x0,y1-y0)/1000)));z=Math.max(15,Math.min(19,z));
+  const vp=satVp(bb,z);if(!vp)return{svg:'',attr:'',wait:true};if(vp.fail||!sat.tok)return none;z=Math.min(z,vp.mz);
+  const n=2**z,tx=g=>(g+180)/360*n,ty=a=>{const s=Math.sin(a*Math.PI/180);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n};
+  const X0=Math.floor(tx(bb[3])),X1=Math.floor(tx(bb[2])),Y0=Math.floor(ty(bb[0])),Y1=Math.floor(ty(bb[1]));
+  if((X1-X0+1)*(Y1-Y0+1)>SAT_MAXT*2)return none;
+  const ll=(x,y)=>[Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI,x/n*360-180],sv=p=>{const v=fr.to(p);return[v[0]-x0,y1-v[1]]};
+  const W=x1-x0,H=y1-y0,q=encodeURIComponent(satKey()),f=v=>v.toFixed(2);let s='',cnt=0;
+  for(let X=X0;X<=X1;X++)for(let Y=Y0;Y<=Y1;Y++){const a=sv(ll(X,Y)),b=sv(ll(X+1,Y)),c=sv(ll(X,Y+1)),d=sv(ll(X+1,Y+1)),P=[a,b,c,d];
+    if(Math.max(...P.map(p=>p[0]))<0||Math.min(...P.map(p=>p[0]))>W||Math.max(...P.map(p=>p[1]))<0||Math.min(...P.map(p=>p[1]))>H)continue;
+    if(++cnt>SAT_MAXT)return none;
+    // 0.5% overlap so tile seams don't show as hairlines.
+    s+=`<image class="hm-img" href="https://tile.googleapis.com/v1/2dtiles/${z}/${X}/${Y}?session=${sat.tok.s}&amp;key=${q}" width="1.005" height="1.005" preserveAspectRatio="none" transform="matrix(${f(b[0]-a[0])} ${f(b[1]-a[1])} ${f(c[0]-a[0])} ${f(c[1]-a[1])} ${f(a[0])} ${f(a[1])})"/>`}
+  return{svg:`<g class="hm-satg" data-z="${z}">${s}</g>`,attr:`<div class="hmattr"><span aria-label="Google Maps">Google Maps</span>${vp.cr?' · '+esc(vp.cr):''}</div>`}}
 function mapPanel(r){
   const m=state.map||{},n=r.cur+1,hp=r.holes[r.cur]&&r.holes[r.cur].par;
   // Full screen: top bar (close, hole, previous / next), green numbers, the map filling the middle, controls in a short scroll below.
@@ -1883,18 +1944,19 @@ function mapPanel(r){
   const cands=m.d.h.filter(x=>x.n===n);
   if(!cands.length)return `<div class="hmpanel hmfull">${top('')}<div class="hmmsg"><div class="flag">OpenStreetMap has no hole ${n} near ${m.pos?'you':'the last course loaded'}${m.d.h.length?' (mapped: '+[...new Set(m.d.h.map(x=>x.n))].sort((a,b)=>a-b).join(', ')+')':''}.</div>${upd}</div></div>`;
   const h=hmHole(r,m);
-  const fr=hmFrame(h),F=hmFeats(h,m.d.f),O=hmOrigin(h,m),P=fr.to(O.p);
+  const fr=hmFrame(h),F=hmFeats(h,m.d.f),O=hmOrigin(h,m),P=fr.to(O.p),CT=hmCardTee(h,r);
   // Bounds: hole line, green and the corridor, plus you if you are on the hole.
   // On the hole: frame from 40 m behind you to the green, so the part still to play fills the screen.
-  const B=[...hmDense(h.line).map(fr.to),fr.to(h.c),...(h.g||[]).map(fr.to),O.you?P:null].filter(v=>v&&(!O.you||v[1]>=P[1]-40)),pad=25;
+  const B=[...hmDense(h.line).map(fr.to),fr.to(h.c),...(h.g||[]).map(fr.to),O.you?P:null,fr.to(CT.p)].filter(v=>v&&(!O.you||v[1]>=P[1]-40)),pad=25;
   let x0=Math.min(...B.map(v=>v[0]))-pad-15,x1=Math.max(...B.map(v=>v[0]))+pad+15,y0=Math.min(...B.map(v=>v[1]))-pad,y1=Math.max(...B.map(v=>v[1]))+pad;
   const minW=(y1-y0)*0.42;if(x1-x0<minW){const c=(x0+x1)/2;x0=c-minW/2;x1=c+minW/2}
   const W=x1-x0,Hh=y1-y0,sx=v=>(v[0]-x0).toFixed(1),sy=v=>(y1-v[1]).toFixed(1),pts=g=>g.map(q=>{const v=fr.to(q);return sx(v)+','+sy(v)}).join(' ');
   const cls={fairway:'hm-fw',tee:'hm-tee',bunker:'hm-bk',water:'hm-wt',green:'hm-gr'},ord=['water','fairway','tee','bunker','green'];
-  let svg='';ord.forEach(k=>F.filter(f=>f.k===k).forEach(f=>{const closed=f.g.length>2&&gpsLL(f.g[0],f.g[f.g.length-1])<1||f.k!=='water';svg+=closed?`<polygon class="${cls[k]}" points="${pts(f.g)}"/>`:`<polyline class="${cls[k]} hm-open" points="${pts(f.g)}"/>`}));
+  const SL=satLayer(fr,x0,x1,y0,y1),sOn=satOn();
+  let svg=SL.svg;ord.forEach(k=>F.filter(f=>f.k===k).forEach(f=>{const closed=f.g.length>2&&gpsLL(f.g[0],f.g[f.g.length-1])<1||f.k!=='water';svg+=closed?`<polygon class="${cls[k]}" points="${pts(f.g)}"/>`:`<polyline class="${cls[k]} hm-open" points="${pts(f.g)}"/>`}));
   if(!h.g)svg+=`<circle class="hm-gr" cx="${sx(fr.to(h.c))}" cy="${sy(fr.to(h.c))}" r="10"/>`;
   const k=Math.max(W,Hh)/320;// px-ish unit so marks stay the same size on long and short holes
-  svg+=`<polyline class="hm-line" points="${pts(h.line)}" stroke-width="${(1.2*k).toFixed(2)}" stroke-dasharray="${(4*k).toFixed(1)} ${(4*k).toFixed(1)}"/>`;
+  svg+=`<polyline class="hm-line" points="${pts(CT.back?[CT.p,...h.line]:h.line)}" stroke-width="${(1.2*k).toFixed(2)}" stroke-dasharray="${(4*k).toFixed(1)} ${(4*k).toFixed(1)}"/>`;
   svg+=`<circle class="hm-pin" cx="${sx(fr.to(h.c))}" cy="${sy(fr.to(h.c))}" r="${(3*k).toFixed(1)}"/>`;
   const lab=(v,t,cl)=>`<text class="${cl||'hm-t'}" x="${sx(v)}" y="${(y1-v[1]-6*k).toFixed(1)}" font-size="${(11*k).toFixed(1)}" text-anchor="middle">${t}</text>`;
   let tapTxt='';
@@ -1905,6 +1967,7 @@ function mapPanel(r){
   if(m.cone&&m.cone.k){if(m.cone.hk!==key){const keep=m.cone.man?{w:m.cone.w,d:m.cone.d,man:true}:{};m.cone=Object.assign(hmConeSet(h,O,m.cone.k),keep,{hk:key})}
     const z=m.cone,Z=hmZone(fr,P,z),c=v=>sx(v)+','+sy(v);Zs={z,Z,land:hmLand(fr,Z,F),a:Math.round(gpsLL(O.p,z.aim)*YD),g:Math.round(gpsLL(z.aim,h.c)*YD)};
     svg+=`<line class="hm-aim" x1="${sx(P)}" y1="${sy(P)}" x2="${sx(Z.A)}" y2="${sy(Z.A)}" stroke-width="${(1.4*k).toFixed(2)}"/><g class="hm-cone" transform="translate(${c(Z.C)}) rotate(${Z.ang.toFixed(1)})"><ellipse class="hm-z2" rx="${Z.rx.toFixed(1)}" ry="${Z.ry.toFixed(1)}" stroke-width="${(1.4*k).toFixed(2)}"/><ellipse class="hm-z1" rx="${(Z.rx/2).toFixed(1)}" ry="${(Z.ry/2).toFixed(1)}" stroke-width="${(1*k).toFixed(2)}"/><circle class="hm-zgrab" r="${Math.max(Z.rx,Z.ry,14*k).toFixed(1)}"/></g><circle class="hm-aimpt" cx="${sx(Z.A)}" cy="${sy(Z.A)}" r="${(3.2*k).toFixed(1)}"/>`+lab(Z.A,'Aim '+Zs.a,'hm-al')}
+  if(CT.shift){const t=fr.to(CT.p),w=2.6*k;svg+=`<rect class="hm-ctee" x="${(t[0]-x0-w).toFixed(1)}" y="${(y1-t[1]-w).toFixed(1)}" width="${(2*w).toFixed(1)}" height="${(2*w).toFixed(1)}" stroke-width="${(1*k).toFixed(2)}"/>`}
   svg+=O.you?`<circle class="hm-you" cx="${sx(P)}" cy="${sy(P)}" r="${(5*k).toFixed(1)}" stroke-width="${(2*k).toFixed(1)}"/>`:'';
   // Green front / center / back follow the waypoint (zone aim, else the tapped spot), measured along the line from it to the green.
   // Waypoint (zone aim, else the tapped spot): distance to it from you / the tee, and the green front / center / back from it,
@@ -1926,7 +1989,7 @@ function mapPanel(r){
     ${[['w','Left / right (yds)','half-width'],['d','Long / short (yds)','half-depth']].map(([f,l,a])=>`<div class="hmzrow"><label>${l}</label><div class="hmst"><button class="tog" data-a="hmzst" data-v="${f}:-1" aria-label="Zone ${a} 2.5 yards less">−</button><b>±${zc[f].toFixed(1).replace(/\.0$/,'')}</b><button class="tog" data-a="hmzst" data-v="${f}:1" aria-label="Zone ${a} 2.5 yards more">+</button></div></div>`).join('')}
     <details class="how"><summary>How the zone works</summary><div class="sub">Drag the zone to move your aim. Outer ring = 2 standard deviations (about 86% of shots), inner = 1 (about 39%). ${zsrc} Landing split is an estimate from mapped areas only: no roll, slopes or wind.</div></details>
     ${zc.man||zc.moved?`<div class="acts" style="margin:6px 0 0"><button data-a="hmzreset">Reset ${esc(clubName(zc.k))} zone</button></div>`:''}`:'<div class="sub">Pick a club to overlay where its shots land, sized from your dispersion.</div>'}</div>`;
-  return `<div class="hmpanel hmfull">${top(sub)}${gbar}${wpbar}<div class="hmwrap"><svg class="hmap${zc?' hm-dragok':''}" viewBox="0 0 ${W.toFixed(1)} ${Hh.toFixed(1)}" data-hk="${esc(r.id)}:${r.cur}" data-x0="${x0}" data-y1="${y1}" role="img" aria-label="Map of hole ${n}. Tap anywhere for the yardage.">${svg}</svg></div><div class="hmbot">${Zs?`<div class="hmtap"><b>${Zs.a} yds</b> ${O.you?'from you':'from the tee'} to your aim · then <b>${Zs.g} yds</b> to the green center<div class="sub">Tap or drag to move the aim.</div></div>`:tapTxt||'<div class="sub hmhint">Tap the map for the yardage to any spot and on to the green.</div>'}${zui}<details class="hmdet"${hz.length?'':' '}><summary>Bunkers &amp; water ahead (${hz.length})</summary>${list}</details>${upd}<div class="sub" style="margin-top:6px">±3–5 yds from phone GPS. Map © OpenStreetMap contributors (ODbL); only mapped features show.</div>${m.err?`<div class="flag">${m.err}</div>`:''}</div></div>`;
+  return `<div class="hmpanel hmfull">${top(sub)}${gbar}${wpbar}<div class="hmwrap"><svg class="hmap${zc?' hm-dragok':''}${sOn?' hm-sat':''}" viewBox="0 0 ${W.toFixed(1)} ${Hh.toFixed(1)}" data-hk="${esc(r.id)}:${r.cur}" data-x0="${x0}" data-y1="${y1}" role="img" aria-label="Map of hole ${n}. Tap anywhere for the yardage.">${svg}</svg>${SL.attr}</div><div class="hmbot">${Zs?`<div class="hmtap"><b>${Zs.a} yds</b> ${O.you?'from you':'from the tee'} to your aim · then <b>${Zs.g} yds</b> to the green center<div class="sub">Tap or drag to move the aim.</div></div>`:tapTxt||'<div class="sub hmhint">Tap the map for the yardage to any spot and on to the green.</div>'}${zui}<details class="hmdet"${hz.length?'':' '}><summary>Bunkers &amp; water ahead (${hz.length})</summary>${list}</details>${CT.card&&(CT.far||CT.shift)?`<div class="sub" style="margin-top:6px">${CT.far?`Card ${CT.card} yds vs mapped hole line ${CT.map}: too far apart to be another tee box, so the map's hole line may be off. Distances from the mapped tee.`:`Tee placed for the card's ${CT.card} yds (mapped hole line ${CT.map}, ${CT.shift>0?'tee moved back '+CT.shift:'tee moved up '+(-CT.shift)}). Distances from where you stand are measured, not adjusted.`}</div>`:''}${upd}${satKey()?`<div class="acts" style="margin:8px 0 0"><button class="tog${sOn?' on':''}" data-a="hmsat" aria-pressed="${sOn}">${sOn?'✓ ':''}Satellite</button></div>`:''}${sOn&&sat.err?`<div class="sub">${sat.err}</div>`:''}<div class="sub" style="margin-top:6px">±3–5 yds from phone GPS. Outlines and yardages © OpenStreetMap contributors (ODbL); only mapped features show.${sOn?' Imagery: Google Maps (credit at the map’s bottom right), for display only.':''}</div>${m.err?`<div class="flag">${m.err}</div>`:''}</div></div>`;
 }
 const hmRef=m=>m&&(m.pos&&(!m.anchor||gpsLL(m.pos,m.anchor)<MAP_NEAR)?m.pos:m.anchor||m.pos);
 // Screen point -> map units, from the SVG's box and viewBox ("meet" scaling, centred), inside its border. Safari on iPhone returns
@@ -2279,7 +2342,7 @@ function viewPlay(){
   // My bag is its own page: only the top bar stays (Bag lit, tap it again to go back); Finish, Save and the hole are hidden.
   if(state.bagOpen)return s+'</div>'+bagPanel('play',r.cur+1);
   s+=strip(r);
-  s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}${state.gpsOn?`<button class="tog hmapbtn${state.mapOpen?' on':''}" data-a="hmap" aria-pressed="${!!state.mapOpen}">${state.mapOpen?'Map ✕':'⌖ Map'}</button>`:''}</h2>${(yd||si)?`<div class="sub">${yd?yd+' yds':''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
+  s+=`<div class="holehead"><div><h2>Hole ${r.cur+1}${state.gpsOn?`<button class="tog hmapbtn${state.mapOpen?' on':''}" data-a="hmap" aria-pressed="${!!state.mapOpen}">${state.mapOpen?'Map ✕':'⌖ Map'}</button>`:''}</h2>${state.ydEdit===r.id+':'+r.cur?`<div class="sub ydedit"><input type="number" inputmode="numeric" min="50" max="800" data-yded="1" value="${yd||''}" aria-label="Hole ${r.cur+1} yards"> yds <button class="tog" data-a="ydedit">Done</button></div>`:(yd||si)?`<div class="sub">${yd?`<button class="ydbtn" data-a="ydedit" aria-label="Hole ${r.cur+1}: ${yd} yards. Tap to correct">${yd} yds${r.ydsOrig&&r.ydsOrig[r.cur]!=null&&r.ydsOrig[r.cur]!==yd?' · edited':''} ✎</button>`:''}${yd&&si?' · ':''}${si?'SI '+si:''}</div>`:''}</div><div class="par">Par ${seg([[3,'3'],[4,'4'],[5,'5']],h.par,'par','sm')}</div></div>`;
   {const on=OPTG.filter(([g])=>optOn(g)),op=!!state.optPanel;
    s+=`<div class="optbar"><div>Optional details<span>${on.length?on.length+' of '+OPTG.length+' shown: '+on.map(x=>x[1]).join(' · '):'none shown'}</span></div>${seg([['all','All'],['guided','Guided']],entryMode(),'emode','emseg')}<button class="tog" data-a="optpanel" aria-expanded="${op}">${op?'Done':'Choose'}</button></div>`;
    s+='</div>'; // closes .freeze; the picker and the bag editor sit just below it and scroll away
@@ -3740,6 +3803,8 @@ function act(a,v){
     case 'gps':gpsMeasure(v);return;
     case 'hmap':state.mapOpen=!state.mapOpen;if(state.mapOpen){window.scrollTo(0,0);if(!state.map||!state.map.d){mapLoad();return}}break;
     case 'hmapgo':mapLoad();return;
+    case 'hmsat':state.satOff=!state.satOff;break;
+    case 'ydedit':{const k=r.id+':'+r.cur;state.ydEdit=state.ydEdit===k?null:k;if(state.ydEdit)setTimeout(()=>{const e=document.querySelector('[data-yded]');if(e){e.focus();e.select()}},0);break}
     case 'hmclear':if(state.map)state.map.pick=null;break;
     case 'hmzst':{const z=state.map&&state.map.cone;if(z){const[f,dir]=v.split(':');z[f]=Math.min(60,Math.max(2.5,Math.round(z[f]/2.5+ +dir)*2.5));z.man=true}}break;
     case 'hmzreset':{const m=state.map,h=r&&hmHole(r,m);if(h&&m.cone)m.cone=Object.assign(hmConeSet(h,hmOrigin(h,m),m.cone.k),{hk:r.id+':'+r.cur})}break;
@@ -3907,6 +3972,13 @@ document.addEventListener('change',e=>{
   else if(t.id==='f-whs'){state.whsIndex=t.value;save();render()}
   else if(t.dataset&&t.dataset.dsp){const r=activeRound();if(r){const h=r.holes[r.cur],[u,ax]=t.dataset.dsp.split(':'),key=ax+u,n=num(t.value),sgn=dSgn(ax,dShown(h,ax,u))||1;
     h[key]=n==null||n<=0?null:sgn*Math.min(150,Math.round(n));save();render()}}
+  else if(t.dataset&&t.dataset.yded){const r=activeRound();if(r){const v=num(t.value),i=r.cur;
+    // Correcting the card yardage: the round, par-3 approach bucket, and the saved course scorecard for this tee (so the next round
+    // starts right). The figure pulled in first is kept in ydsOrig. The hole map places its tee from this number.
+    if(v>=50&&v<=800&&Array.isArray(r.yds)){const nv=Math.round(v),old=r.yds[i];if(nv!==old){(r.ydsOrig=r.ydsOrig||[]);if(r.ydsOrig[i]==null)r.ydsOrig[i]=old;r.yds[i]=nv;
+      const h=r.holes[i];if(h&&h.par===3&&!h.at)h.ap=bucketOf(nv);
+      const c=r.course!==UNNAMED&&state.courses[ckey(r.course)],tt=c&&r.tee&&c.tees&&c.tees[r.tee];if(tt&&Array.isArray(tt.yds)&&i<tt.yds.length)tt.yds[i]=nv}}
+    state.ydEdit=null;save();render()}}
   else if(t.dataset&&t.dataset.hl){const r=activeRound();if(r){const v=num(t.value);if(!Array.isArray(r.yds))r.yds=Array(18).fill(null);
     r.yds[r.cur]=v>0&&v<800?Math.round(v):null;(r.ydsMan=r.ydsMan||[])[r.cur]=1;save();render()}}
   else if(t.dataset&&t.dataset.hf){const r=activeRound();if(r){const h=r.holes[r.cur],v=num(t.value);if(t.dataset.hf==='dd')h.dd=v>0?Math.round(v):null;else{setDl(r,h,v);gpsUnmark(h,'dl','ap')}save();render()}}

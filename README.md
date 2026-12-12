@@ -9,7 +9,23 @@ Golf stat tracker with strokes-gained output, as a standalone web app.
 
 - **GPS distances** (optional, off by default; New round screen or the hole's Optional details → Choose): a "GPS to green" button on yards left, approach distance and chip distance. Phone location to the center of the green, with front and back, from OpenStreetMap hole and green outlines (Overpass API, cached on the device for 90 days). About ±3–5 yds: it refuses a weak fix (over ±15 yds) and never fills a distance inside 30 yds. Distances it fills are tagged `src: {field: "g"}` on the hole; typing or tapping the field by hand clears the tag.
 - **Hole map** (with GPS distances on, ⌖ Map next to the hole number): the hole drawn tee to green from OpenStreetMap (fairway, tees, bunkers, water, green), you on it, green front/center/back, and a table of bunkers and water ahead with front and carry yards. Tap anywhere for the yardage to that spot and from it to the green. **Dispersion zone:** pick a club to overlay a 2-SD ellipse (inner ring 1 SD) at its carry along the hole; drag it to aim, resize it by hand, and see the estimated landing split (green / fairway / bunker / water / other). It's sized from your logged dispersion with that club (approach and tee shots) once there are 8 shots, offset by your average miss; until then from the caddy's spread for that club.
+- **Hole yardage correction**: tap the yardage under the hole number (✎) to fix it when the printed card differs from what was pulled in. It updates the round and the saved scorecard for that tee; the original figure is kept. The hole map treats it as the source of truth for the tee: tee to green center along the hole line is made to match the card by moving the tee up or back the line (a different tee box), never by scaling. Over 120 yds apart it is flagged as a mapping problem instead. Distances from where you stand stay measured.
+- **Satellite imagery** (optional, needs a Google key in `maps-config.js`; see below): Google satellite tiles under the hole map, turned so the tee is at the bottom and lined up with the OpenStreetMap outlines. Display only: yardages still come from the outlines and your phone's GPS. A **Satellite** button under the map turns it off on that device.
 - **Published course maps** (`maps/`): the Course maps GitHub Action downloads OpenStreetMap data for the courses in `maps/courses.json` (on change, monthly, or Actions → Course maps → Run workflow) and commits it. The app loads those courses from this site first, so they don't depend on the public Overpass servers. See `maps/README.md`.
+
+## Satellite imagery (optional, Google Map Tiles API)
+
+With `maps-config.js` left as `null`, the hole map is the outline map only. To add imagery (about 10 minutes, once):
+
+1. Go to https://console.cloud.google.com, create a project and attach a billing account. Google requires one, but each Map Tiles API SKU includes 100,000 free requests a month. One hole view is roughly 15–60 tile requests, depending on hole length and zoom.
+2. **APIs & Services → Library →** search **Map Tiles API → Enable**.
+3. **APIs & Services → Credentials → Create credentials → API key**, then edit the key:
+   - Application restrictions: **Websites**, add `https://bertgas.github.io/*`
+   - API restrictions: **Restrict key → Map Tiles API**
+4. Optional but recommended: **Billing → Budgets & alerts**, set a $1 budget with email alerts. Also cap **Map Tiles API → Quotas** at about 3,000 requests a day.
+5. Paste the key into `maps-config.js` in place of `null` and commit. Open the app twice: the first open still uses the cached copy.
+
+How it works: the app asks Map Tiles API for a satellite session (the token is kept on the device until it expires, about two weeks), reads the viewport info for Google's data credit and the deepest zoom with imagery, then draws only the tiles inside the map's view, at zoom 15–19. Tiles go straight from Google to the browser. The service worker doesn't cache them, and nothing is traced from them, as Google's Map Tiles API policies require. The credit ("Google Maps · imagery ©…") sits at the bottom right of the map, separate from the OpenStreetMap credit.
 
 ## Cloud sync (optional, Firebase free plan)
 
