@@ -30,7 +30,7 @@ with sync_playwright() as pw:
         s.rounds = [{id: 'e', date: '2026-12-05', course: 'E', nHoles: 18, holes: Array.from({length: 18}, () => T.newHole(4)), cur: 0, finished: false}];
         s.activeId = 'e'; s.entryHide = ['clubs']; T.act('nav', 'play'); }""")
     check('New group starts collapsed even with an older saved list', pg.locator('button[data-a=shp]').count() == 0 and 'Shot shape' not in pg.inner_text('.optbar'))
-    pg.click('button[data-a=optpanel]'); pg.click('.optpick button[data-v=shape]')
+    pg.click('button[data-a=optpanel]'); pg.click('.optpick button[data-v=shape]'); pg.click('.optsheet .optdone')
     H = lambda: T("window.__SL_TEST.state.rounds[0].holes[0]")
     lines = lambda u: T(f"[...document.querySelectorAll('button[data-a=shp][data-v^=\"{u}:l:\"]')].map(b => b.dataset.v)")
     curve = lambda u: T(f"[...document.querySelectorAll('button[data-a=shp][data-v^=\"{u}:o:\"]')].map(b => b.dataset.v)")

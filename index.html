@@ -498,6 +498,9 @@ nav button.on{color:var(--ink);border-top-color:var(--ink);font-weight:600}
 main[data-view=play] .hsec{overflow:visible}
 main[data-view=play] .sech{position:sticky;top:calc(var(--freezeH,0px) - 8px);z-index:4;background:var(--surface);border-radius:14px 14px 0 0}
 main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
+.optsheet{position:fixed;top:calc(var(--freezeH,0px) + 2px);left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));max-height:min(62vh,520px);overflow:auto;z-index:7;background:var(--bg);border:1.5px solid var(--ink);border-radius:16px;padding:12px;box-shadow:0 18px 40px -10px rgba(0,0,0,.6);animation:fadein .15s ease-out}
+.optsh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}.optsh b{font-size:16px}.optsh span{font-size:12px;color:var(--muted)}
+.optdone{width:100%;min-height:46px;margin-top:10px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-size:15px;font-weight:600}
 /* Required vs optional on the hole screen. Sections Save is waiting on stand out (green edge, filled action, the first one glows);
    finished sections go quiet with a check; sections with nothing to ask fade. Optional inputs sit in a blurred block, tap to open. */
 .hsec.sreq{border:1.5px solid var(--green);box-shadow:0 0 0 3px var(--green-soft)}
@@ -1029,7 +1032,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['ydEdit','gpsMsg','gpsBusy','mapOpen','map','shot','gPos','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
+const TRANSIENT=new Set(['optRev','ydEdit','gpsMsg','gpsBusy','mapOpen','map','shot','gPos','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -2282,6 +2285,7 @@ function pinLayout(){
   // The tab bar's own height (incl. the home-indicator inset), not window height minus its top: with the iPhone keyboard open the
   // window height shrinks, and a render then (e.g. after typing the hole length) used to park the Score bar mid-screen.
   const nh=nv&&nr.width>nr.height?nv.offsetHeight:0;app.style.setProperty('--navH',nh+'px');
+  {const o=document.querySelector('.optsheet'),m=document.querySelector('main');if(o&&m){const mr=m.getBoundingClientRect();o.style.left=(mr.left+mr.width/2)+'px'}}
   if(b){const m=b.closest('main')||app,mr=m.getBoundingClientRect(),cs=getComputedStyle(m);
     b.style.left=mr.left+'px';b.style.right='auto';b.style.width=mr.width+'px';b.style.paddingLeft=cs.paddingLeft;b.style.paddingRight=cs.paddingRight;
     app.style.setProperty('--scoreH',(b.offsetHeight+nh+12)+'px')}
@@ -2444,7 +2448,9 @@ function viewPlay(){
    s+=`<div class="optbar"><div>Optional details<span>${on.length?on.length+' of '+OPTG.length+' shown: '+on.map(x=>x[1]).join(' · '):'none shown'}</span></div>${seg([['all','All'],['guided','Guided']],entryMode(),'emode','emseg')}<button class="tog" data-a="optpanel" aria-expanded="${op}">${op?'Done':'Choose'}</button></div>`;
    s+='</div>'; // closes .freeze; the picker and the bag editor sit just below it and scroll away
    if(state.mapOpen)return s+mapPanel(r);
-   if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>`}
+   // Picker floats just under the frozen bar (not inline, which scrolls away), so it shows wherever you are on the hole. Not modal:
+   // the hole stays live beneath it, so each toggle's effect shows right away.
+   if(op)s+=`<div class="optsheet" role="dialog" aria-labelledby="opt-h"><div class="optsh"><b id="opt-h">Optional details</b><span>shown on every hole</span></div><div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div><button class="optdone" data-a="optpanel">Done</button></div>`}
   const p=holeParts(r,h);
   let D='',A='',G='',P='';
   // Required inputs first; everything optional in a section sits in one block after them, blurred until tapped (optBlk).

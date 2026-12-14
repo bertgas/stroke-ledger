@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     pg.fill('#f-course', 'Test GC'); pg.click('button[data-a=start]')
     check('GPS button shows on the hole without turning anything on', pg.locator('button[data-a=gps]').count() >= 1)
     check('GPS always available on the hole: map button and ±3-5 yd note, no toggle', pg.locator('button[data-a=hmap]').count() == 1 and '±3–5 yds' in pg.inner_text('body') and pg.locator('button[data-a=gpson]').count() == 0)
-    pg.click('button[data-a=optpanel]')
+    pg.click('button[data-a=optpanel]'); pg.click('.optsheet .optdone')
     check('On: GPS button on approach distance (par 4), with the ±3-5 yds label', pg.locator('button[data-a=gps][data-v=ap]').count() == 1)
 
     # Par 4, fairway hit, standing 150 yds short of the green center on the hole line
