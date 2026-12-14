@@ -510,7 +510,8 @@ main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
 .hsec.sna{opacity:.5}.hsec.sna .sech b{color:var(--muted)}
 .optf{position:relative;margin:10px 0 2px;border:1px dashed var(--edge);border-radius:12px;overflow:hidden}
 .optf.open{padding:4px 10px 8px;border-color:var(--line)}
-.optl{font:500 10px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 0 2px}
+.optl{display:flex;justify-content:space-between;align-items:center;font:500 10px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:4px 0 2px}
+.optfh{font:600 13px/1 inherit;font-family:inherit;letter-spacing:0;text-transform:none;color:var(--ink);background:none;border:1px solid var(--edge);border-radius:999px;min-height:36px;padding:0 14px}
 .optfb{max-height:118px;overflow:hidden;padding:4px 10px;filter:blur(3.5px);opacity:.45;pointer-events:none;user-select:none;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
 .optfo{position:absolute;inset:0;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;border:0;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
 .optfo span{color:var(--muted)}
@@ -2300,6 +2301,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(!kbField(document.ac
 // Opens by itself when it already holds an answer (nothing entered stays hidden) and stays open for the rest of that hole.
 const optKey=r=>r.id+':'+r.cur;
 const optRevealed=(r,k)=>{const o=state.optRev;return !!(o&&o.k===optKey(r)&&o.s.includes(k))};
+const optRehid=(r,k)=>{const o=state.optRev;return !!(o&&o.k===optKey(r)&&(o.h||[]).includes(k))}; // Hide tapped: blurred even if it holds answers
 // Has the player already answered anything optional in this section? (Tee club is prefilled from the last hole, so it doesn't count.)
 function optHas(r,h,k){
   const sh=u=>['s','i','l','o','c','x','y'].some(f=>h[f+u]!=null&&h[f+u]!=='');
@@ -2311,8 +2313,8 @@ function optHas(r,h,k){
 }
 function optBlk(r,k,html){
   if(!html||!html.replace(/<!--[\s\S]*?-->/g,'').trim())return '';
-  if(optRevealed(r,k)||optHas(r,r.holes[r.cur],k)||(window.__SL_SECS_OPEN===true&&window.__SL_OPT_BLUR!==true))
-    return `<div class="optf open" data-opt="${k}"><div class="optl">Optional</div>${html}</div>`;
+  if(!optRehid(r,k)&&(optRevealed(r,k)||optHas(r,r.holes[r.cur],k)||(window.__SL_SECS_OPEN===true&&window.__SL_OPT_BLUR!==true)))
+    return `<div class="optf open" data-opt="${k}"><div class="optl"><span>Optional</span><button class="optfh" data-a="opthide2" data-v="${k}">Hide ▴</button></div>${html}</div>`;
   return `<div class="optf" data-opt="${k}"><div class="optfb" inert aria-hidden="true">${html}</div><button class="optfo" data-a="optrev" data-v="${k}">Optional details · tap to add <span aria-hidden="true">›</span></button></div>`;
 }
 function holeParts(r,h){
@@ -3931,7 +3933,8 @@ function act(a,v){
     case 'hmapgo':mapLoad();return;
     case 'hmsat':state.satOff=!state.satOff;break;
     case 'hmfit':hmZ.s=1;break;
-    case 'optrev':{const k=optKey(r);if(!state.optRev||state.optRev.k!==k)state.optRev={k,s:[]};if(!state.optRev.s.includes(v))state.optRev.s.push(v);break}
+    case 'optrev':case 'opthide2':{const k=optKey(r);if(!state.optRev||state.optRev.k!==k)state.optRev={k,s:[],h:[]};const o=state.optRev;o.h=o.h||[];
+      if(a==='optrev'){if(!o.s.includes(v))o.s.push(v);o.h=o.h.filter(x=>x!==v)}else{o.s=o.s.filter(x=>x!==v);if(!o.h.includes(v))o.h.push(v)}break}
     case 'ydedit':{const k=r.id+':'+r.cur;state.ydEdit=state.ydEdit===k?null:k;if(state.ydEdit)setTimeout(()=>{const e=document.querySelector('[data-yded]');if(e){e.focus();e.select()}},0);break}
     case 'hmclear':if(state.map)state.map.pick=null;break;
     case 'hmzst':{const z=state.map&&state.map.cone;if(z){const[f,dir]=v.split(':');z[f]=Math.min(60,Math.max(2.5,Math.round(z[f]/2.5+ +dir)*2.5));z.man=true}}break;
