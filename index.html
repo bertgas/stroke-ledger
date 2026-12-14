@@ -3003,6 +3003,31 @@ const WR={
   if(x.dash){s+=`<div class="sub">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18${noise(worst[1],worst[2])?' (within the noise range)':''}.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`} Method notes: Overview tab.</div>`}else
   s+=`<div class="note">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18${noise(worst[1],worst[2])?' (still within the noise range: log more rounds before acting on it)':''}.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`}</div><details class="how"><summary>How this works</summary><div class="sub">The off-tee and approach split covers ${c.split} of ${c.n} holes (approach distance logged; any penalty needs the shot that caused it; par 5s also need tee yardage and yards left after the drive). On par 5s the approach is the 2nd shot if you went for it, otherwise the 3rd (set it on the hole, or the app infers it from yards left vs approach distance); shots in between count as layups. On par 4s the approach is the 2nd shot unless you set it later (punch-out): with yards left after the drive logged, the extra shots count as recovery (${c.recN} hole${c.recN===1?'':'s'}); without it they count with the tee shot. Penalties are charged to the shot you name (${c.penA} of ${c.cnt.pen18[0]} penalty strokes); the expected-strokes baselines already include the benchmark's penalty rate, so the Penalties row only holds penalties with no shot named. Driving is measured against each hole's length (Broadie Table B.1)${cite('broadie2012')} on ${c.ottL} par 4s and ${c.ott5} par 5s with tee yardage and yards left on file; ${c.apX} approaches use exact yardage rather than the distance bucket.${Math.abs(c.sg.crs)>0.05?` Course vs hole length = how much harder (−) or easier (+) your rating- and slope-adjusted par averages were than the length-based baseline; it is kept out of every skill row and still counts in the total.`:''} Around-the-green data covers ${c.argN} of ${c.miss} missed greens; missed greens without it stay in the unsplit row. Putting uses the first-putt distance on ${c.sgn} of ${c.n} holes.${Math.abs(c.adj18)>=0.05?` Baselines include a course-difficulty adjustment of ${sg(c.adj18,1)} expected strokes per 18 from rating and slope.`:''}</div></details>`;
   return s},
+  // SG profile: radar of the four skill components, Data Golf style. The dashed ring is 0 (level with the benchmark); outside = gained,
+  // inside = lost. Same numbers as the bars above. Hollow points are within the ± noise range. Dotted outline = your earlier rounds (Pers).
+  sgradar:x=>{const{c,tier,P,hasP}=x;
+  const ax=[['Off the tee','ott'],['Approach','app'],['Around green','arg'],['Putting','putt']];
+  const vals=ax.map(a=>c.sg[a[1]]||0),pv=hasP?ax.map(a=>P.sg[a[1]]||0):null;
+  // Scale fits the largest value in 0.5 steps, between ±1 and ±3; anything beyond ±3 is pinned to the edge (its label keeps the true number),
+  // so one extreme component cannot flatten the other three onto the zero ring.
+  const m=Math.min(3,Math.max(1,Math.ceil(Math.max(...vals.map(Math.abs),...(pv||[]).map(Math.abs))*2)/2));
+  const W=360,H=280,cx=W/2,cy=H/2+2,R=96,r0=R/2,rad=v=>r0+Math.max(-m,Math.min(m,v))/m*(R-r0);
+  const ang=i=>-Math.PI/2+i*2*Math.PI/ax.length,pt=(i,v)=>[cx+rad(v)*Math.cos(ang(i)),cy+rad(v)*Math.sin(ang(i))];
+  const poly=vs=>vs.map((v,i)=>pt(i,v).map(n=>n.toFixed(1)).join(',')).join(' ');
+  const circ=(r,a)=>`<circle cx="${cx}" cy="${cy}" r="${r}" ${a}/>`;
+  let g=circ(R,'fill="var(--bg)" stroke="var(--edge)"')+circ((r0+R)/2,'fill="none" stroke="var(--line)"')+circ(r0/2,'fill="none" stroke="var(--line)"')+circ(r0,'fill="none" stroke="var(--muted)" stroke-dasharray="4 4" stroke-width="1.2"');
+  ax.forEach((a,i)=>{const[ex,ey]=pt(i,m);g+=`<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="var(--line)"/>`});
+  if(pv)g+=`<polygon points="${poly(pv)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 3"/>`;
+  g+=`<polygon class="rdpoly" points="${poly(vals)}" fill="var(--green)" fill-opacity=".22" stroke="var(--green)" stroke-width="2" stroke-linejoin="round"/>`;
+  ax.forEach((a,i)=>{const v=vals[i],e=c.ci[a[1]],nz=e!=null&&Math.abs(v)<e,[px,py]=pt(i,v),col=nz?'var(--muted)':v>=0?'var(--green)':'var(--red)';
+    g+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="${nz?'var(--bg)':col}" stroke="${col}" stroke-width="2"/>`;
+    const lr=R+16,lx=cx+lr*Math.cos(ang(i)),ly=cy+lr*Math.sin(ang(i)),anc=Math.abs(Math.cos(ang(i)))<.1?'middle':Math.cos(ang(i))>0?'start':'end',dy=Math.sin(ang(i))<-.5?-14:Math.sin(ang(i))>.5?4:-5;
+    g+=`<text class="rdlab" x="${lx.toFixed(1)}" y="${(ly+dy).toFixed(1)}" text-anchor="${anc}" font-size="12" font-weight="600" fill="var(--ink)">${a[0]}</text><text x="${lx.toFixed(1)}" y="${(ly+dy+14).toFixed(1)}" text-anchor="${anc}" font-size="12" font-weight="700" fill="${col}" class="rdval">${sg(v,1)}</text>`});
+  {const d=Math.SQRT1_2;g+=`<text x="${(cx+r0*d+3).toFixed(1)}" y="${(cy-r0*d-3).toFixed(1)}" font-size="9.5" fill="var(--muted)">0</text><text x="${(cx+R*d+3).toFixed(1)}" y="${(cy-R*d-3).toFixed(1)}" font-size="9.5" fill="var(--muted)">+${m.toFixed(1)}</text>`}
+  let s=`<h3>Strokes gained profile</h3><svg class="sgradar" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:380px;display:block;margin:0 auto" role="img" aria-label="Strokes gained radar per 18 vs ${TL[tier]}">${g}</svg>`;
+  s+=`<div class="sub" style="text-align:center">Per 18 vs ${TL[tier]}. Dashed ring = 0; outside gains, inside loses.${pv?' Dotted outline = your earlier rounds.':''}</div>`;
+  s+=`<details class="how"><summary>How this works</summary><div class="sub">Same four skill numbers as Strokes gained by component. Scale runs −${m.toFixed(1)} (centre) to +${m.toFixed(1)} (outer ring), widening in 0.5 steps to fit the largest value up to ±3; anything further out is pinned to the edge, and its label shows the true number. Hollow points are within the ± noise range. Penalties without a shot, unallocated shots and course length are left off. Off the tee is not split into distance and accuracy: that split needs a model this app does not have.</div></details>`;
+  return s},
   putt:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   s+=distTable(c,tier,'Putting by distance',PK.map((x,i)=>{const b=c.pb[x],pb=P&&P.pb[x];return{l:PL[i],n:b.n,k:b.made,you:b.n?b.made/b.n*100:null,pers:pb&&pb.n?pb.made/pb.n*100:null,base:B['mk'+x],tour:T['mk'+x],sg:b.sg}}),'Putts','Make',hasP);
   s+='<details class="how"><summary>How this works</summary><div class="sub">Every putt counts at its own distance; the last is holed, earlier ones missed. SG needs the next putt distance too. Rows under 5 are dimmed. Baseline: '+SRC_L[srcOf(tier,'mkc')].toLowerCase()+'.</div></details>';
@@ -3073,7 +3098,7 @@ const WR={
 // Same scope (This round / Last 5 / All) and benchmark chips as every other tab. Unknown ids (from a newer or older version) are skipped.
 const SGT=[['tot','Strokes gained · total'],['ott','SG · off the tee'],['app','SG · approach'],['arg','SG · around the green'],['putt','SG · putting'],['pen','SG · penalties (no shot set)'],['lay','SG · layups & recovery']];
 const DPANELS=[
-  ['Overview',[['whs','Handicap estimate'],['sgbars','Strokes gained by component'],['level','Plays like (handicap level)'],['drive','Driving distance'],['patterns','Scoring patterns'],['cond','Conditions']]],
+  ['Overview',[['whs','Handicap estimate'],['sgbars','Strokes gained by component'],['sgradar','Strokes gained profile (radar)'],['level','Plays like (handicap level)'],['drive','Driving distance'],['patterns','Scoring patterns'],['cond','Conditions']]],
   ['Work on',[['work','Top fixes'],['focus','Practice tracking'],['t5','Tiger 5']]],
   ['Breakdown',[['putt','Putting by distance'],['appgir','Approach by distance and lie'],['clubsg','Strokes gained by club'],['strike','Strokes gained by strike'],['shape','Shot shape: intent vs outcome'],['disp','Dispersion'],['puttwhy','Putting misses: why'],['appclub','Approach by club'],['arg','Around the green'],['ss','Short-sided'],['prox','Approach proximity'],['proxarg','Short-game proximity'],['compare','Benchmark comparison table'],['miss','Miss patterns']]],
   ['Explorer & holes',[['query','Shot explorer'],['trend','Trend chart'],['holes','Strokes gained by hole']]]];
@@ -3127,7 +3152,7 @@ function dashView(x){
 }
 // Sections that need the full width on wide screens (many columns or a chart with its controls).
 const WIDE=new Set(['holes','compare','query']);
-const TABW={over:['whs','drive','level','sgbars','patterns','cond'],work:['work','focus','t5'],expl:['query','trend'],holes:['holes'],
+const TABW={over:['whs','drive','level','sgradar','sgbars','patterns','cond'],work:['work','focus','t5'],expl:['query','trend'],holes:['holes'],
   break:['putt','puttwhy','strike','shape','disp','appgir','clubsg','appclub','arg','ss','prox','proxarg','compare','miss']};
 function viewSummary(){
   const rs=scopeRounds(),tier=state.tier;
