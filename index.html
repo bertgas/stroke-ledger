@@ -498,6 +498,23 @@ nav button.on{color:var(--ink);border-top-color:var(--ink);font-weight:600}
 main[data-view=play] .hsec{overflow:visible}
 main[data-view=play] .sech{position:sticky;top:calc(var(--freezeH,0px) - 8px);z-index:4;background:var(--surface);border-radius:14px 14px 0 0}
 main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
+/* Required vs optional on the hole screen. Sections Save is waiting on stand out (green edge, filled action, the first one glows);
+   finished sections go quiet with a check; sections with nothing to ask fade. Optional inputs sit in a blurred block, tap to open. */
+.hsec.sreq{border:1.5px solid var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+.hsec.sreq .sgo{background:var(--green);border-color:var(--green);color:#000}
+.hsec.snext{animation:reqglow 2.4s ease-in-out infinite}
+@keyframes reqglow{0%,100%{box-shadow:0 0 0 3px var(--green-soft)}50%{box-shadow:0 0 0 6px var(--green-soft),0 0 18px -2px color-mix(in srgb,var(--green) 45%,transparent)}}
+@media (prefers-reduced-motion:reduce){.hsec.snext{animation:none}}
+.rqt{flex:none;font:600 10px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--green);border:1px solid var(--green);border-radius:999px;padding:3px 7px}
+.hsec.sdone .sgo{border-color:var(--edge);color:var(--muted);font-weight:500}.sok{color:var(--green);margin-right:6px}
+.hsec.sna{opacity:.5}.hsec.sna .sech b{color:var(--muted)}
+.optf{position:relative;margin:10px 0 2px;border:1px dashed var(--edge);border-radius:12px;overflow:hidden}
+.optf.open{padding:4px 10px 8px;border-color:var(--line)}
+.optl{font:500 10px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 0 2px}
+.optfb{max-height:118px;overflow:hidden;padding:4px 10px;filter:blur(3.5px);opacity:.45;pointer-events:none;user-select:none;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+.optfo{position:absolute;inset:0;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;border:0;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
+.optfo span{color:var(--muted)}
+.gcard.gopt{border-style:dashed;border-left-color:var(--edge);border-left-width:1px}
 /* Finish round sheet */
 .sheetbg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadein .15s ease-out}
 .sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:61;width:min(560px,100%);max-height:90vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;animation:sheetup .2s cubic-bezier(.2,.8,.2,1)}
@@ -2279,6 +2296,25 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(!kbField(document.ac
 // Hole entry: one set of field pieces (holeParts) shown two ways, chosen per golfer (state.entryMode, synced):
 // "All at once" = the four sections, collapsed whenever a hole opens (tap a header to open one); "Guided" = one question per card in
 // the order the shots happened (gQs), required-for-strokes-gained first, optional details after, then a review card with Save.
+// Optional block for one hole section: blurred and inert until tapped, so the eye lands on what Save and strokes gained need.
+// Opens by itself when it already holds an answer (nothing entered stays hidden) and stays open for the rest of that hole.
+const optKey=r=>r.id+':'+r.cur;
+const optRevealed=(r,k)=>{const o=state.optRev;return !!(o&&o.k===optKey(r)&&o.s.includes(k))};
+// Has the player already answered anything optional in this section? (Tee club is prefilled from the last hole, so it doesn't count.)
+function optHas(r,h,k){
+  const sh=u=>['s','i','l','o','c','x','y'].some(f=>h[f+u]!=null&&h[f+u]!=='');
+  if(k==='drv')return sh('T')||h.dd>0||(h.par===5||apShot(h)>2?false:h.dl!=null)||!!(r.ydsMan&&r.ydsMan[r.cur]);
+  if(k==='app')return sh('A')||!!h.ac;
+  if(k==='atg')return sh('G')||h.ss!=null;
+  if(k==='put')return (h.pd||[]).slice(1).some(Boolean)||(h.pk||[]).some(Boolean)||(h.pr||[]).some(x=>x&&Object.keys(x).length);
+  return false;
+}
+function optBlk(r,k,html){
+  if(!html||!html.replace(/<!--[\s\S]*?-->/g,'').trim())return '';
+  if(optRevealed(r,k)||optHas(r,r.holes[r.cur],k)||(window.__SL_SECS_OPEN===true&&window.__SL_OPT_BLUR!==true))
+    return `<div class="optf open" data-opt="${k}"><div class="optl">Optional</div>${html}</div>`;
+  return `<div class="optf" data-opt="${k}"><div class="optfb" inert aria-hidden="true">${html}</div><button class="optfo" data-a="optrev" data-v="${k}">Optional details · tap to add <span aria-hidden="true">›</span></button></div>`;
+}
 function holeParts(r,h){
   const yd=r.yds&&r.yds[r.cur],need=argNeeds(h),miss=!!(h.gir&&h.gir!=='Y');
   // What strokes gained needs (everything else is optional and follows the Optional details choice):
@@ -2311,7 +2347,10 @@ function holeParts(r,h){
   p.PEN=`<div class="field"><label>Penalty strokes</label>${rcSecs(h).includes('pen')?`<div class="flag" id="rc-pen">Score changed from ${h.rc.from} to ${h.score}: was it a penalty? <button class="ghost" data-a="rcok" data-v="pen">No change ✓</button></div>`:''}${p.penSeg}${h.pen>0?`<div class="pdl"><b>Which shot caused it?</b> · ${h.ps?'charged to that shot in strokes gained':'<span style="color:var(--amber)">not set: stays in the Penalties row</span>'}</div>${p.psSeg}`:''}</div>`;
   {const{lo,hi}=puttsBounds(h),opts=[];for(let x=lo;x<=hi;x++)opts.push(x);
    p.pLo=lo;p.pHi=hi;p.puttEm=lo===hi?'must be '+lo:lo+'–'+hi+' possible';p.pDed=!h.done&&!h.pt;p.puttSeg=seg(opts.map(v=>[v,v]),h.putts,'putts','',p.pDed)+(p.pDed?ded(lo===hi?'your score (the only possible count)':'your score'):'')}
-  p.pblk=k=>`<div class="pblk"><div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${k===0&&need.includes('first putt distance')?' · <span style="color:var(--amber)">needed for short game</span>':''}</div>`+(k===0||optOn('pdx')?`<div class="pk">Distance (ft)</div>`+seg(PK.map((x,i)=>[k+':'+x,PS[i]]),k+':'+h.pd[k],'pd','tight'):'')+(optOn('strike')?'<div class="pk">Strike (optional)</div>'+seg(STK.map(([x,l])=>[k+':'+x,l]),k+':'+stv((h.pk||[])[k]),'pk','tight'):'')+(k<h.putts-1?whyUI(h,k):'')+'</div>';
+  p.pblk=(k,req)=>{const hd=`<div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${k===0&&need.includes('first putt distance')?' · <span style="color:var(--amber)">needed for short game</span>':''}</div>`,dist=`<div class="pk">Distance (ft)</div>`+seg(PK.map((x,i)=>[k+':'+x,PS[i]]),k+':'+h.pd[k],'pd','tight');
+    if(req)return k===0?`<div class="pblk">${hd}${dist}</div>`:'';
+    const o=(k>0&&optOn('pdx')?dist:'')+(optOn('strike')?'<div class="pk">Strike (optional)</div>'+seg(STK.map(([x,l])=>[k+':'+x,l]),k+':'+stv((h.pk||[])[k]),'pk','tight'):'')+(k<h.putts-1?whyUI(h,k):'');
+    return o?`<div class="pblk">${hd}${o}</div>`:''};
   p.pdSeg=seg(PK.map((x,i)=>['0:'+x,PS[i]]),'0:'+h.pd[0],'pd','tight');
   p.stepper=`<div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big"><div class="rn ${scSym(h.score-h.par,h.score)}">${resName(h.score-h.par,h.score)}</div><span class="num ${scSym(h.score-h.par,h.score)}" aria-label="${h.score}, ${resName(h.score-h.par,h.score)}">${h.score}</span></div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div>`;
   return p;
@@ -2406,23 +2445,25 @@ function viewPlay(){
    if(op)s+=`<div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>`}
   const p=holeParts(r,h);
   let D='',A='',G='',P='';
-  if(h.par>=4)D+=`${p.HL}${p.tc}<div class="field"><label id="need-fw">${p.fwLab}</label>${p.fwSeg}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}${conflictUI(h,'T')}</div>${p.DL}${p.dd}`;
+  // Required inputs first; everything optional in a section sits in one block after them, blurred until tapped (optBlk).
+  if(h.par>=4)D+=`${p.hlNeed?p.HL:''}<div class="field"><label id="need-fw">${p.fwLab}</label>${p.fwSeg}${conflictUI(h,'T')}</div>${p.dlNeed?p.DL:''}`+
+    optBlk(r,'drv',`${p.hlNeed?'':p.HL}${p.tc}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}${p.dlNeed?'':p.DL}${p.dd}`);
   A+=p.an;
   if(h.fw!=='G')A+=`<div class="field"><label>Approach distance <em>yds, shot at the green</em></label>${p.apSeg}
-  <div class="pdl"><b>Lie</b></div>${p.lieSeg}
-  ${p.ac}${strikeUI(h,'A')}${shapeUI(h,'A')}${dispUI(h,'A')}${p.acBag}</div>`;
+  <div class="pdl"><b>Lie</b></div>${p.lieSeg}</div>`;
   A+=`<div class="field"><label id="need-gir">Approach result <em>where the approach finished</em></label>${p.girSeg}${p.girNote}${conflictUI(h,'A')}</div>`;
+  A+=optBlk(r,'app',`${p.ac}${strikeUI(h,'A')}${shapeUI(h,'A')}${dispUI(h,'A')}${p.acBag}`);
   if(p.miss)G+=`<div class="field"><label id="need-arg">First shot off the green <em${need.length?' style="color:var(--red)"':''}>${need.length?'needed: '+need.join(', '):'✓ short game captured'}</em></label>
   <div class="pdl"><b>Distance to hole</b> · yds</div>${p.gdSeg}
   <div class="pdl"><b>Lie</b></div>${p.glSeg}
-  ${p.ss}
-  ${p.gc}${strikeUI(h,'G','Strike (first shot)')}</div>`;
+  ${p.gc}</div>`+optBlk(r,'atg',`${p.ss}${strikeUI(h,'G','Strike (first shot)')}`);
   P+=`<div class="field"><label>Putts <em>${p.puttEm}</em></label>${p.puttSeg}</div>`;
   if(h.putts>=1){
     const got=h.pd.filter(Boolean).length;
     P+=`<div class="field"><label id="need-pd">Putt distances <em>ft · ${optOn('pdx')?got+' of '+h.putts+' logged':'first putt drives putting strokes gained'}</em></label>`;
-    for(let k=0;k<h.putts;k++)if(k===0||optOn('pdx')||optOn('strike')||(k<h.putts-1&&optOn('why')))P+=p.pblk(k);
-    P+=warnings(h)+'</div>';
+    P+=p.pblk(0,true)+warnings(h)+'</div>';
+    let PO='';for(let k=0;k<h.putts;k++)PO+=p.pblk(k,false);
+    P+=optBlk(r,'put',PO);
   }else P+=`<div class="field">${warnings(h)||'<div class="sub">Holed out: no putts to log.</div>'}</div>`;
   // Four sections, all collapsed each time a hole opens (both styles). A collapsed section shows its answers, or in amber what Save still needs.
   let SEC='';
@@ -2438,9 +2479,13 @@ function viewPlay(){
    // and an open section shows Close ▴. A section with nothing to ask (around the green after hitting the green) keeps the arrow.
    const GQ=gQs(r,h,p);
    const RCS=rcSecs(h),go=k=>{const S=GQ.filter(x=>x.sec===k&&!x.opt);if(RCS.includes(k))return 'Check';if(!GQ.some(x=>x.sec===k))return '';const d=S.filter(x=>x.done).length;return d===0?'Start':d===S.length?'Edit':'Continue'};
-   const CF={drv:h.par>=4?shotConflicts(h,'T').length:0,app:shotConflicts(h,'A').length},sec=(k,t,body)=>{const o=secIsOpen(r,k),n=nd(k)||(CF[k]?'a check (shape or dispersion vs result)':''),su=sm[k].filter(Boolean).join(' · '),gl=go(k),bt=!gl?'':G1?gl+' ›':o?'Close ▴':gl+' ▾';
+   const CF={drv:h.par>=4?shotConflicts(h,'T').length:0,app:shotConflicts(h,'A').length},firstReq=['drv','app','atg','put'].find(k=>(k!=='drv'||h.par>=4)&&(nd(k)||CF[k]));
+   const sec=(k,t,body)=>{const o=secIsOpen(r,k),n=nd(k)||(CF[k]?'a check (shape or dispersion vs result)':''),su=sm[k].filter(Boolean).join(' · '),gl=go(k),bt=!gl?'':G1?gl+' ›':o?'Close ▴':gl+' ▾';
      const rcb=RCS.includes(k)?`<div class="flag" id="rc-${k}">Score changed from ${h.rc.from} to ${h.score}: check ${RC_LAB[k].toLowerCase()} still matches. <button class="ghost" data-a="rcok" data-v="${k}">Looks right ✓</button></div>`:'';
-     return `<section class="hsec${o?'':' shut'}${gl?' gsec':''}" data-sec="${k}"><button class="sech" data-a="sec" data-v="${k}" ${G1&&gl?`aria-label="${t}: ${gl.toLowerCase()}"`:`aria-expanded="${o}"`}><b>${t}</b><span class="sum">${n?`<em class="nd">needs ${esc(n)}</em>`:o?'':esc(su)}</span>${bt?`<span class="sgo">${bt}</span>`:`<i aria-hidden="true">${o?'▴':'▾'}</i>`}</button>${o?`<div class="secb">${rcb}${body}</div>`:''}</section>`};
+     // State: sreq = Save is blocked here (the strongest look; the first one also glows), sdone = all its questions answered,
+     // sna = nothing to ask on this hole (around the green after hitting the green). Plain = still has unanswered optional-for-save questions.
+     const st=n?' sreq'+(k===firstReq?' snext':''):gl==='Edit'?' sdone':!gl?' sna':'';
+     return `<section class="hsec${o?'':' shut'}${gl?' gsec':''}${st}" data-sec="${k}"><button class="sech" data-a="sec" data-v="${k}" ${G1&&gl?`aria-label="${t}: ${gl.toLowerCase()}${n?', required':''}"`:`aria-expanded="${o}"`}><b>${st===' sdone'?'<span class="sok" aria-hidden="true">✓</span>':''}${t}</b>${n?'<span class="rqt">Required</span>':''}<span class="sum">${n?`<em class="nd">needs ${esc(n)}</em>`:o?'':esc(su)}</span>${bt?`<span class="sgo">${bt}</span>`:`<i aria-hidden="true">${o?'▴':'▾'}</i>`}</button>${o?`<div class="secb">${rcb}${body}</div>`:''}</section>`};
    if(h.par>=4)SEC+=sec('drv','Driving',D);SEC+=sec('app','Approach',A)+sec('atg','Around the green',G)+sec('put','Putting',P)+p.PEN;}
   // Save stays tappable. If something is missing, the list sits right above the button (amber), and a tap jumps to the first gap.
   const miss=saveMissing(h);
@@ -2473,7 +2518,7 @@ function gCard(r,h,p){
   }
   const req=S.filter(x=>!x.opt).every(x=>x.done),rcf=rcSecs(h).includes(it.sec)?`<div class="flag">Score changed from ${h.rc.from} to ${h.score}: check this section still matches, then Done.</div>`:'';
   const dots=S.map((x,j)=>`<button class="gdot${x.done?' done':''}${x.opt?' opt':''}${j===i?' cur':''}" data-a="gto" data-v="${x.id}" aria-label="${esc(gTitle(x.id))}${x.done?', answered':''}" title="${esc(gTitle(x.id))}"></button>`).join('');
-  return `<section class="gcard" data-q="${id}" data-sec="${it.sec}"><div class="gprog"><span>${GSEC[it.sec]} · ${i+1} of ${S.length}</span><div class="gdots">${dots}</div></div>`+
+  return `<section class="gcard${it.opt?' gopt':''}" data-q="${id}" data-sec="${it.sec}"><div class="gprog"><span>${GSEC[it.sec]} · ${i+1} of ${S.length}</span><div class="gdots">${dots}</div></div>`+
     (lab?`<h3 class="gq">${lab}</h3>`:'')+(sub?`<div class="sub">${sub}</div>`:'')+rcf+`<div class="gbody">${body}</div>`+
     `<div class="gnav"><button class="ghost" data-a="gback">${i>0?'‹ Back':'‹ Sections'}</button><div class="gnr">${req&&!last?'<button class="ghost gclose" data-a="gclose">Done ✓</button>':''}<button class="ghost gnext" data-a="gnext">${last?'Done ✓':'Next ›'}</button></div></div></section>`;
 }
@@ -3886,6 +3931,7 @@ function act(a,v){
     case 'hmapgo':mapLoad();return;
     case 'hmsat':state.satOff=!state.satOff;break;
     case 'hmfit':hmZ.s=1;break;
+    case 'optrev':{const k=optKey(r);if(!state.optRev||state.optRev.k!==k)state.optRev={k,s:[]};if(!state.optRev.s.includes(v))state.optRev.s.push(v);break}
     case 'ydedit':{const k=r.id+':'+r.cur;state.ydEdit=state.ydEdit===k?null:k;if(state.ydEdit)setTimeout(()=>{const e=document.querySelector('[data-yded]');if(e){e.focus();e.select()}},0);break}
     case 'hmclear':if(state.map)state.map.pick=null;break;
     case 'hmzst':{const z=state.map&&state.map.cone;if(z){const[f,dir]=v.split(':');z[f]=Math.min(60,Math.max(2.5,Math.round(z[f]/2.5+ +dir)*2.5));z.man=true}}break;
