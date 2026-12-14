@@ -33,6 +33,12 @@ with sync_playwright() as pw:
         after = pg.evaluate("Math.round(document.querySelector('.scorebar').getBoundingClientRect().bottom)")
         check('phone: Score bar back in place on the tab bar', pg.evaluate(sb) and before == after, (before, after))
     rng = pg.locator('input[type=range]')
+    # Regression (Dec 2026): a focused field removed by a render never fires focusout on iOS, which left the bars hidden everywhere.
+    # Simulate: set the keyboard flag with a field focused, suppress focusout, then remove the field with a render.
+    pg.focus('main input:visible'); pg.wait_for_timeout(50)
+    pg.evaluate("document.addEventListener('focusout', e => e.stopImmediatePropagation(), {capture: true, once: true}); window.__SL_TEST.state.view = 'summary'; window.__SL_TEST.render()")
+    pg.wait_for_timeout(100)
+    check('phone: tab bar back when a render removes the focused field (no focusout)', pg.evaluate(navvis) and not pg.evaluate("document.documentElement.classList.contains('kb')"))
     pg.close(); ctx.close()
     pg = br.new_page(viewport={'width': 1440, 'height': 900}); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8741/'); pg.click('button[data-a=nav][data-v=shot]')

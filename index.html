@@ -2255,6 +2255,9 @@ function warnings(h){
 // Pinned bars on the hole screen: top block height, tab bar height (phone) and the fixed Score bar lined up with the main column.
 function pinLayout(){
   const app=document.getElementById('app'),f=document.querySelector('.freeze'),b=document.querySelector('.scorebar'),nv=document.querySelector('nav'),nr=nv&&nv.getBoundingClientRect();
+  // Keyboard flag self-heals: a focused field that a render removes (e.g. the hole-length box after Done) never fires focusout on iOS,
+  // which left html.kb set and the tab bar and Score bar hidden on every screen. pinLayout runs after every render and when the keyboard closes.
+  if(document.documentElement.classList.contains('kb')&&!kbField(document.activeElement))document.documentElement.classList.remove('kb');
   if(!app)return;app.style.setProperty('--freezeH',f?(f.offsetHeight+8)+'px':'0px');
   document.querySelectorAll('.tfz .atabs .seg,.tfz .ascope,.tfz .atier').forEach(row=>{if(row.scrollWidth<=row.clientWidth)return;const on=[...row.querySelectorAll('.on')].pop();
     if(on){const L=on.offsetLeft-row.offsetLeft,R=L+on.offsetWidth;if(L<row.scrollLeft||R>row.scrollLeft+row.clientWidth)row.scrollLeft=Math.max(0,L-24)}});
