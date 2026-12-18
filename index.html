@@ -1464,7 +1464,7 @@ function calc(rs,tier){
        const after=h.gir==='Y'?(h.putts===0?0:pd[0]?B['ep'+pd[0]]:null):(eArg!=null?eArg:null);
        if(after!=null)asg=Eap-1-after;
      }
-     if(h.fw!=='G')sh.push({c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0,ac:h.ac||null,sp:shpOf(h,'A'),dx:h.xA==null?null:h.xA,dy:h.yA==null?null:h.yA,st:stv(h.sA),mt:h.sA==='M'?h.mA||null:null});
+     if(h.fw!=='G')sh.push({c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0,g:h.gir==='Y'?1:0,px:h.gir==='Y'&&(h.putts===0||pd[0])?(h.putts===0?0:PMID[pd[0]]):null,ac:h.ac||null,sp:shpOf(h,'A'),dx:h.xA==null?null:h.xA,dy:h.yA==null?null:h.yA,st:stv(h.sA),mt:h.sA==='M'?h.mA||null:null});
      // Approach by club: exact yardage where known (par 3 tee yardage, yards left when the approach was the 2nd shot), else the bucket midpoint.
      if(h.ac&&h.ap&&h.fw!=='G'){const q=acl[h.ac]||(acl[h.ac]={n:0,gir:0,ysum:0,yx:0,pn:0,psum:0,sgn:0,sg:0,L:0,R:0,S:0,O:0});
        q.n++;q.ysum+=ay||AMID[AK.indexOf(h.ap)];if(ay)q.yx++;if(h.gir==='Y'){q.gir++;if(h.putts===0||pd[0]){q.pn++;q.psum+=h.putts===0?0:PMID[pd[0]]}}
@@ -2576,6 +2576,21 @@ function proxTable(c,title,rows,nLab,hasP){
   });
   return s+'</tbody></table>';
 }
+// Approach by distance × lie (one row per combination you have faced), per shot, against the selected benchmark.
+// Good / poor shot cutoffs are this app's own (Data Golf reports these rates but does not publish its cutoffs).
+const AG_GOOD=0.3,AG_POOR=-0.5;
+function appGrid(c,tier){
+  const A=c.sh.filter(x=>x.c==='app'&&x.d!=='?'&&x.l!=='?');if(!A.length)return '';
+  const skip=c.sh.filter(x=>x.c==='app').length-A.length,pc=(k,n)=>n?Math.round(k/n*100)+'%'+(state.showCnt?`<span class="cn">${k}/${n}</span>`:''):'–';
+  const sgCell=a=>{const m=sgPer(a),e=sgPm(a);return `<td class="${m==null?'':e!=null&&Math.abs(m)<e?'neu':cls(m,0.02)}">${m==null?'–':'<b>'+sg(m,2)+'</b>'}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`};
+  let s=`<h3>Approach by distance and lie: strokes gained per shot vs ${TL[tier]}</h3><table class="dense"><thead><tr><th>Lie</th><th>Shots</th><th>SG/shot</th><th>GIR</th><th>Prox</th><th>Good</th><th>Poor</th></tr></thead><tbody>`;
+  AK.forEach((d,i)=>{const D=A.filter(x=>x.d===d);if(!D.length)return;const ds=D.filter(x=>x.sg!=null).map(x=>x.sg),dm=sgPer(ds);
+    s+=`<tr class="grp"><td colspan="7"><b>${AL[i]}</b> · ${D.length} shot${D.length===1?'':'s'}${dm==null?'':` · <span class="${cls(dm,0.02)}">${sg(dm,2)}</span> per shot`}</td></tr>`;
+    LK.forEach((l,j)=>{const X=D.filter(x=>x.l===l);if(!X.length)return;const a=X.filter(x=>x.sg!=null).map(x=>x.sg),g=X.filter(x=>x.g).length,P=X.filter(x=>x.px!=null);
+      s+=`<tr class="${X.length<5?'dim':''}"><td>${LS[j]}</td><td>${X.length}${a.length<X.length?`<span class="cn">sg ${a.length}</span>`:''}</td>${sgCell(a)}<td>${pc(g,X.length)}</td><td>${P.length?Math.round(P.reduce((t,x)=>t+x.px,0)/P.length)+' ft':'–'}</td><td>${pc(a.filter(v=>v>=AG_GOOD).length,a.length)}</td><td>${pc(a.filter(v=>v<=AG_POOR).length,a.length)}</td></tr>`})});
+  s+='</tbody></table>';
+  return s+`<details class="how"><summary>How this works</summary><div class="sub">One row per distance and lie you have faced; rows under 5 shots are dimmed. SG/shot = strokes gained on the approach against ${TL[tier]}, with a ± 95% range (grey = within that range of zero; ${howPm()}); "sg n" = shots with enough data for strokes gained when fewer than all. GIR counts every approach in the row. Prox = average distance from the hole on greens hit, from the first-putt distance bucket midpoint (0 if holed). Good = gained ${AG_GOOD.toFixed(1)}+ strokes on the shot; Poor = lost ${(-AG_POOR).toFixed(1)}+ (these cutoffs are this app's own). Good and Poor use shots with strokes gained. Tee = par 3 tee shots.${skip?` ${skip} approach${skip===1?'':'es'} without a logged distance or lie are left out.`:''}</div></details>`;
+}
 function distTable(c,tier,title,rows,nLab,youLab,hasP){
   const isT=tier==='tour';
   let s=`<h3>${title}</h3><table class="dense"><thead><tr><th>Bucket</th><th>${nLab}</th><th>${youLab}</th>${hasP?'<th>Pers</th>':''}<th>${isT?'Tour':TS[tier]}</th>${isT?'':'<th>Tour</th>'}<th>SG /18</th></tr></thead><tbody>`;
@@ -3092,6 +3107,7 @@ const WR={
   s+=distTable(c,tier,'Approach by distance',AK.map((x,i)=>{const a=c.ab[x],pa=P&&P.ab[x];return{l:AL[i],n:a.n,k:a.gir,you:a.n?a.gir/a.n*100:null,pers:pa&&pa.n?pa.gir/pa.n*100:null,base:a.n?a.exp/a.n:B['ap'+x],tour:a.n?a.expT/a.n:T['ap'+x],sg:a.sg}}),'Holes','GIR',hasP);
   s+=distTable(c,tier,'Approach by lie',LK.map((x,i)=>{const a=c.al[x],pa=P&&P.al[x];return{l:LS[i],n:a.n,k:a.gir,you:a.n?a.gir/a.n*100:null,pers:pa&&pa.n?pa.gir/pa.n*100:null,base:a.n?a.exp/a.n:0,tour:a.n?a.expT/a.n:0,sg:a.sg}}),'Holes','GIR',hasP);
   s+='<details class="how"><summary>How this works</summary><div class="sub">Baseline GIR % is adjusted for the lie and distance mix you actually faced. SG here is approach only where around-the-green data exists, otherwise approach plus short game, after putting. Baseline: '+SRC_L[srcOf(tier,'apc')].toLowerCase()+' for 100+ yds; the <100 yd split and lie adjustments are estimates.</div></details>';
+  s+=appGrid(c,tier);
   return s},
   arg:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   const fac=T.scr?B.scr/T.scr:1;
