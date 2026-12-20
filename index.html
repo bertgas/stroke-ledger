@@ -1062,7 +1062,7 @@ function save(){saveLocal();schedPush()}
 let db=null,ready=false,syncedSig={},pushT=null,pushing=false,again=false,retryT=null,syncGen=0,unsubSnap=null,queuedW=0;
 const rsig=r=>JSON.stringify(r,(k,v)=>k==='u'?undefined:v);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const metaOf=()=>({entryHide:Array.isArray(state.entryHide)?state.entryHide:null,entryMode:state.entryMode||null,bag:state.bag||null,bagV:2,abag:null,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[],caddy:state.caddy||null});
+const metaOf=()=>({entryHide:Array.isArray(state.entryHide)?state.entryHide:null,entryMode:state.entryMode||null,bag:state.bag||null,bagV:2,abag:null,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[],caddy:state.caddy||null,woMental:!!state.woMental});
 function setSync(st,msg){
   const el=document.getElementById('sync');if(!el)return;
   const T={off:'',busy:'Syncing…',ok:'Synced',queued:'Saved on this device; will sync when back online',err:'Not synced yet: saved on this device, retrying'};
@@ -1111,6 +1111,7 @@ function mergeMeta(m){
   if(!(state.focus&&state.focus.length)&&Array.isArray(m.focus))state.focus=m.focus;
   if(!state.bagHide&&m.bagHide&&typeof m.bagHide==='object')state.bagHide=m.bagHide;
   if(!Array.isArray(state.entryHide)&&Array.isArray(m.entryHide))state.entryHide=m.entryHide;
+  if(state.woMental==null&&typeof m.woMental==='boolean')state.woMental=m.woMental;
   if(!state.entryMode&&(m.entryMode==='all'||m.entryMode==='guided'))state.entryMode=m.entryMode;
   if(!Array.isArray(state.bag)&&(Array.isArray(m.bag)||Array.isArray(m.abag))){const o={bag:m.bag,abag:m.abag,bagV:m.bagV,clubNames:Object.assign({},m.clubNames||{},state.clubNames||{})};unifyBag(o);if(Array.isArray(o.bag)){state.bag=o.bag;state.bagV=2}}
   if(!Array.isArray(state.dash)&&Array.isArray(m.dash))state.dash=m.dash;
@@ -2889,13 +2890,26 @@ function workTop(c,S){const used=new Set(),T=[];
 // Work on stops at situation level (distance, lie, hole length / par / tee result, short-sided). Equipment and technique splits
 // (clubs, drive distance, strike, mishit, shape, dispersion, putt miss reason) stay in Breakdown and Explorer.
 const WORK_DIMS={ott:['d','l','p'],app:['d','l','p'],arg:['d','l','ss'],putt:['d']};
+// Mental game in Work on (optional, state.woMental; Dec 2026). A mental slice is the lapse shots in a category (any lapse, swing
+// focus, routine skipped, not committed), measured against your own shots with the good answer, not the benchmark: lapse shots
+// also carry the skill gap, so vs benchmark would overstate the mental cost. per = SG/shot gap; p18 = gap × lapse shots, to 18;
+// adj shrinks it by WK like the other slices. Needs 3+ good-answer shots to compare with. Key 'm:cat:f' (Practice tracking).
+const MWD=[['mp','Any lapse','L','full process','F'],['mf','Swing focus','S','target focus','T'],['mr','Routine skipped',0,'routine kept',1],['mc','Not committed',0,'committed',1]];
+const mval=(x,f)=>{const m=x.mg;if(!m)return null;if(f==='mp')return MGF.every(([g])=>m[g]!=null)?(mgFull(m)?'F':'L'):null;const v=m[f[1]];return v==null?null:v};
+function mentalGap(c,cat,f){const W=MWD.find(x=>x[0]===f),a=c.sh.filter(x=>x.c===cat&&x.sg!=null),B=a.filter(x=>mval(x,f)===W[2]),G=a.filter(x=>mval(x,f)===W[4]);
+  if(!B.length||G.length<3)return null;const av=z=>z.reduce((p,x)=>p+x.sg,0)/z.length;return{B,G,gap:av(B)-av(G)}}
+function mentalSlices(c){const S=[];
+  ['ott','app','arg','putt'].forEach(cat=>MWD.forEach(([f,l,,gl])=>{const r=mentalGap(c,cat,f);if(!r)return;const n=r.B.length,p18=r.gap*n*c.k;
+    S.push({cat,dim:'Mental game',f,mental:true,key:'m:'+cat+':'+f,label:WC[cat]+' · '+l+' (vs '+gl+')',ids:r.B.map(x=>c.sh.indexOf(x)),n,nG:r.G.length,per:r.gap,p18,adj:p18*n/(n+WK)})}));
+  return S}
 function workPanel(c,tier){
-  const S=workSlices(c).filter(x=>WORK_DIMS[x.cat].includes(x.f)),T=workTop(c,S);
-  let s=`<h3>Work on: where the strokes are vs ${TL[tier]}</h3>`;
+  const MS=state.woMental?mentalSlices(c):[],S=workSlices(c).filter(x=>WORK_DIMS[x.cat].includes(x.f)).concat(MS),T=workTop(c,S);
+  let s=`<h3>Work on: where the strokes are vs ${TL[tier]}</h3><div class="acts" style="margin:0 0 8px"><button class="tog${state.woMental?' on':''}" data-a="womental" aria-pressed="${!!state.woMental}">${state.woMental?'✓':'+'} Mental game</button></div>`;
+  if(state.woMental&&!MS.length)s+='<div class="sub">Mental game: no category has lapse shots and 3+ full-process shots with strokes gained yet. Turn on Mental game in hole entry to log it.</div>';
   if(!T.length)s+='<div class="note">No area loses more than 0.05 strokes per 18 after allowing for sample size.</div>';
   else{const tot=T.slice(0,3).reduce((a,x)=>a-x.adj,0);
-    s+=`<div class="note">Playing ${T.length===1?'this area':'your top '+Math.min(3,T.length)} at ${TL[tier]} level is worth about <b>${sg(tot,1)} strokes per 18</b>, sample-adjusted. Each line counts different shots.</div>`;
-    T.forEach((x,r)=>{s+=`<div class="hrow"><div><b>${r+1}. ${x.label}</b><div class="sub">${x.cat==='pen'?x.n+' penalty stroke'+(x.n===1?'':'s'):x.n+' shots · '+(x.n*c.k).toFixed(1)+' per 18 · '+sg(x.per,2)+' per shot'}${x.n<5?' · small sample':''}</div></div><div class="r"><div class="bad">${sg(x.p18,1)} /18</div><div class="sub">fix ≈ ${sg(-x.adj,1)}</div><div class="acts" style="margin-top:4px;justify-content:flex-end"><button data-a="focus" data-v="${esc(x.key)}|${esc(x.label)}">Track</button></div></div></div>`});}
+    s+=`<div class="note">Playing ${T.length===1?'this area':'your top '+Math.min(3,T.length)} at ${TL[tier]} level${T.some(x=>x.mental)?' (mental lines: at your own full-process level)':''} is worth about <b>${sg(tot,1)} strokes per 18</b>, sample-adjusted. ${T.some(x=>x.mental)?'No line shares most of its shots with one above it.':'Each line counts different shots.'}</div>`;
+    T.forEach((x,r)=>{s+=`<div class="hrow"><div><b>${r+1}. ${x.label}</b><div class="sub">${x.cat==='pen'?x.n+' penalty stroke'+(x.n===1?'':'s'):x.mental?x.n+' lapse shots · '+sg(x.per,2)+' per shot vs your '+x.nG+' '+MWD.find(w=>w[0]===x.f)[3]+' shots':x.n+' shots · '+(x.n*c.k).toFixed(1)+' per 18 · '+sg(x.per,2)+' per shot'}${x.n<5?' · small sample':''}</div></div><div class="r"><div class="bad">${sg(x.p18,1)} /18</div><div class="sub">fix ≈ ${sg(-x.adj,1)}</div><div class="acts" style="margin-top:4px;justify-content:flex-end"><button data-a="focus" data-v="${esc(x.key)}|${esc(x.label)}">Track</button></div></div></div>`});}
   // Every slice, grouped by category then dimension. Worst row in each dimension is bolded.
   const cov=cat=>{const a=c.sh.filter(x=>x.c===cat);return[a.filter(x=>x.sg!=null).length,a.length]};
   const catV={};Object.keys(WD).forEach(cat=>{catV[cat]=c.sh.reduce((a,x)=>a+(x.c===cat&&x.sg!=null?x.sg:0),0)*c.k});
@@ -2903,13 +2917,17 @@ function workPanel(c,tier){
   Object.keys(WD).sort((a,b)=>catV[a]-catV[b]).forEach(cat=>{const[k,n]=cov(cat),rows=S.filter(x=>x.cat===cat),op=(state.woOpen||{})[cat];
     s+=`<details class="panel" data-wo="${cat}" style="padding:8px 10px;margin-bottom:6px"${op?' open':''}><summary style="display:flex;justify-content:space-between"><b>${WC[cat]}</b><span class="${cls(catV[cat])}"><b>${sg(catV[cat],1)}</b> /18 <span class="cn">${k}/${n} shots</span></span></summary>`;
     if(!rows.length)s+=`<div class="sub">No shots with strokes gained yet: needs ${QMISS[cat]}.</div>`;
-    WD[cat].filter(([f])=>WORK_DIMS[cat].includes(f)).forEach(([f,dim])=>{const R=rows.filter(x=>x.f===f);if(!R.length)return;const w=R.slice().sort((a,b)=>a.adj-b.adj)[0];
-      s+=`<table class="dense" style="width:100%;margin-top:6px;table-layout:fixed"><colgroup><col style="width:46%"><col><col><col></colgroup><thead><tr><th>${dim}</th><th>n</th><th>/shot</th><th>/18</th></tr></thead><tbody>`+R.map(x=>`<tr class="${x.n<5?'dim':''}"><td>${x===w&&x.adj<-0.05?'<b>'+x.label.split(' · ')[1]+'</b>':x.label.split(' · ')[1]}</td><td>${x.n}</td><td class="${cls(x.per,0.02)}">${sg(x.per,2)}</td><td class="${cls(x.p18)}">${sg(x.p18,1)}</td></tr>`).join('')+'</tbody></table>'});
+    WD[cat].filter(([f])=>WORK_DIMS[cat].includes(f)).forEach(([f,dim])=>{const R=rows.filter(x=>x.f===f&&!x.mental);if(!R.length)return;
+      s+=sliceTbl(dim,R)});
+    {const R=MS.filter(x=>x.cat===cat);if(R.length)s+=sliceTbl('Mental game · vs your good-answer shots',R)}
     s+='</details>'});
-  return s+`<details class="how"><summary>How this works</summary><div class="sub">Ranking: strokes lost per 18, shrunk toward the benchmark by ${WK} average shots so small samples rank lower (this app's own method). Rows under 5 shots are dimmed. Each category total here is the sum of its shot-level rows, so it can differ from the component chart above, which also counts holes that can't be split shot by shot (and treats par 5 approaches at hole level). Tap <b>Track</b> to follow a line in Practice tracking.</div></details>`;
+  return s+`<details class="how"><summary>How this works</summary><div class="sub">Ranking: strokes lost per 18, shrunk toward the benchmark by ${WK} average shots so small samples rank lower (this app's own method). Rows under 5 shots are dimmed. Each category total here is the sum of its shot-level rows, so it can differ from the component chart above, which also counts holes that can't be split shot by shot (and treats par 5 approaches at hole level). <b>Mental game</b> (when on): lines compare your lapse shots with your own shots that had the good answer (target focus, routine kept, committed, or all three), not with the benchmark, since lapse shots also carry the skill gap; fix = playing those shots at your full-process level, shrunk the same way. Ratings made after seeing the result overstate these. A line is skipped when most of its shots are already in a line above it. Tap <b>Track</b> to follow a line in Practice tracking.</div></details>`;
 }
+function sliceTbl(dim,R){const w=R.slice().sort((a,b)=>a.adj-b.adj)[0];
+      return `<table class="dense" style="width:100%;margin-top:6px;table-layout:fixed"><colgroup><col style="width:46%"><col><col><col></colgroup><thead><tr><th>${dim}</th><th>n</th><th>/shot</th><th>/18</th></tr></thead><tbody>`+R.map(x=>`<tr class="${x.n<5?'dim':''}"><td>${x===w&&x.adj<-0.05?'<b>'+x.label.split(' · ')[1]+'</b>':x.label.split(' · ')[1]}</td><td>${x.n}</td><td class="${cls(x.per,0.02)}">${sg(x.per,2)}</td><td class="${cls(x.p18)}">${sg(x.p18,1)}</td></tr>`).join('')+'</tbody></table>'}
 function fm(c,key){if(!c)return null;
   if(key==='pen')return{v:c.sg.pen,n:c.cnt.pen18[1]};
+  if(key.startsWith('m:')){const[,cat,f]=key.split(':'),r=mentalGap(c,cat,f);return r?{v:r.gap*r.B.length*c.k,n:r.B.length}:null}
   if(key.startsWith('w:')){const[,cat,f,v]=key.split(':'),xs=c.sh.filter(x=>x.c===cat&&x.sg!=null&&[].concat(wv(x,f)??[]).map(String).includes(v));return xs.length?{v:xs.reduce((a,x)=>a+x.sg,0)*c.k,n:xs.length}:null}
   const[t,x]=key.split(':'),b=c[t]&&c[t][x];return b&&b.n?{v:b.sg*c.k,n:b.n}:null}
 function focusPanel(tier){const F=state.focus||[];if(!F.length)return '';
@@ -3958,6 +3976,7 @@ function act(a,v){
         if(f==='o'){const on=shOut(h,u)===x;h['o'+u]=on?null:x;h['c'+u]=null}else{const k=f+u;h[k]=h[k]===x?null:x}}}break;
     case 'stk':if(h){const[u,x]=v.split(':');h['s'+u]=stv(h['s'+u])===x?null:x;if(h['s'+u]!=='M')h['m'+u]=null}break;
     case 'mg':if(h){const[u,k,f,x]=v.split(':');mgSet(h,u,+k||0,f,x)}break;
+    case 'womental':state.woMental=!state.woMental;break;
     case 'mty':if(h){const[u,x]=v.split(':');h['m'+u]=h['m'+u]===x?null:x}break;
     case 'pk':if(h){const[k,x]=v.split(':');h.pk=h.pk||[];h.pk[+k]=stv(h.pk[+k])===x?null:x}break;
     case 'pwc':case 'pwd':if(h){const p=v.split(':'),i=+p[0],c=p[1],r=Object.assign({},pWhy(h,i)||{});
@@ -4210,7 +4229,7 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 window.addEventListener('pagehide',()=>{pushAll()});
-if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={gQs,mentalTable,mgSet,hmSvgPt,hmHole,hmFrame,hmSpread,shOut,shotConflicts,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,cdFly,cdCal,cdClub,cdPlan,cdIn,cdAdvise,cdPlaysLike,cdFeel,cdFeelIf,cdWind,cdType,cdCost,cdSit,cdData,cdLog,CD_SH,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
+if(typeof window!=='undefined'&&window.__SL_TEST)window.__SL_TEST={mentalSlices,workPanel,gQs,mentalTable,mgSet,hmSvgPt,hmHole,hmFrame,hmSpread,shOut,shotConflicts,qMatch,qLabel,fm,dispTable,dSide,shRes,shapeTable,ciMean,tq,exportText,repairHoles,saveMissing,workSlices,clubSg,whsDetail,whsHistory,whsIndexOf,holeStrokes,eApp,eTee,lieAdd,apShot,autoGc,ssCalc,ssExp,calc,cdFly,cdCal,cdClub,cdPlan,cdIn,cdAdvise,cdPlaysLike,cdFeel,cdFeelIf,cdWind,cdType,cdCost,cdSit,cdData,cdLog,CD_SH,bench,state,newHole,act,render,validateCard,roundAdj,DEF,AK,PK,puttsBounds,clampPutts,ogCard,firstJson,ogErr,setMcp:m=>{mcpNs=m}};
 })();
 </script>
 </body>
