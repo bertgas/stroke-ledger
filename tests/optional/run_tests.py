@@ -22,12 +22,12 @@ with sync_playwright() as pw:
     height = lambda: pg.evaluate("document.getElementById('app').scrollHeight")
 
     pg.click('button[data-a=nav][data-v=play]')
-    check('New round: Hole entry panel lists the eight optional groups; all but Shot shape and Dispersion shown by default',
-          pg.locator('button[data-a=opthide]').count() == 10 and pg.locator('.optg .tog.on').count() == 6 and pg.locator('.optg .tog:not(.on)[data-v=shape]').count() == 1 and pg.locator('.optg .tog:not(.on)[data-v=disp]').count() == 1)
+    check('New round: Hole entry panel lists the nine optional groups; all but Shot shape, Dispersion and Mental game shown by default',
+          pg.locator('button[data-a=opthide]').count() == 11 and pg.locator('.optg .tog.on').count() == 6 and pg.locator('.optg .tog:not(.on)[data-v=mental]').count() == 1 and pg.locator('.optg .tog:not(.on)[data-v=shape]').count() == 1 and pg.locator('.optg .tog:not(.on)[data-v=disp]').count() == 1)
     pg.click('button[data-a=start]'); setup_hole()
     v = visible(); full = height()
-    check('Default: every optional control is on the hole; the bar lists the 6 shown (Shot shape, Dispersion off by default)', all(v.values()) and pg.locator('.optbar').count() == 1
-          and pg.inner_text('.optbar span').startswith('6 of 8 shown') and 'Shot shape' not in pg.inner_text('.optbar span') and pg.locator('button[data-a=shp]').count() == 0, v)
+    check('Default: every optional control is on the hole; the bar lists the 6 shown (Shot shape, Dispersion, Mental game off by default)', all(v.values()) and pg.locator('.optbar').count() == 1
+          and pg.inner_text('.optbar span').startswith('6 of 9 shown') and 'Shot shape' not in pg.inner_text('.optbar span') and pg.locator('button[data-a=shp]').count() == 0, v)
 
     # Essentials only
     pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.rounds.find(x => x.id === s.activeId).finished = true; s.activeId = null; T.act('nav', 'play') }")
@@ -63,9 +63,9 @@ with sync_playwright() as pw:
     check('Collapse just Strike and Putt miss reasons: only those are hidden',
           not v['strike'] and not v['putt strike'] and not v['miss reasons'] and v['tee club'] and v['approach club'] and v['drive distance'] and v['short-sided'], v)
     pg.reload(); pg.wait_for_timeout(200)
-    check('Survives a reload', sorted(pg.evaluate("window.__SL_TEST.state.entryHide")) == ['+disp', '+shape', 'strike', 'why'])
+    check('Survives a reload', sorted(pg.evaluate("window.__SL_TEST.state.entryHide")) == ['+disp', '+mental', '+shape', 'strike', 'why'])
     ex = json.loads(pg.evaluate("window.__SL_TEST.exportText()"))
-    check('Included in Export (and the synced settings)', sorted(ex.get('entryHide') or []) == ['+disp', '+shape', 'strike', 'why'], ex.get('entryHide'))
+    check('Included in Export (and the synced settings)', sorted(ex.get('entryHide') or []) == ['+disp', '+mental', '+shape', 'strike', 'why'], ex.get('entryHide'))
     check('no uncaught errors', not errs, '; '.join(errs))
     br.close()
 srv.terminate()

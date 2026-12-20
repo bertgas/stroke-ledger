@@ -56,9 +56,9 @@ with sync_playwright() as pw:
         if W == 390:
             # Optional details: pick each one from the hole screen
             pg.evaluate(START)
-            check('Bar lists what is shown (default: all but Shot shape and Dispersion) with a Choose button', pg.inner_text('button[data-a=optpanel]') == 'Choose' and '6 of 8 shown' in pg.inner_text('.optbar') and pg.locator('.optpick').count() == 0)
+            check('Bar lists what is shown (default: all but Shot shape, Dispersion and Mental game) with a Choose button', pg.inner_text('button[data-a=optpanel]') == 'Choose' and '6 of 9 shown' in pg.inner_text('.optbar') and pg.locator('.optpick').count() == 0)
             pg.click('button[data-a=optpanel]')
-            check('Choose opens one toggle per optional detail, below the pinned header', pg.locator('.optpick button[data-a=opthide]').count() == 8 and pg.locator('.freeze .optpick').count() == 0 and pg.inner_text('button[data-a=optpanel]') == 'Done')
+            check('Choose opens one toggle per optional detail, below the pinned header', pg.locator('.optpick button[data-a=opthide]').count() == 9 and pg.locator('.freeze .optpick').count() == 0 and pg.inner_text('button[data-a=optpanel]') == 'Done')
             pg.click('.optpick button[data-v=clubs]'); off = pg.locator('.optpick button[data-v=clubs][aria-pressed=false]').count(); pg.click('.optsheet .optdone'); open_all(pg)
             check('Turning one off removes only it (clubs gone, strike still there)', pg.locator('select[data-sel=tc]').count() == 0 and pg.locator('button[data-a=stk]').count() > 0 and off == 1)
             pg.click('button[data-a=optpanel]'); pg.click('.optpick button[data-v=shape]'); pg.click('.optsheet .optdone')
@@ -68,9 +68,9 @@ with sync_playwright() as pw:
             check('All off: no optional controls at all', pg.locator('select[data-sel=tc], button[data-a=stk], button[data-a=shp], input[data-hf=dd], button[data-a=dsd]').count() == 0 and 'none shown' in pg.inner_text('.optbar'))
             pg.click('.optpick button[data-v=strike]')
             pg.evaluate("() => { const T = window.__SL_TEST, r = T.state.rounds[0]; r.cur = 1; T.render() }")
-            check('Choices carry to the next hole', '1 of 8 shown: Strike' in pg.inner_text('.optbar'))
+            check('Choices carry to the next hole', '1 of 9 shown: Strike' in pg.inner_text('.optbar'))
             pg.reload(); pg.evaluate("() => window.__SL_TEST.act('nav', 'play')")
-            check('...and after reopening the app; the picker starts closed', '1 of 8 shown: Strike' in pg.inner_text('.optbar') and pg.locator('.optpick').count() == 0)
+            check('...and after reopening the app; the picker starts closed', '1 of 9 shown: Strike' in pg.inner_text('.optbar') and pg.locator('.optpick').count() == 0)
             pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.rounds[0].finished = true; s.activeId = null; T.act('nav', 'play') }")
             check('Same choices show on the New round screen', pg.locator('.optg .tog.on[data-a=opthide]').count() == 1 and pg.locator('.optg .tog.on[data-v=strike]').count() == 1)
             # On target, straight grid order

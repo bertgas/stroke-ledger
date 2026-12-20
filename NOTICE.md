@@ -25,6 +25,11 @@ Stroke Ledger is independent and is not affiliated with, sponsored by, or endors
 18. Validation only: Trackman, "Normalization feature explained"; Golf Digest (Foresight Sports GCQ wind simulations); Golf Australia (Feb 2020) wind test; GOLF.com (2019) Andrew Rice Trackman study; Golf Digest (2023) Rice/Broadie wind formula.
 19. Rules of thumb shown for comparison: CaddieHQ and Livestrong on elevation and sloping lies (secondary).
 
+### Mental game
+20. Wulf, Lauterbach & Toole (1999), "The learning advantages of an external focus of attention in golf," *Research Quarterly for Exercise and Sport* 70(2): 120–126. https://doi.org/10.1080/02701367.1999.10608029
+21. Wulf & Su (2007), "An external focus of attention enhances golf shot accuracy in beginners and experts," *Research Quarterly for Exercise and Sport* 78(4): 384–389. https://doi.org/10.1080/02701367.2007.10599436
+Basis for the target vs swing focus question. The Mental SG lapse cost is this app's own method.
+
 Values marked **E** in Reference → Benchmarks, and the methods listed under "This app's own methods" in Reference → Sources, are this app's own estimates.
 
 ## Data licenses
