@@ -77,7 +77,28 @@ with sync_playwright() as pw:
     ans('fw', 'H', 60); pg.dispatch_event('body', 'touchstart'); pg.wait_for_timeout(700); check('Touching the screen cancels the fold', opened() == ['drv'], opened())
     hole(4); T("() => window.__SL_TEST.act('opthide', '*min')"); T("() => window.__SL_TEST.act('opthide', 'disp')"); pg.click('.hsec[data-sec=drv] .sech'); ans('fw', 'L')
     check('An optional detail left open: section stays', opened() == ['drv'] and nx() == 'opt:drv', (opened(), nx()))
-    pg.click('.optfo[data-v=drv]'); ans('dsd', 'T:x:L'); ans('dst', 'T:x:5'); check('±5 step finishes it: stays, so you can keep stepping', opened() == ['drv'], opened())
+    pg.click('.optfo[data-v=drv]'); ans('dsd', 'T:x:L'); ans('dst', 'T:x:5', 900); ans('dst', 'T:x:5', 900); check('±5 steps: waits while you keep stepping', opened() == ['drv'] and T("window.__SL_TEST.state.rounds[0].holes[0].xT") == -10, opened())
+    pg.wait_for_timeout(1500); check('...then folds', opened() == ['app'], opened())
+    # Every way of logging drive distance completes Driving, with the default optional details
+    def drv(yds=400):
+        hole(4, yds); pg.click('.hsec[data-sec=drv] .sech'); ans('fw', 'H', 100); pg.click('.optfo[data-v=drv]'); ans('stk', 'T:S', 900)
+    drv(); ok0 = opened(); ans('ddstep', 10, 900); ok1 = opened(); ans('ddstep', 10, 3000); check('Drive distance by ±10, yards left blank: folds after the last step', ok0 == ['drv'] and ok1 == ['drv'] and opened() == ['app'], (ok0, ok1, opened()))
+    drv(); pg.locator('input[data-hf=dd]').fill('255'); pg.locator('input[data-hf=dd]').dispatch_event('change'); pg.wait_for_timeout(3000); check('By slider: folds', opened() == ['app'], (opened(), nx()))
+    drv(); pg.fill('input[data-hf=dl]', '145'); pg.locator('input[data-hf=dl]').dispatch_event('change'); pg.wait_for_timeout(1300); check('By yards left: folds', opened() == ['app'], (opened(), nx()))
+    drv('null'); pg.locator('input[data-hf=dd]').fill('255'); pg.locator('input[data-hf=dd]').dispatch_event('change'); pg.wait_for_timeout(3000); check('No scorecard yardage, slider only: folds', opened() == ['app'], (opened(), nx()))
+    hole(4); T("() => window.__SL_TEST.act('opthide', '*min')"); T("() => window.__SL_TEST.act('opthide', 'mental')"); pg.click('.hsec[data-sec=drv] .sech'); ans('fw', 'H', 100); pg.click('.optfo[data-v=drv]')
+    ans('mg', 'T::f:S', 700); m = opened(); ans('mg', 'T::r:0', 700); ans('mg', 'T::c:0'); check('Mental game with lapses is complete too: folds', m == ['drv'] and opened() == ['app'], (m, opened()))
+    # Everything on, every field answered in order of the outline: Driving always ends by folding
+    hole(4); T("() => window.__SL_TEST.act('opthide', '*all')"); pg.click('.hsec[data-sec=drv] .sech'); ans('fw', 'L', 100); pg.click('.optfo[data-v=drv]'); seen = []
+    for _ in range(20):
+        n = nx(); seen.append(n)
+        if n == 'sec:app' or not isinstance(n, str): break
+        if n == 'dl': pg.fill('input[data-hf=dl]', '145'); pg.locator('input[data-hf=dl]').dispatch_event('change')
+        elif n == 'mental': pg.click('.hsec button[data-a=mg][data-v="T::*:"]')
+        elif n.startswith('dst'): pg.click('.nextq button[data-v$=":5"]')
+        else: pg.click('.nextq button')
+        pg.wait_for_timeout(150)
+    pg.wait_for_timeout(1300); check('All nine optional details on, all answered: folds', opened() == ['app'], (seen, opened()))
     # ---------- Off, guided ----------
     hole(4); pg.click('button[data-a=optpanel]'); pg.click('button[data-a=autonext]'); pg.click('.optdone')
     check('Switched off: no outline', nx() == 0 and T('window.__SL_TEST.state.autoNext') is False)

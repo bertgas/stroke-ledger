@@ -2403,13 +2403,14 @@ const autoNextOn=()=>state.autoNext!==false;
 // Finished sections: when a tap or typed value answers the last open input of a section (required and shown optional alike), the
 // section folds and the next one with something open unfolds and snaps under the pinned header; past the last section, the first
 // one still missing something required. Not when: the section was already complete (a correction), Save or a check is still
-// waiting on it, or the last change was a ±5 / slider step (more steps may follow). A touch within the pause cancels it.
-let hlPre=null,foldT=0;
+// waiting on it. A ±5, ±10 or slider step waits longer, and each further step restarts the wait. Any other touch cancels it.
+let hlOpen=new Set(); // sections with something open as of the last render (a typed value is already in the page when its change event fires)
+let hlPre=null,foldT=0,foldPend=null; // foldPend = section a step has just completed, still waiting
 const foldStop=()=>{clearTimeout(foldT);foldT=0};
 ['pointerdown','touchstart','wheel','keydown'].forEach(e=>document.addEventListener(e,foldStop,{passive:true,capture:true}));
-function foldGo(r,k){
-  foldStop();const key=r.id+':'+r.cur;
-  foldT=setTimeout(()=>{foldT=0;const q=activeRound();
+function foldGo(r,k,step){
+  foldStop();const key=r.id+':'+r.cur;foldPend=step?key+k:null;
+  foldT=setTimeout(()=>{foldT=0;foldPend=null;const q=activeRound();
     if(!q||q.id+':'+q.cur!==key||state.view!=='play'||entryMode()!=='all'||state.mapOpen||state.bagOpen||state.optPanel||state.finishAsk||!secIsOpen(q,k))return;
     const S=[...document.querySelectorAll('.hsec')],i=S.findIndex(e=>e.dataset.sec===k),L=hlItems(q),op=(e,rq)=>L.some(x=>x.open&&(!rq||x.req)&&(x.el===e||e.contains(x.el)));
     const nx=S.slice(i+1).find(e=>op(e))||S.slice(0,i).find(e=>op(e,true)),to=nx?nx.dataset.sec:k;
@@ -2417,9 +2418,8 @@ function foldGo(r,k){
     const e=document.querySelector(`.hsec[data-sec="${to}"]`),f=document.querySelector('.freeze');if(!e)return;
     const d=e.getBoundingClientRect().top-(f?f.getBoundingClientRect().bottom:0)-4;
     if(nx||d<0)window.scrollTo({top:Math.max(0,window.scrollY+d),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
-  },350);
+  },step?1600:350);
 }
-const secLeft=(r,k)=>hlItems(r).some(x=>x.open&&x.el.closest('.hsec').dataset.sec===k);
 let hlLast=null; // {k: round:hole, q: selector of the input, section or optional block last touched}
 function hlNote(e){
   const r=activeRound(),t=e.target;if(!r||state.view!=='play'||!t.closest)return;
@@ -2429,23 +2429,26 @@ function hlNote(e){
     d.sel?`.hsec [data-sel="${d.sel}"]`:d.hf?`.hsec [data-hf="${d.hf}"]`:d.hl?'.hsec [data-hl]':d.dsp?`.hsec [data-dsp="${d.dsp}"]`:null;
   if(!q)return;hlLast={k:r.id+':'+r.cur,q};
   const k=t.closest('.hsec').dataset.sec;
-  hlPre=!['sec','optrev','dst','ddstep'].includes(d.a)&&d.hf!=='dd'&&secIsOpen(r,k)&&secLeft(r,k)?{k:hlLast.k,sec:k}:null;
+  const step=['dst','ddstep'].includes(d.a)||d.hf==='dd',pend=step&&foldPend===hlLast.k+k;foldPend=null;
+  hlPre=!['sec','optrev'].includes(d.a)&&secIsOpen(r,k)&&(pend||hlOpen.has(k))?{k:hlLast.k,sec:k,step}:null;
 }
 ['click','change'].forEach(e=>document.addEventListener(e,hlNote,true));
 function hlItems(r){
   const L=[],has=(e,x)=>!!e.querySelector(x);
+  // Drive distance, optional: the slider alone, or yards left with a known hole length, answers it. Whichever is used, the others are not asked.
+  const at=x=>document.querySelector('.hsec '+x),ddEl=at('[data-hf=dd]'),dlEl=at('[data-hf=dl]'),hlEl=at('[data-hl]'),lenOk=hlEl?!!hlEl.value:!!(r.yds&&r.yds[r.cur]);
   document.querySelectorAll('.hsec.shut,.hsec .optf:not(.open),.hsec .seg,.hsec .mgw,.hsec select,.hsec input').forEach(e=>{
     let el=e,open;const c=e.classList;
     if(c.contains('hsec'))open=!c.contains('sdone')&&!c.contains('sna');
     else if(e.closest('.optfb'))return;
     else if(c.contains('optf'))open=!optRehid(r,e.dataset.opt);
-    else if(c.contains('mgw'))open=!has(e,'.mgok.on');
+    else if(c.contains('mgw'))open=[...e.querySelectorAll('.seg')].some(g=>!g.querySelector('.on')); // any answer counts, not only the good ones
     else if(c.contains('seg')){
       const b=e.querySelector('button');if(!b||e.closest('.mgw')||['an','gc'].includes(b.dataset.a)||/^[TA]:i:/.test(b.dataset.v))return;
       open=!has(e,'.on')&&!(b.dataset.a==='putts'&&e.children.length===1);
     }else if(e.dataset.dsp){el=e.parentElement;open=!(+e.value>0)}
-    else if(e.dataset.hf==='dd'){el=e.parentElement;const y=document.querySelector('.hsec [data-hf=dl]');open=!(+e.value>0)&&!(y&&y.value)}
-    else if(e.dataset.sel||e.dataset.hf||e.dataset.hl)open=!e.value;
+    else if(e.dataset.hf==='dd'){el=e.parentElement;open=!(+e.value>0)&&!(dlEl&&dlEl.value&&lenOk)}
+    else if(e.dataset.sel||e.dataset.hf||e.dataset.hl)open=!e.value&&!(e.closest('.optf')&&!e.dataset.sel&&ddEl&&+ddEl.value>0);
     else return;
     L.push({el,open,req:!e.closest('.optf')});
   });
@@ -2453,10 +2456,11 @@ function hlItems(r){
 }
 function hlNext(){
   const r=activeRound(),pre=hlPre;hlPre=null;if(!r||state.view!=='play'||entryMode()!=='all'||!autoNextOn()||state.bagOpen||state.mapOpen)return;
-  const L=hlItems(r),a=hlLast&&hlLast.k===r.id+':'+r.cur?document.querySelector(hlLast.q):null;
+  const L=hlItems(r);hlOpen=new Set(L.filter(x=>x.open).map(x=>x.el.closest('.hsec').dataset.sec));
+  const a=hlLast&&hlLast.k===r.id+':'+r.cur?document.querySelector(hlLast.q):null;
   const from=x=>!a||x.el===a||x.el.contains(a)||a.contains(x.el)||!!(a.compareDocumentPosition(x.el)&4);
   const n=L.find(x=>x.open&&from(x))||L.find(x=>x.open&&x.req);if(n)n.el.classList.add('nextq');
-  if(pre&&pre.k===r.id+':'+r.cur&&window.__SL_SECS_OPEN!==true){const e=document.querySelector(`.hsec[data-sec="${pre.sec}"]`);if(e&&!e.classList.contains('shut')&&!e.classList.contains('sreq')&&!secLeft(r,pre.sec))foldGo(r,pre.sec)}
+  if(pre&&pre.k===r.id+':'+r.cur&&window.__SL_SECS_OPEN!==true){const e=document.querySelector(`.hsec[data-sec="${pre.sec}"]`);if(e&&!e.classList.contains('shut')&&!e.classList.contains('sreq')&&!hlOpen.has(pre.sec))foldGo(r,pre.sec,pre.step)}
 }
 const autoNextUI=()=>`<button class="tog${autoNextOn()?' on':''}" data-a="autonext" aria-pressed="${autoNextOn()}">${autoNextOn()?'✓ ':''}Auto-next: ${autoNextOn()?'on':'off'}</button>`;
 // Guided: the hole opens on the four collapsed sections (as in All at once). Tapping a section runs its questions one card at a
