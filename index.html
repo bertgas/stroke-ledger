@@ -586,7 +586,13 @@ main[data-view=caddy] .panel,#bagsheet .panel{padding:5px 10px;margin-bottom:5px
 /* Analysis: dense layout */
 .hx{display:flex;align-items:center;gap:8px}.hx>details{margin:0 0 0 auto!important;flex:none}
 .hxr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;margin:2px 0 6px}.hxr details{margin:0!important}
-main[data-view=summary] [hidden]{display:none!important}.ascope{display:flex;align-items:center;gap:5px}.chip.solid{margin-left:auto;flex:none;white-space:nowrap;padding:0 9px!important;font-size:12.5px;border-style:dashed}@media (max-width:1099px){.tfz .ascope .chip:not(.solid){padding:0 10px;font-size:13px}}.tooe{display:block;margin-top:6px}.chip.solid.on{border-style:solid;background:var(--green-soft);border-color:var(--green);color:var(--green)}.solidn{margin-top:10px!important}
+main[data-view=summary] [hidden]{display:none!important}.ascope{display:flex;align-items:center;gap:5px}#app .chip.solid{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:34px;padding:0 10px 0 6px;font-size:12.5px;font-weight:700;border:1.5px solid var(--green);background:var(--green-soft);color:var(--ink)}
+.sw{position:relative;flex:none;width:28px;height:17px;border-radius:999px;background:var(--muted);transition:background .15s}.sw::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .15s}
+#app .chip.solid.on{background:var(--pos);border-color:var(--pos);color:var(--bg)}.solid.on .sw{background:color-mix(in srgb,var(--bg) 35%,transparent)}.solid.on .sw::after{transform:translateX(11px)}
+@media (max-width:429px){#app .tfz .ascope .chip:not(.solid){padding:0 8px;font-size:12.5px}#app .tfz .ascope .chips{gap:3px}}
+@media (max-width:389px){#app .tfz .ascope .chip:not(.solid){padding:0 6px;font-size:12px}#app .chip.solid{padding:0 7px 0 5px;font-size:12px;gap:4px}}
+@media (max-width:374px){#app .tfz .ascope .chip:not(.solid){padding:0 5px;font-size:11.5px}#app .chip.solid{font-size:11.5px}.chip.solid .sw{width:24px}.solid.on .sw::after{transform:translateX(7px)}}
+@media (max-width:1099px){.tfz .ascope .chip:not(.solid){padding:0 10px;font-size:13px}}.tooe{display:block;margin-top:6px}.chip.solid.on{border-style:solid;background:var(--green-soft);border-color:var(--green);color:var(--green)}.solidn{margin-top:10px!important}
 .dstat .dtv{font-size:26px;line-height:1.1;margin:1px 0}.dstat .dsub{font-size:11.5px;line-height:1.2}.dstat .dlab{line-height:1.25}
 main[data-view=summary] .sebrow{grid-template-columns:134px 1fr 68px;font-size:12px}main[data-view=summary] .brow{padding:1px 0}
 main[data-view=summary] table:not(.dense) td{padding-top:1px;padding-bottom:1px}main[data-view=summary] table tr.grp td{padding-top:4px}main[data-view=summary] .wcell>:last-child,main[data-view=summary] .dcell>:last-child,main[data-view=summary] .cardg{margin-bottom:0}
@@ -3469,7 +3475,7 @@ function viewSummary(){
   const sub=state.sub||'dash';
   // .ahead / .ascope / .atier are plain blocks on phones; on wide screens they line up as one bar (see the desktop CSS).
   // Frozen: the view tabs, rounds and benchmark stay pinned while the analysis scrolls. On phones each is one sideways-scrolling row.
-  let s='<h1 class="ah1">Analysis</h1><div class="freeze tfz"><div class="ahead"><div class="atabs">'+seg(SUBS,sub,'sub','tight sub5')+'</div><div class="aparams"><div class="ascope">'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope')+(sub==='expl'||sub==='holes'?'':`<button class="chip solid${state.solid?' on':''}" data-a="solid" aria-pressed="${!!state.solid}" aria-label="Show only numbers with enough data behind them">${state.solid?'✓ ':''}Enough data</button>`)+'</div>';
+  let s='<h1 class="ah1">Analysis</h1><div class="freeze tfz"><div class="ahead"><div class="atabs">'+seg(SUBS,sub,'sub','tight sub5')+'</div><div class="aparams"><div class="ascope">'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope')+(sub==='expl'||sub==='holes'?'':`<button class="chip solid${state.solid?' on':''}" data-a="solid" aria-pressed="${!!state.solid}" aria-label="Show only numbers with enough data behind them"><i class="sw" aria-hidden="true"></i>Enough data</button>`)+'</div>';
   s+='<div class="atier"><div class="sub"><span class="lgl">Compare against</span><span class="sml">vs</span></div>'+chips(TIERS.map(t=>[t,TS[t]]),tier,'tier')+'</div></div></div></div>';
   const togBtn=`<button class="tog" data-a="cnt" aria-expanded="${!!state.showCnt}">${state.showCnt?'Hide counts ▾':'Show counts ▸'}</button>`;
   const c=rs.length?calc(rs,tier):null;

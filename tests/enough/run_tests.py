@@ -33,7 +33,9 @@ with sync_playwright() as pw:
     check('No table group heading without rows', not T("[...document.querySelectorAll('.wcell tr.grp')].filter(r => r.offsetHeight && !(() => { for (let q = r.nextElementSibling; q && !q.matches('.grp'); q = q.nextElementSibling) if (q.offsetHeight) return true })()).map(r => r.textContent)"))
     for sub in ('dash', 'work', 'over'):
         go(sub); f = [x for x in few() if not x.startswith(('drive', 'appclub'))]; check(f'{sub}: nothing uncertain left', not f and T("![...document.querySelectorAll('.fewr,.dtv.few')].some(e => e.offsetHeight)"), f[:4])
-    go('over'); ov = T("(() => { const a = [...document.querySelectorAll('.ascope button')].map(b => b.getBoundingClientRect()); return a.every((r, i) => !i || r.left >= a[i - 1].right - .5) && a.at(-1).right <= innerWidth })()"); check('Switch does not overlap the round buttons', ov)
+    for w in (360, 375, 390, 430):
+        pg.set_viewport_size({'width': w, 'height': 844}); go('over'); ov = T("(() => { const a = [...document.querySelectorAll('.ascope button')].map(b => b.getBoundingClientRect()); return a.every((r, i) => !i || r.left >= a[i - 1].right - .5) && a.at(-1).right <= innerWidth })()"); check(f'{w}px: switch fits beside the round buttons', ov)
+    pg.set_viewport_size({'width': 390, 'height': 844})
     pg.reload(); check('Remembered', T('window.__SL_TEST.state.solid') is True)
     # 3 holes: nothing qualifies
     pg.evaluate(SET, 0); T("() => { window.__SL_TEST.state.solid = true }")
