@@ -39,6 +39,7 @@ with sync_playwright() as pw:
     check('Untouched dashboard is not stored (follows the default)', st() is None)
 
     pg.evaluate("() => { const T = window.__SL_TEST; T.state.sub = null; T.act('nav', 'summary') }")
+    o = pg.evaluate("[...document.querySelectorAll('.tfz button[data-a=sub]')].map(b => b.dataset.v)"); check('Tab order: Overview, Breakdown, Work on, Dashboard, Explorer, Holes', o == ['over', 'break', 'work', 'dash', 'expl', 'holes'], o)
     check('Analysis opens on Dashboard by default', pg.locator('button[data-a=sub][data-v=dash].on').count() == 1 and 'My dashboard' in pg.inner_text('body'))
     pg.reload()
     check('After reopening the app, Analysis still opens on Dashboard', pg.evaluate("() => { const T = window.__SL_TEST; T.act('nav', 'summary'); return document.querySelector('button[data-a=sub].on').dataset.v }") == 'dash')

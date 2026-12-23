@@ -3102,7 +3102,7 @@ const driveCard=c=>(c.dd.n||Object.keys(c.cl).length)?`<div class="panel"><div c
 /* ---------- Work on: every logged shot sliced every way, ranked by strokes recoverable ----------
    Slices partition each category by one dimension at a time. Rank = strokes lost per 18 after shrinking toward the benchmark
    by WK phantom zero-SG shots (sum x n/(n+WK)), so a 2-shot fluke can't top the list. This ranking method is the app's own. */
-const SUBS=[['dash','Dashboard'],['work','Work on'],['over','Overview'],['break','Breakdown'],['expl','Explorer'],['holes','Holes']];
+const SUBS=[['over','Overview'],['break','Breakdown'],['work','Work on'],['dash','Dashboard'],['expl','Explorer'],['holes','Holes']];
 const WK=5;
 const WD={ott:[['d','Hole length',()=>QD.ott],['dv','Drive distance',()=>QB],['l','Tee result',()=>[['F','Fairway'],['L','Missed left'],['R','Missed right'],['G','Drove green']]],['tc','Tee club',null],['p','Par',()=>[[4,'Par 4'],[5,'Par 5']]]],
   app:[['d','Distance',()=>QD.app],['l','Lie',()=>LK.map((k,i)=>[k,LS[i]])],['ac','Approach club',null],['p','Par',()=>[[3,'Par 3'],[4,'Par 4'],[5,'Par 5']]]],
