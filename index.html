@@ -830,7 +830,7 @@ function pWhy(h,k){
 const whyTags=r=>r?Object.keys(r).flatMap(c=>r[c]?[c,c+':'+r[c]]:[c]):[];
 // Optional hole-entry groups (not used by strokes gained). Chosen on New round; collapsed groups sit behind one
 // "Show optional details" bar on each hole and open in their normal places. state.entryHide = [group keys]; synced.
-const OPTG=[['clubs','Clubs','tee club, approach club, edit bag'],['shape','Shot shape','intended shape, start line and shape vs intent'],['disp','Dispersion','yds left/right and long/short of your aim point'],['strike','Strike','mishit / solid on every shot and putt'],['drive','Drive distance','hole length and yards left when not needed, drive slider'],['pdx','Later putt distances','2nd+ putt lengths: lag and make % by length'],['ss','Short-sided','on missed greens'],['why','Putt miss reasons','speed / read / stroke'],['mental','Mental game','target vs swing focus, routine, commitment on every shot and putt']];
+const OPTG=[['clubs','Clubs','tee club, approach club, edit bag'],['shape','Shot shape','intended shape, start line and shape vs intent'],['disp','Dispersion','yds left/right of your aim point, plus short/long on approaches and par 3s'],['strike','Strike','mishit / solid on every shot and putt'],['drive','Drive distance','hole length and yards left when not needed, drive slider'],['pdx','Later putt distances','2nd+ putt lengths: lag and make % by length'],['ss','Short-sided','on missed greens'],['why','Putt miss reasons','speed / read / stroke'],['mental','Mental game','target vs swing focus, routine, commitment on every shot and putt']];
 // Groups added later start collapsed for everyone; showing one stores '+key' in entryHide (an opt-in marker), so older lists still read right.
 const OPTOFF=new Set(['shape','disp','mental']);
 const optHidden=g=>{const L=Array.isArray(state.entryHide)?state.entryHide:[];return OPTOFF.has(g)?!L.includes('+'+g):L.includes(g)};
@@ -876,7 +876,8 @@ function shapeUI(h,u){
 }
 /* ---------- Dispersion vs the aim point (optional) ----------
    Tee shot (u='T') and approach (u='A'): where the ball finished relative to the spot you aimed at, in yards.
-   h.xT/h.xA = left (−) / right (+); h.yT/h.yA = short (−) / long (+); 0 = on the aim point; null = not logged. */
+   h.xT/h.xA = left (−) / right (+); h.yA = short (−) / long (+); 0 = on the aim point; null = not logged.
+   Drives (par 4/5) are left/right only (Dec 2026); a par 3 tee shot is an approach, so it has both. Older h.yT values stay stored, unread. */
 const DAX={x:[['L','Left',-1],['O','On target',0],['R','Right',1]],y:[['S','Short',-1],['O','On target',0],['G','Long',1]]};
 const dSide=(v,ax)=>v==null?null:v===0?'O':v<0?DAX[ax][0][0]:DAX[ax][2][0];
 // The side tapped (h.dside[ax+u] = L/R/S/G) is kept apart from the yards, so a side starts at 0 yds: the value stays null
@@ -900,7 +901,7 @@ function shotConflicts(h,u){
   const g=h.gir||'',rx=u==='T'?({L:-1,R:1})[h.fw]:/L$/.test(g)?-1:/R$/.test(g)?1:null,ry=u==='A'?(/^S/.test(g)?-1:/^O/.test(g)?1:null):null;
   const res=u==='T'?'the fairway was missed '+(rx?side(rx):''):'the approach finished '+({OL:'long-left',O:'long',OR:'long-right',L:'left',R:'right',SL:'short-left',S:'short',SR:'short-right'}[g]||'');
   const sh=optOn('shape')?shapeSide(h,u):null,dv=k=>k==null?null:{L:-1,R:1,O:0,S:-1,G:1}[k];
-  const dx=optOn('disp')?dv(dShown(h,'x',u)):null,dy=optOn('disp')?dv(dShown(h,'y',u)):null;
+  const dx=optOn('disp')?dv(dShown(h,'x',u)):null,dy=u==='A'&&optOn('disp')?dv(dShown(h,'y',u)):null;
   if(rx&&sh!=null&&sh!==rx)w.push(`Shot shape says the ${what} finished ${sh?side(sh):'on line'}, but ${res}.`);
   if(rx&&dx!=null&&dx!==rx)w.push(`Dispersion says ${dx?side(dx)+' of your aim':'on target left-to-right'}, but ${res}.`);
   if(ry&&dy!=null&&dy!==ry)w.push(`Dispersion says ${dy?(dy<0?'short':'long')+' of your aim':'on target for distance'}, but ${res}.`);
@@ -915,7 +916,7 @@ function dispUI(h,u){
   const row=(ax,lab)=>{const v=h[ax+u],sd0=dShown(h,ax,u),sg=!sd0&&dd[ax],sd=sd0||sg;
     return `<div class="pk">${lab}</div>${seg(DAX[ax].map(([k,l])=>[u+':'+ax+':'+k,l]),sd?u+':'+ax+':'+sd:null,'dsd','tight',!!sg)}${sg?ded(u==='T'?'your fairway result':'your approach result'):''}`+(sg?'':
       (sd&&sd!=='O'?`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button class="tog" data-a="dst" data-v="${u}:${ax}:-5" aria-label="5 yards less" style="min-width:56px;min-height:44px;font-size:15px">−5</button><input class="dval" type="number" inputmode="numeric" min="0" max="150" data-dsp="${u}:${ax}" value="${Math.abs(v||0)}" aria-label="${lab} yards" style="flex:1;min-width:0;text-align:center"><button class="tog" data-a="dst" data-v="${u}:${ax}:5" aria-label="5 yards more" style="min-width:56px;min-height:44px;font-size:15px">+5</button><span class="sub" style="white-space:nowrap">yds ${DAX[ax].find(x=>x[0]===sd)[1].toLowerCase()}</span></div>`:''))};
-  return `<div class="pdl"><b>Dispersion</b> · optional · yards from your aim point</div>`+row('x','Left / right')+row('y','Short / long');
+  return `<div class="pdl"><b>Dispersion</b> · optional · yards from your aim point</div>`+row('x','Left / right')+(u==='A'?row('y','Short / long'):'');
 }
 function strikeUI(h,u,lab){
   if(!optOn('strike'))return '';
@@ -1493,7 +1494,7 @@ function calc(rs,tier){
     if(h.gir&&h.gir!=='Y'){const gc=h.gc||1,ok=gc+h.putts<=2?1:0;sh.push({c:'arg',d:h.gd||'?',l:h.gl||'?',sg:hasArg?argG:null,ud:ok,p:h.par,ss:h.ss==null?null:h.ss,mg:mgGet(h,'G'),st:stv(h.sG),mt:h.sG==='M'?h.mG||null:null});
       if(h.ss!=null){const q=ssd[h.ss?1:0];q.n++;q.ud+=ok;if(hasArg){q.sgn++;q.sg+=argG;q.exp+=argU(B,T,GK.indexOf(h.gd),GLK.indexOf(h.gl))}}}
     if(h.par>=4){const hl=ty?(ty<350?'a':ty<400?'b':ty<450?'c':'d'):'?';
-      sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ottV,dv,p:h.par,tc:h.tc||'?',mg:mgGet(h,'T'),st:stv(h.sT),mt:h.sT==='M'?h.mT||null:null,sp:shpOf(h,'T'),dx:h.xT==null?null:h.xT,dy:h.yT==null?null:h.yT})}
+      sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ottV,dv,p:h.par,tc:h.tc||'?',mg:mgGet(h,'T'),st:stv(h.sT),mt:h.sT==='M'?h.mT||null:null,sp:shpOf(h,'T'),dx:h.xT==null?null:h.xT,dy:null})}
   });
   const p=(a,b)=>b?a/b*100:null,k=18/n;
   // ± on each per-18 figure: 18 × the 95% half-width of the per-hole mean (zeros included), clustered by round (see ciMean).
@@ -1903,14 +1904,15 @@ function hmHazards(h,F,p,fr){
 function hmFeats(h,F){return F.filter(f=>f.g.length>1&&hmDense(f.g).some(q=>gpsToLine(q,h.line)<HM_CORR+30))}
 // ---- Dispersion zone on the hole map ----
 // A 2-standard-deviation ellipse (about 86% of shots) around where a club's shots finish, oriented along the shot. Size: your logged
-// dispersion with that club (approach xA/yA with h.ac, tee xT/yT with h.tc) once there are CD_LOGN shots, else the caddy's spread
+// dispersion with that club (approach xA/yA with h.ac, drives xT with h.tc) once there are CD_LOGN shots, else the caddy's spread
 // (yours if typed, else its estimate). Bias from logged shots shifts the zone off the aim point. Width/depth can be set by hand.
 function hmLog(k){const xs=[],ys=[];(state.rounds||[]).forEach(r=>(r.holes||[]).forEach(h=>{if(!h)return;
-  if(h.ac===k&&h.xA!=null&&h.yA!=null){xs.push(h.xA);ys.push(h.yA)}if(h.tc===k&&h.xT!=null&&h.yT!=null){xs.push(h.xT);ys.push(h.yT)}}));
+  if(h.ac===k&&h.xA!=null&&h.yA!=null){xs.push(h.xA);ys.push(h.yA)}if(h.par>=4&&h.tc===k&&h.xT!=null)xs.push(h.xT)}));
   const n=xs.length;if(n<2)return{n};const m=a=>a.reduce((s,x)=>s+x,0)/a.length,sd=(a,u)=>Math.sqrt(a.reduce((s,x)=>s+(x-u)*(x-u),0)/(a.length-1));
-  const bx=m(xs),by=m(ys);return{n,bx,by,sx:Math.max(2,sd(xs,bx)),sy:Math.max(2,sd(ys,by))}}
+  const bx=m(xs),dn=ys.length>=CD_LOGN,by=dn?m(ys):0;return{n,dn,bx,by,sx:Math.max(2,sd(xs,bx)),sy:dn?Math.max(2,sd(ys,by)):null}}
+// Drives log no short/long, so the depth stays the caddy's spread until CD_LOGN approaches with the club give one.
 function hmSpread(k){const cb=cdClub(k),L=hmLog(k);
-  if(L.n>=CD_LOGN)return{carry:cb.carry,sx:L.sx,sy:L.sy,bx:L.bx,by:L.by,ds:'logged',n:L.n};
+  if(L.n>=CD_LOGN)return{carry:cb.carry,sx:L.sx,sy:L.dn?L.sy:cb.sy,bx:L.bx,by:L.by,ds:'logged',n:L.n,dn:L.dn,dds:cb.ds};
   return{carry:cb.carry,sx:cb.sx,sy:cb.sy,bx:0,by:0,ds:cb.ds==='yours'?'yours':'est',n:L.n||0}}
 // Walk the hole line from the point nearest p for dist metres (follows a dogleg); straight at the green when close to it.
 function hmAlong(h,p,dist){const L=h.line;let bi=0,bt=0,bd=Infinity;
@@ -2036,7 +2038,7 @@ function mapPanel(r){
   const wpbar=(gw?`<div class="hmgbar hmwp"><span class="hmc o"><i>${Zs?'Aim':'Spot'}</i><b>${Zs?Zs.a:Math.round(gpsLL(O.p,wpP)*YD)}</b></span>${cell('Front',gw.f)}${cell('Center',gw.c,'c')}${cell('Back',gw.b)}${Zs?'<span></span>':'<button class="tog" data-a="hmclear" aria-label="Clear the tapped spot">✕</button>'}</div>`:'')+'</div>';
   const list=hz.length?`<table class="hmhz"><thead><tr><th>Ahead</th><th>Side</th><th>Front</th><th>Carry</th></tr></thead><tbody>${hz.map(z=>`<tr><td><i class="hmk ${cls[z.k]}"></i>${nm[z.k]}</td><td>${z.side}</td><td>${Math.round(z.f)}</td><td>${Math.round(z.c)}</td></tr>`).join('')}</tbody></table>`:'<div class="sub">No bunkers or water mapped ahead on this hole.</div>';
   const B2=bag(),zc=Zs?Zs.z:null,S=zc?hmSpread(zc.k):null;
-  const zsrc=!zc?'':zc.man?'Sized by hand. Reset to go back to your club’s spread.':S.ds==='logged'?`From your ${S.n} logged shots with this club${Math.abs(S.bx)>=1||Math.abs(S.by)>=1?` (average miss ${cdSide(S.bx,'left','right')}, ${cdSide(S.by,'short','long')}: the zone sits off your aim point by that much)`:''}.`:S.ds==='yours'?'From the spread you typed in Caddy for this club.':`Estimate for a ${S.carry}-yd carry. Log dispersion with this club and the zone switches to your own shots after ${CD_LOGN} (${S.n} so far).`;
+  const zsrc=!zc?'':zc.man?'Sized by hand. Reset to go back to your club’s spread.':S.ds==='logged'?`From your ${S.n} logged shots with this club${Math.abs(S.bx)>=1||Math.abs(S.by)>=1?` (average miss ${cdSide(S.bx,'left','right')}${S.dn?', '+cdSide(S.by,'short','long'):''}: the zone sits off your aim point by that much)`:''}.${S.dn?'':S.dds==='yours'?' Depth is the spread you typed in Caddy.':' Depth is an estimate: drives log left/right only.'}`:S.ds==='yours'?'From the spread you typed in Caddy for this club.':`Estimate for a ${S.carry}-yd carry. Log dispersion with this club and the zone switches to your own shots after ${CD_LOGN} (${S.n} so far).`;
   const lnd=Zs?Zs.land:null,pc=(l,v,cl)=>v?`<span${cl?` class="${cl}"`:''}>${l} <b>${v}%</b></span>`:'';
   const zui=`<div class="hmz"><div class="hmzrow"><label for="hmc">Dispersion zone</label><select id="hmc" data-hmc="1"><option value="">Off</option>${B2.map(c=>`<option value="${esc(c)}"${zc&&zc.k===c?' selected':''}>${esc(clubName(c))} · ${cdClub(c).carry}</option>`).join('')}</select></div>${zc?`
     <div class="hmland"><div class="hmpc">${pc('Green',lnd.green,'g')}${pc('Fairway',lnd.fairway)}${pc('Bunker',lnd.bunker,'bk')}${pc('Water',lnd.water,'wt')}${pc('Rough / other',lnd.other)}</div></div>
@@ -2748,7 +2750,7 @@ function shapeTable(c){
 // plus a scatter. Visible takeaways: any bias clear of its range, and the width that holds about 95% of shots (mean ± 2 SD).
 function dispTable(c){
   const cats=[['ott','Driving','tc'],['app','Approach','ac']].filter(([k])=>c.sh.some(x=>x.c===k&&(x.dx!=null||x.dy!=null)));
-  if(!cats.length)return '<h3>Dispersion</h3><div class="sub">Turn on Dispersion (New round → Hole entry, or Show optional details on a hole), then log how far left/right and short/long of your aim point the tee shot or approach finished.</div>';
+  if(!cats.length)return '<h3>Dispersion</h3><div class="sub">Turn on Dispersion (New round → Hole entry, or Show optional details on a hole), then log how far left/right of your aim point the drive finished, plus short/long on approaches and par 3 tee shots.</div>';
   const mean=a=>a.reduce((p,x)=>p+x,0)/a.length;
   const cell=(a,ax)=>{if(!a.length)return '<td>–</td><td>–</td>';const m=mean(a),e=ciMean(a);return `<td class="${e!=null&&Math.abs(m)>e?'bad':''}">${dTxt(Math.round(m),ax)}${e!=null?`<span class="cn">±${Math.round(e)}</span>`:''}</td><td>${a.length>1?'±'+Math.round(sdOf(a)):'–'}</td>`};
   let t='<h3>Dispersion</h3><div class="cardg"><table class="dense dsp"><thead><tr><th></th><th>n</th><th>L/R avg</th><th>L/R SD</th><th>S/L avg</th><th>S/L SD</th></tr></thead><tbody>',take='',plots='';
@@ -2763,6 +2765,12 @@ function dispTable(c){
     if(wx!=null||wy!=null)tk.push('about 95% of shots land within a window '+[wx!=null?wx+' yds wide':'',wy!=null?wy+' yds deep':''].filter(Boolean).join(' and '));
     if(tk.length)take+=`<div class="note">${lab}: ${tk.join('; ')}.</div>`;
     // Scatter (shots with both axes), aim point at the center, dashed box = mean ± 1 SD.
+    // Drives have left/right only: a strip, dots stacked where they share a value.
+    if(cat==='ott'){if(X.length>=2){const R=Math.max(10,...X.map(Math.abs))*1.1,W=150,H=64,sx=v=>W/2+v/R*(W/2-6),mx=mean(X),sd=sdOf(X),bn={},bk=x=>Math.round(sx(x.dx)/5);
+      const D=a.filter(x=>x.dx!=null);D.forEach(x=>{bn[bk(x)]=(bn[bk(x)]||0)+1});const st=Math.min(5.5,(H-22)/Math.max(1,...Object.values(bn).map(v=>v-1))),at={};
+      plots+=`<figure class="dsc"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${lab} left/right dispersion"><rect x="0.5" y="0.5" width="${W-1}" height="${H-1}" fill="none" stroke="var(--line)"/><line x1="${W/2}" y1="0" x2="${W/2}" y2="${H}" stroke="var(--line)"/><rect x="${sx(mx-sd)}" y="4" width="${sx(mx+sd)-sx(mx-sd)}" height="${H-8}" fill="none" stroke="var(--muted)" stroke-dasharray="3 2"/>`+
+        D.map(x=>{const b=bk(x),i=at[b]=(at[b]||0)+1;return `<circle cx="${sx(x.dx).toFixed(1)}" cy="${(H-9-(i-1)*st).toFixed(1)}" r="2.6" fill="${x.sg==null?'var(--muted)':x.sg>=0?'var(--green)':'var(--red)'}" fill-opacity=".7"/>`}).join('')+
+        `<text x="3" y="10" font-size="8" fill="var(--muted)">L</text><text x="${W-8}" y="10" font-size="8" fill="var(--muted)">R</text></svg><figcaption>${lab} · ±${Math.round(R/1.1)} yds</figcaption></figure>`}return}
     const P=a.filter(x=>x.dx!=null&&x.dy!=null);
     if(P.length>=2){const R=Math.max(10,...P.map(x=>Math.max(Math.abs(x.dx),Math.abs(x.dy))))*1.1,W=150,sx=v=>W/2+v/R*(W/2-6),sy=v=>W/2-v/R*(W/2-6);
       const mx=mean(P.map(x=>x.dx)),my=mean(P.map(x=>x.dy)),dx=sdOf(P.map(x=>x.dx)),dy=sdOf(P.map(x=>x.dy));
@@ -2772,7 +2780,7 @@ function dispTable(c){
         `<text x="${W/2+3}" y="10" font-size="8" fill="var(--muted)">long</text><text x="${W/2+3}" y="${W-3}" font-size="8" fill="var(--muted)">short</text><text x="3" y="${W/2-3}" font-size="8" fill="var(--muted)">L</text><text x="${W-8}" y="${W/2-3}" font-size="8" fill="var(--muted)">R</text></svg><figcaption>${lab} · ±${Math.round(R/1.1)} yds</figcaption></figure>`}
   });
   t+='</tbody></table></div>'+take+(plots?`<div class="dscw">${plots}</div>`:'');
-  return t+'<details class="how"><summary>How this works</summary><div class="sub">Yards from the spot you aimed at (not the flag or the fairway center): left/right and short/long, logged by eye. Avg = your average miss direction (bias), with its 95% range; red = clear of the range, so a real lean rather than noise. SD = spread around that average; about 95% of shots fall within ±2 SD, so the window width is 4 SD. Spread from a handful of shots is itself rough. Rows by tee or approach club; under 5 shots dimmed. Scatter: center = aim point, dashed box = average ± 1 SD, dots green when the shot gained strokes, red when it lost, grey without strokes-gained data. Eyeballed distances tend to understate big misses, so read the spread as a lower bound. Your data only: no published baseline. '+howPm()+'</div></details>';
+  return t+'<details class="how"><summary>How this works</summary><div class="sub">Yards from the spot you aimed at (not the flag or the fairway center): left/right, plus short/long on approaches (par 3 tee shots count as approaches), logged by eye. Drives are left/right only. Avg = your average miss direction (bias), with its 95% range; red = clear of the range, so a real lean rather than noise. SD = spread around that average; about 95% of shots fall within ±2 SD, so the window width is 4 SD. Spread from a handful of shots is itself rough. Rows by tee or approach club; under 5 shots dimmed. Plots: center = aim point (drives: center line, dots stacked), dashed box = average ± 1 SD, dots green when the shot gained strokes, red when it lost, grey without strokes-gained data. Eyeballed distances tend to understate big misses, so read the spread as a lower bound. Your data only: no published baseline. '+howPm()+'</div></details>';
 }
 function strikeTable(c){
   const rated=c.sh.filter(x=>x.st&&['ott','app','arg','putt'].includes(x.c));
@@ -2862,7 +2870,7 @@ const WD={ott:[['d','Hole length',()=>QD.ott],['dv','Drive distance',()=>QB],['l
   arg:[['d','Distance',()=>QD.arg],['l','Lie',()=>GLK.map((k,i)=>[k,GLS[i]])],['ss','Short-sided',()=>[[1,'Short-sided'],[0,'Not short-sided']]]],
   putt:[['d','Distance',()=>QD.putt],['st','Strike',()=>STK],['why','Miss reason',()=>WHYL]]};
 ['ott','app','arg'].forEach((c,i)=>{const u='TAG'[i];WD[c].push(['st','Strike',()=>STK],['mt','Mishit type',()=>MTK[u]])});
-['ott','app'].forEach(c=>{WD[c].push(['sx','Shot shape',()=>SXO],['si','Intended shape',()=>SIO],['bx','Left / right of aim',()=>DBX],['by','Short / long of aim',()=>DBY])});
+['ott','app'].forEach(c=>{WD[c].push(['sx','Shot shape',()=>SXO],['si','Intended shape',()=>SIO],['bx','Left / right of aim',()=>DBX]);if(c==='app')WD[c].push(['by','Short / long of aim',()=>DBY])});
 const WC={ott:'Driving',app:'Approach',arg:'Around the green',putt:'Putting',pen:'Penalties'};
 // Shot shape and dispersion as slicing dimensions (drives and approaches). Execution can carry two keys (e.g. shape miss + double-cross).
 const SXO=[['E','Executed'],['L','Start-line miss'],['S','Shape miss'],['B','Both missed'],['X','Double-cross']];
@@ -3001,9 +3009,9 @@ const QK={ott:'tc',app:'ac'};
 // Strike filter (all categories) and miss-reason filter (putting). 'N' = strike not rated; why matches a cause ('sp') or cause:detail ('sp:H').
 // Shape / dispersion filters (driving and approach): 'N' = not logged; otherwise the shot's slice key(s) must include v.
 const qDim=(x,k,v)=>!v||v==='*'||(v==='N'?wv(x,k)==null:[].concat(wv(x,k)??[]).includes(v));
-const qExt=(x,f)=>!QK[f.c]||(qDim(x,'sx',f.sx)&&qDim(x,'bx',f.bx)&&qDim(x,'by',f.by));
-const QXL=[['sx','Shot shape',SXO],['bx','Left / right of aim',DBX],['by','Short / long of aim',DBY]];
-const qXLab=f=>!QK[f.c]?[]:QXL.filter(([k])=>f[k]&&f[k]!=='*').map(([k,l,o])=>f[k]==='N'?l.toLowerCase()+' not logged':o.find(x=>x[0]===f[k])[1]);
+const qExt=(x,f)=>!QK[f.c]||(qDim(x,'sx',f.sx)&&qDim(x,'bx',f.bx)&&(f.c==='ott'||qDim(x,'by',f.by)));
+const QXL=[['sx','Shot shape',SXO],['bx','Left / right of aim',DBX],['by','Short / long of aim',DBY]],qxl=c=>c==='ott'?QXL.slice(0,2):QXL; // drives: no short/long
+const qXLab=f=>!QK[f.c]?[]:qxl(f.c).filter(([k])=>f[k]&&f[k]!=='*').map(([k,l,o])=>f[k]==='N'?l.toLowerCase()+' not logged':o.find(x=>x[0]===f[k])[1]);
 const qSt=(x,v)=>!v||v==='*'||(v==='N'?!x.st:x.st===stv(v)),qWhy=(x,v)=>!v||v==='*'||(x.why||[]).includes(v);
 function qMatch(x,f){
   if(!qSt(x,f.st)||(f.c==='putt'&&!qWhy(x,f.w))||!qExt(x,f))return false;
@@ -3075,7 +3083,7 @@ function queryPanel(tier,single){
   if(QP[q.c])s+=chips(QP[q.c],q.p||'*','qp');
   s+='<div class="sub">Strike</div>'+chips([['*','Any']].concat(STK,[['N','Not rated']]),stv(q.st)||'*','qst');
   if(q.c==='putt')s+='<div class="sub">Miss reason (missed putts)</div>'+chips([['*','Any putt']].concat(WHYL),q.w||'*','qw');
-  if(QK[q.c])QXL.forEach(([k,l,o])=>{s+='<div class="sub">'+l+'</div>'+chips([['*','Any']].concat(o,[['N','Not logged']]),q[k]||'*','qx'+k)});
+  if(QK[q.c])qxl(q.c).forEach(([k,l,o])=>{s+='<div class="sub">'+l+'</div>'+chips([['*','Any']].concat(o,[['N','Not logged']]),q[k]||'*','qx'+k)});
   s+='<div class="sub">Distance ('+(q.c==='ott'&&q.b==='drive'?'yds, drive length':QU[q.c])+')</div>'+chips([['*','Any']].concat(DD),q.d,'qd');
   if(QL[q.c])s+='<div class="sub">'+(q.c==='ott'?'Tee shot result':'Lie')+'</div>'+chips([['*','Any']].concat(QL[q.c]),q.l,'ql');
   else s+='<div class="sub" style="margin-bottom:8px">Lie: on the green</div>';
@@ -3106,7 +3114,7 @@ function queryPanel(tier,single){
     putt:'Putting = every putt. A putt without a distance is counted under Any but gets no strokes gained.'};
   const unv=q.c==='putt'?'Tour putting is derived from Broadie\'s published table'+cite('broadie2014')+'; handicap tiers are estimates informed by'+cite('sherman','shotscope'):q.c==='arg'?'Tour around-the-green is derived from Broadie Table A-23'+cite('broadie2014')+'; handicap tiers are scaled estimates':'Tour driving and approach expected strokes come from Broadie Table B.1'+cite('broadie2012')+'; handicap tiers are offsets estimated by this app (GIR shaped by'+cite('arccos50','arccosgir')+')';
   s+='</tbody></table><details class="how"><summary>How this works · ⚠ unverified baselines</summary><div class="sub">'+N[q.c]+' Rows follow the current par and lie/result filters. <b>⚠ Unverified:</b> '+unv+'. See Benchmarks for source flags.</div></details>';
-  const F=state.qser||[],cur={c:q.c,b:q.c==='ott'?(q.b||'hole'):undefined,d:q.d,l:q.l,p:q.p,k:QK[q.c]?q.k:undefined,st:q.st,w:q.c==='putt'?q.w:undefined,sx:QK[q.c]?q.sx:undefined,bx:QK[q.c]?q.bx:undefined,by:QK[q.c]?q.by:undefined},dup=F.some(f=>qKey(f)===qKey(cur));
+  const F=state.qser||[],cur={c:q.c,b:q.c==='ott'?(q.b||'hole'):undefined,d:q.d,l:q.l,p:q.p,k:QK[q.c]?q.k:undefined,st:q.st,w:q.c==='putt'?q.w:undefined,sx:QK[q.c]?q.sx:undefined,bx:QK[q.c]?q.bx:undefined,by:q.c==='app'?q.by:undefined},dup=F.some(f=>qKey(f)===qKey(cur));
   s+=`<h3>Strokes gained trend</h3><div class="acts" style="margin:0 0 8px;flex-wrap:wrap"><button data-a="qadd" ${F.length>=5||dup?'disabled':''}>${dup?'Already on chart':F.length>=5?'Chart full (5)':'＋ Add “'+esc(qLabel(cur))+'” to chart'}</button></div>`;
   if(F.length)s+=chips([['r18','Per 18 holes'],['shot','Per shot']],state.qm||'r18','qm')+chips([['1','Raw'],['3','3-round avg'],['5','5-round avg']],String(state.qsm||1),'qsm');
   return s+qChart(tier)+'</div></div>';

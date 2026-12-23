@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     d = dict(sl)
     check('Work on: shape execution rows (drives)', d.get('Driving · Executed') == 27 and d.get('Driving · Shape miss') == 15 and d.get('Driving · Start-line miss') == 12 and d.get('Driving · Double-cross') == 15, sl)
     check('Work on: intended shape rows', d.get('Driving · Intended draw') == 54 and d.get('Approach · Intended fade') == 54, sl)
-    check('Work on: dispersion buckets', d.get('Driving · On line (±5 yds)') == 27 and d.get('Driving · Right distance (±5 yds)') == 54 and d.get('Driving · 15+ yds right') == 15 and d.get('Driving · 6–15 yds right') == 12
+    check('Work on: dispersion buckets', d.get('Driving · On line (±5 yds)') == 27 and d.get('Driving · Right distance (±5 yds)') is None and d.get('Driving · 15+ yds right') == 15 and d.get('Driving · 6–15 yds right') == 12
           and d.get('Approach · 15+ yds short') == 18 and d.get('Approach · Right distance (±5 yds)') == 36 and d.get('Approach · On line (±5 yds)') == 54, sl)
     top = T("() => { const T = window.__SL_TEST; const c = T.calc(T.state.rounds, 'tour'); return T.workSlices(c).filter(x => x.f === 'sx' && x.cat === 'ott').map(x => [x.label, +x.per.toFixed(3)]) }")
     dd = dict(top)
@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     check('Practice tracking reads the double-cross slice', v and v['n'] == 15, v)
     # ---------- Explorer ----------
     T("() => { const T = window.__SL_TEST; T.state.sub = 'expl'; T.act('qc', 'ott'); T.act('qs', 'all'); T.render() }")
-    check('Explorer: shape and dispersion chips for driving', pg.locator('button[data-a=qxsx]').count() == 7 and pg.locator('button[data-a=qxbx]').count() == 7 and pg.locator('button[data-a=qxby]').count() == 7)
+    check('Explorer: shape and dispersion chips for driving', pg.locator('button[data-a=qxsx]').count() == 7 and pg.locator('button[data-a=qxbx]').count() == 7 and pg.locator('button[data-a=qxby]').count() == 0)
     pg.click('button[data-a=qxsx][data-v=X]')
     body = pg.inner_text('.qr')
     check('Filter double-cross: 15 tee shots', '15 tee shots logged' in body and 'double-cross' in body, body[:300])
@@ -50,9 +50,10 @@ with sync_playwright() as pw:
     check('Combine with 15+ yds right: still 15', '15 tee shots logged' in pg.inner_text('.qr'))
     pg.click('button[data-a=qxbx][data-v=C]')
     check('Double-cross within 5 yds: none', '0 tee shots logged' in pg.inner_text('.qr'))
-    pg.click('button[data-a=qxbx][data-v="*"]'); pg.click('button[data-a=qxsx][data-v="*"]'); pg.click('button[data-a=qxby][data-v=N]')
-    check('Short/long not logged: none for drives', '0 tee shots logged' in pg.inner_text('.qr'))
-    pg.click('button[data-a=qxby][data-v="*"]'); pg.click('button[data-a=qxsx][data-v=X]')
+    pg.click('button[data-a=qxbx][data-v="*"]'); pg.click('button[data-a=qxsx][data-v="*"]')
+    T("() => { const T = window.__SL_TEST; T.state.q.by = 'S2'; T.render() }")
+    check('A leftover short/long filter does not hide drives', '54 tee shots logged' in pg.inner_text('.qr'), pg.inner_text('.qr')[:200])
+    pg.click('button[data-a=qxsx][data-v=X]')
     pg.click('button[data-a=qadd]')
     ser = T("window.__SL_TEST.state.qser")
     check('Add to chart keeps the shape filter', len(ser) == 1 and ser[0].get('sx') == 'X', ser)
