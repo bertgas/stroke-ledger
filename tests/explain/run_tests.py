@@ -61,6 +61,21 @@ with sync_playwright() as pw:
     tint = lambda: T("['good', 'bad', 'nz'].map(k => { const e = document.querySelector('main td.' + k); return e && getComputedStyle(e).backgroundColor })")
     l = tint(); pg.emulate_media(color_scheme='dark'); d = tint()
     check('Green and red cells tinted in both modes, grey never', l[0] == 'rgb(227, 246, 234)' and l[1] == 'rgb(253, 233, 233)' and l[2] == 'rgba(0, 0, 0, 0)' and d == ['rgb(11, 51, 32)', 'rgb(67, 21, 23)', 'rgba(0, 0, 0, 0)'], (l, d))
+    # ---------- Under 5 shots: never green or red (as in a 3-hole round) ----------
+    T("""() => { const T = window.__SL_TEST, s = T.state, h = (o) => Object.assign(T.newHole(4), {done: true, fw: 'H', lie: 'F', lt: 1, at: 1, putts: 2, pt: 1, pd: ['d', 'a'], tc: 'D', ac: '7i', sT: 'S', sA: 'S', dl: 150, score: 4, gir: 'Y'}, o);
+      s.rounds = [{id: 'x', date: '2026-12-01', course: 'C', nHoles: 18, yds: Array(18).fill(400), cur: 3, finished: false, holes: [h({ap: 'b', gir: 'S', gd: 'b', gl: 'R', score: 6}), h({ap: 'c', lie: 'R', fw: 'L', score: 3, putts: 1, pd: ['d']}), h({ap: 'd'})].concat(Array.from({length: 15}, () => T.newHole(4)))}]; s.scope = 'all'; s.tier = 'tour' }""")
+    bad = []
+    for sub in ('over', 'break', 'work', 'expl'):
+        bad += T(f"() => {{ const T = window.__SL_TEST; T.state.sub = '{sub}'; T.render(); return [...document.querySelectorAll('.wcell td.good,.wcell td.bad,.wcell .grp .good,.wcell .grp .bad')].filter(e => !/scoring mistakes/.test(e.closest('.wcell').textContent)).map(e => '{sub}: ' + e.closest('.wcell').querySelector('h3').textContent.slice(0, 30) + ' / ' + e.parentElement.textContent.slice(0, 40)) }}")
+    check('3 holes logged: nothing green or red in any table', not bad, bad[:8])
+    T("() => { const T = window.__SL_TEST; T.state.sub = 'break'; T.render() }")
+    op = T("[...document.querySelectorAll('.wcell tr.dim, .wcell .dim')].every(e => getComputedStyle(e).opacity === '1')")
+    check('Small-sample rows stay readable (grey, not faded)', op)
+    # Enough shots: color returns, and GIR and SG agree on the rule
+    T("""() => { const T = window.__SL_TEST, s = T.state; s.rounds = [1, 2, 3].map(k => ({id: 'y' + k, date: '2026-12-0' + k, course: 'C', nHoles: 18, yds: Array(18).fill(400), cur: 18, finished: true,
+      holes: Array.from({length: 18}, (_, i) => Object.assign(T.newHole(4), {done: true, fw: 'H', lie: 'F', lt: 1, at: 1, ap: 'c', dl: 130, putts: 2, pt: 1, pd: [i % 3 ? 'd' : 'e', 'a'], score: i % 9 ? 4 : 5, gir: i % 9 ? 'Y' : 'S', gd: i % 9 ? null : 'b', gl: i % 9 ? null : 'F'}))})); T.render() }""")
+    g = T("(() => { const t = [...document.querySelectorAll('.wcell h3')].find(h => h.textContent.startsWith('Approach by distance')).nextElementSibling, c = [...t.querySelectorAll('tbody tr')].find(r => !r.hidden).cells; return [c[2].className, c[c.length - 1].className, c[c.length - 1].textContent] })()")
+    check('54 greens hit 89%: GIR and SG both green, with a ±', g[0] == 'good' and g[1] == 'good' and '±' in g[2], g)
     check('No page errors', not errs, errs)
     br.close()
 srv.terminate()
