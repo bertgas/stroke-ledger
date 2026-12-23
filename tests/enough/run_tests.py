@@ -15,7 +15,7 @@ SET = """(nr) => { const T = window.__SL_TEST, s = T.state; let q = 11; const r 
   s.activeId = null; s.viewId = 'q0'; s.view = 'summary'; s.scope = 'all'; s.tier = '10'; s.dash = null; s.solid = false; s.sub = 'dash'; T.render() }"""
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8775/'); T = lambda js: pg.evaluate(js)
+    pg.add_init_script('window.__SL_BRK_ALL=true;window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8775/'); T = lambda js: pg.evaluate(js)
     go = lambda sub: T(f"() => {{ const T = window.__SL_TEST; T.state.sub = '{sub}'; T.render() }}")
     few = lambda: T("[...document.querySelectorAll('main tr')].filter(r => r.offsetHeight && [...r.cells].some(c => /few/.test(c.className)) && ![...r.cells].some(c => /good|bad/.test(c.className) || /^nz( up| dn)?$/.test(c.className))).map(r => r.closest('[data-wid]').dataset.wid + ': ' + r.textContent)")
     msg = lambda: pg.inner_text('.solidn') if pg.locator('.solidn').count() else ''

@@ -11,7 +11,7 @@ def check(name, ok, detail=''):
     results.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if not ok else ''))
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8803/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_BRK_ALL=true;window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8803/'); pg.evaluate('localStorage.clear()'); pg.reload()
     H = lambda: pg.evaluate("(() => { const s = window.__SL_TEST.state, r = s.rounds.find(x => x.id === s.activeId); return r.holes[r.cur] })()")
     pg.click('button[data-a=nav][data-v=play]')
     check('Mental game is listed and off by default', pg.locator('.optg .tog:not(.on)[data-v=mental]').count() == 1)

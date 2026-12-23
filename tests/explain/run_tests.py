@@ -11,7 +11,7 @@ def check(name, ok, detail=''):
     results.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if not ok else ''))
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8773/'); pg.evaluate(SETUP); T = lambda js: pg.evaluate(js)
+    pg.add_init_script('window.__SL_BRK_ALL=true;window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8773/'); pg.evaluate(SETUP); T = lambda js: pg.evaluate(js)
     subs = T("[...document.querySelectorAll('.atabs button[data-a=sub]')].map(b => b.dataset.v)"); total = 0
     for view, sub in [('summary', x) for x in subs] + [('caddy', None), ('hist', None), ('bench', None), ('stats', None), ('about', None), ('shot', None)]:
         T(f"() => {{ const T = window.__SL_TEST; T.state.view = '{view}'; {f'T.state.sub = {sub!r};' if sub else ''} T.render() }}")

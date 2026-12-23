@@ -398,7 +398,8 @@ nav button{min-height:50px}
   .wgrid{columns:2 520px;column-gap:22px}
   .wcell{break-inside:avoid;margin-bottom:6px;min-width:0}
   .wcell.wwide{column-span:all}
-  .wg-break{columns:3 330px;column-gap:20px}
+  .wg-drill,.wg-break{columns:3 330px;column-gap:20px}
+  .wg-drill .drbw,.wg-drill .drlk,.wg-drill .w-drtab,.wg-drill .w-putt{column-span:all}
   .wg-break .w-miss{column-span:all;columns:3 330px;column-gap:20px}
   .wg-break .w-miss .mblk{break-inside:avoid}
   .cmpgrid{columns:3 330px;column-gap:20px}.cmpg{break-inside:avoid;margin-bottom:10px}
@@ -565,17 +566,19 @@ input.dval{border:0!important;border-bottom:2px solid var(--ink)!important;borde
 /* Layers (Analysis → area → distance → hole) */
 .lay{display:flex;align-items:center;gap:4px;min-height:36px;width:100%;margin:0;padding:0;border:0;background:none}.lay>i{flex:none;font-style:normal;color:var(--muted);font-size:13px}
 .lay .ly{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 12.5px/1.1 "Geist",system-ui,sans-serif;border-radius:9px;padding:0 8px;min-height:36px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid transparent;background:none;letter-spacing:0;text-transform:none}
-.lay .done{color:var(--green);border-color:var(--green);background:var(--green-soft);width:auto}.lay .cur{background:var(--ink);color:var(--bg)}.lay .next{border:1px dashed var(--muted);color:var(--ink)}.lay .far{color:var(--muted);padding:0 3px}@media(max-width:374px){.lay{gap:1px}.lay .ly{padding:0 4px;font-size:11px;letter-spacing:-.01em}.lay .far{padding:0 1px}.drt b{font-size:17px}}.drl+.sub{margin-top:8px}
-.lay small{font:600 9px/1 "Geist",system-ui,sans-serif;color:var(--green);margin-bottom:2px}
-.layn{font-size:13px;line-height:1.35;margin:3px 0 8px}.layn span{color:var(--muted)}.layn span::after{content:" · "}.layn b{color:var(--green)}
+.lay .done{color:var(--pos);border-color:var(--green);background:var(--green-soft);width:auto}.lay .cur{background:var(--ink);color:var(--bg)}.lay .next{border:1px dashed var(--muted);color:var(--ink)}.lay .far{color:var(--muted);padding:0 3px}@media(max-width:374px){.lay{gap:1px}.lay .ly{padding:0 4px;font-size:11px;letter-spacing:-.01em}.lay .far{padding:0 1px}.drt b{font-size:17px}}.drl+.sub{margin-top:8px}
+.lay small{font:600 9px/1 "Geist",system-ui,sans-serif;color:var(--pos);margin-bottom:2px}
+.layn{font-size:13px;line-height:1.35;margin:3px 0 8px}.layn span{color:var(--muted)}.layn span::after{content:" · "}.layn b{color:var(--pos)}
 .drh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 0}.drh h2{margin:0;font-size:25px;line-height:1.1}.drh h2 small{display:block;font:400 13px/1.35 "Geist",system-ui,sans-serif;color:var(--muted);letter-spacing:0;margin-top:3px}.drh>div{text-align:right}.drh>div>b{display:block;font-size:26px;line-height:1}.drh .sub{white-space:nowrap}
 .drts{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin:0 0 10px}.drt{border:1px solid var(--edge);border-radius:10px;padding:7px 8px;min-width:0}.drt span,.drt small{display:block;font-size:11px;line-height:1.25;color:var(--muted)}.drt b{display:block;font-size:19px;line-height:1.2}
 .drsw{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 2px}.drsw .seg{flex:0 0 178px}
 .drb{position:relative;display:flex;gap:3px;margin-top:4px}.drz{position:absolute;left:0;right:0;height:1px;background:var(--muted)}.drb{justify-content:center}.drc{position:relative;flex:1;min-width:0;max-width:104px;padding:0;border:0;background:none;color:var(--ink);border-radius:8px}.drc:active{background:var(--green-soft)}
-.drc i{position:absolute;left:3px;right:3px;border-radius:4px;background:var(--nz)}.drc i.p{background:var(--pos-bar)}.drc i.n{background:var(--neg-bar)}.drc b{position:absolute;left:-4px;right:-4px;text-align:center;font-size:13.5px;line-height:16px}.drc span{position:absolute;left:-3px;right:-3px;bottom:0;height:34px;font-size:12px;line-height:15px;font-weight:600;color:var(--green)}.drc small{display:block;font-size:9.5px;line-height:13px;font-weight:400;color:var(--muted)}
-.tapn{font-size:12px;color:var(--muted);margin:4px 0 6px}.lk{border:0;background:none;padding:0;margin:0;min-height:0;font:inherit;color:inherit;text-align:left;letter-spacing:0}.lk i,.drgo i,.drr>i{font-style:normal;font-weight:700;color:var(--green)}.brow .lk i{font-size:13px}.drdm{margin:0 0 4px}.drdm button{min-height:36px!important;font-size:12.5px;padding:0 4px}.drbw{overflow-x:auto}.drb.many .drc span{font-size:11px}
-.drhd{font-size:13px;margin:6px 0 4px}.drhd span{color:var(--muted)}.dra{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}.dra button{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;padding:6px 11px;border:1px solid var(--green);border-radius:11px;background:var(--green-soft);color:var(--ink);font-size:13.5px;font-weight:600;text-align:left}.dra i{font-style:normal;color:var(--green)}.dra b{font-size:16px}@media(min-width:900px){.dra{grid-template-columns:repeat(4,1fr)}}.rup .lk i,.rup.drr>i{color:var(--pos-on)}.rdn .lk i,.rdn.drr>i{color:var(--neg-on)}.tapr{cursor:pointer}
-.drgo{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--green);border-radius:12px;background:var(--green-soft);color:var(--ink);padding:8px 12px;margin:0 0 8px;min-height:48px}.drgo b,.drgo span{grid-column:1;font-size:14px;line-height:1.25}.drgo span{font-size:12px;color:var(--muted);font-weight:400}.drgo i{grid-column:2;grid-row:1/3;font-size:20px}
+.drc i{position:absolute;left:3px;right:3px;border-radius:4px;background:var(--nz)}.drc i.p{background:var(--pos-bar)}.drc i.n{background:var(--neg-bar)}.drc b{position:absolute;left:-4px;right:-4px;text-align:center;font-size:13.5px;line-height:16px}.drc span{position:absolute;left:-3px;right:-3px;bottom:0;height:34px;font-size:12px;line-height:15px;font-weight:600;color:var(--pos)}.drc small{display:block;font-size:9.5px;line-height:13px;font-weight:400;color:var(--muted)}
+.tapn{font-size:12px;color:var(--muted);margin:4px 0 6px}.lk{border:0;background:none;padding:0;margin:0;min-height:0;font:inherit;color:inherit;text-align:left;letter-spacing:0}.lk i,.drgo i,.drr>i{font-style:normal;font-weight:700;color:var(--pos)}.brow .lk i{font-size:13px}.rup .lk i,.rup.drr>i{color:var(--pos-on)}.rdn .lk i,.rdn.drr>i{color:var(--neg-on)}.tapr{cursor:pointer}.drdm{margin:0 0 4px}.drdm button{min-height:36px!important;font-size:12.5px;padding:0 4px}.drbw{overflow-x:auto}.drb.many .drc span{font-size:11px}
+.drhd{font-size:13px;margin:6px 0 4px}.drhd span{color:var(--muted)}.dra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}.dra>button{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:168px;padding:12px;border:1px solid var(--edge);border-radius:14px;background:var(--bg);color:var(--ink);font-size:12.5px;line-height:1.3;font-weight:400;text-align:left}
+.dra>.rup{background:var(--pos-bg);border-color:transparent}.dra>.rdn{background:var(--neg-bg);border-color:transparent}.dra .drn{display:flex;justify-content:space-between;align-items:center;font-size:15.5px;font-weight:700}.dra i{font-style:normal;font-size:20px;line-height:1;color:var(--pos)}.dra .rup i{color:var(--pos-on)}.dra .rdn i{color:var(--neg-on)}.dra>button>b{font-size:32px;line-height:1.1}.dra small{margin-top:auto;font-size:11.5px;color:var(--muted)}.dra .rup small,.dra .rdn small{color:var(--cn-on)}
+.wg-drill .w-compare h3 button{margin-left:auto}@media(min-width:900px){.dra{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.drgo{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--green);border-radius:12px;background:var(--green-soft);color:var(--ink);padding:8px 12px;margin:0 0 8px;min-height:48px}.drgo b,.drgo span{grid-column:1;font-size:14px;line-height:1.25}.drgo span{font-size:12px;color:var(--cn-on);font-weight:400}.drgo i{grid-column:2;grid-row:1/3;font-size:20px}
 .drfl{display:flex;flex-direction:column;gap:5px;margin:0 0 8px}.drfl button,.drsw button{min-height:36px!important;font-size:13px}.lay4 .ascope{display:none}.drl{display:flex;flex-direction:column;gap:3px}.drr{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 10px;border:1px solid var(--edge);border-radius:10px;background:none;color:var(--ink);text-align:left;font-size:14px;line-height:1.25}.drr small{display:block;font-size:12px;color:var(--muted);font-weight:400}
 .drr.rup{background:var(--pos-bg)}.drr.rdn{background:var(--neg-bg)}.drr.rup small,.drr.rdn small{color:var(--cn-on)}.drs .drr{grid-template-columns:minmax(0,1fr) auto}.drs .on{outline:2px solid var(--ink);outline-offset:-1px}.drs em{font-style:normal;font-size:12px;font-weight:600}.drmore{width:100%;margin-top:6px}
 /* Section headers: what is needed (or what was logged) gets its own line under the title, so it is never cut off. */
@@ -3317,6 +3320,27 @@ function queryPanel(tier,single){
   if(F.length)s+=chips([['r18','Per 18 holes'],['shot','Per shot']],state.qm||'r18','qm')+chips([['1','Raw'],['3','3-round avg'],['5','5-round avg']],String(state.qsm||1),'qsm');
   return s+qChart(tier)+'</div></div>';
 }
+// You vs the benchmark, one row per metric. ms0 = which metrics; ttl = heading.
+function cmpPanel(x,ms0,ttl){const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
+  const isT=tier==='tour',ncol=(isT?4:5)+(hasP?1:0);
+  const hdr='<thead><tr><th>Metric</th><th>You</th>'+(hasP?'<th>Pers</th>':'')+(isT?'<th>Tour</th>':`<th>${TS[tier]}</th>`)+'<th>Edge</th>'+(isT?'':'<th>Tour</th>')+'</tr></thead>';
+  const rowOf=m=>{
+    const v=c.m[m.id],b=B[m.id],pv=P&&P.m[m.id],f=x=>x==null?'–':x.toFixed(m.dec)+m.u;
+    let dl='–',cl='nz few';
+    if(v!=null){const e=m.d==='hi'?v-b:b-v,r=+e.toFixed(m.dec);dl=sg(e,m.dec)+m.u;cl=metCls(c,m,b)}
+    // With counts on, every metric gets exactly one count line (an empty-state line when there is nothing to count yet),
+    // so the grouped tables on wide screens keep matching row heights.
+    const cn=state.showCnt?(c.cnt[m.id]||[0,0]):null;
+    let t=`<tr${cn?' class="hc"':''}><td>${m.l}</td><td><b>${f(v)}</b></td>${hasP?`<td>${f(pv)}</td>`:''}<td>${f(b)}</td><td class="${cl}">${dl}</td>${isT?'':`<td>${f(T[m.id])}</td>`}</tr>`;
+    if(cn){const L=CNTL[m.id]||['','of','logged'];t+=`<tr class="cntr"><td colspan="${ncol}">${cn[1]?`${cn[0]} ${L[0]} ${L[1]} ${cn[1]} ${L[2]}`:`no ${L[2]} yet`}</td></tr>`}
+    return t};
+  const groups=[];ms0.forEach(m=>{let g=groups.find(x=>x[0]===m.g);if(!g)groups.push(g=[m.g,[]]);g[1].push(m)});
+  s+='<h3 style="display:flex;justify-content:space-between;align-items:center">'+ttl+' '+togBtn+'</h3>';
+  // Phones: one table with group rows (unchanged). Wide screens: one compact table per group, flowing into columns.
+  s+='<div class="m-only"><table>'+hdr+'<tbody>'+groups.map(([g,ms])=>`<tr class="grp"><td colspan="${ncol}">${g}</td></tr>`+ms.map(rowOf).join('')).join('')+'</tbody></table></div>';
+  s+='<div class="d-only cmpgrid">'+groups.map(([g,ms])=>`<div class="cmpg"><div class="cmph">${g}</div><table class="dense">${hdr}<tbody>${ms.map(rowOf).join('')}</tbody></table></div>`).join('')+'</div>';
+  s+='<details class="how"><summary>How this works</summary><div class="sub">Edge: green + means better than the benchmark, red − means worse, whether the metric is higher-is-better or lower-is-better; grey = too few to say (under 5) or inside its 95% range. On % rows it is the gap in percentage points (You − benchmark), not a relative change.</div></details>';
+  return s}
 // ---------- Analysis widgets ----------
 // Every Analysis section is a widget: the fixed tabs (Overview, Breakdown, ...) and the custom Dashboard render from this one registry,
 // so a number shown on the Dashboard is always the same number as on its tab. x = {c, rs, tier, B, T, single, P, hasP, togBtn}.
@@ -3394,26 +3418,8 @@ const WR={
   s+=proxTable(c,'Proximity around the green (missed GIR)',GK.map((x,i)=>{const g=c.npx[x],pg=P&&P.npx[x];return{l:GL[i],n:g.n,v:g.v,you:g.n?g.sum/g.n:null,pers:pg&&pg.n?pg.sum/pg.n:null,base:B['pg'+x],tour:T['pg'+x]}}),'Shots',hasP);
   s+='<details class="how"><summary>How this works</summary><div class="sub">Distance from hole after the chip or pitch on a missed green (0 for a chip-in). Tour values are informed by leaderboard proximity stats scaled toward a field average, not the field average itself — treat as directional.</div></details>';
   return s},
-  compare:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
-  const isT=tier==='tour',ncol=(isT?4:5)+(hasP?1:0);
-  const hdr='<thead><tr><th>Metric</th><th>You</th>'+(hasP?'<th>Pers</th>':'')+(isT?'<th>Tour</th>':`<th>${TS[tier]}</th>`)+'<th>Edge</th>'+(isT?'':'<th>Tour</th>')+'</tr></thead>';
-  const rowOf=m=>{
-    const v=c.m[m.id],b=B[m.id],pv=P&&P.m[m.id],f=x=>x==null?'–':x.toFixed(m.dec)+m.u;
-    let dl='–',cl='nz few';
-    if(v!=null){const e=m.d==='hi'?v-b:b-v,r=+e.toFixed(m.dec);dl=sg(e,m.dec)+m.u;cl=metCls(c,m,b)}
-    // With counts on, every metric gets exactly one count line (an empty-state line when there is nothing to count yet),
-    // so the grouped tables on wide screens keep matching row heights.
-    const cn=state.showCnt?(c.cnt[m.id]||[0,0]):null;
-    let t=`<tr${cn?' class="hc"':''}><td>${m.l}</td><td><b>${f(v)}</b></td>${hasP?`<td>${f(pv)}</td>`:''}<td>${f(b)}</td><td class="${cl}">${dl}</td>${isT?'':`<td>${f(T[m.id])}</td>`}</tr>`;
-    if(cn){const L=CNTL[m.id]||['','of','logged'];t+=`<tr class="cntr"><td colspan="${ncol}">${cn[1]?`${cn[0]} ${L[0]} ${L[1]} ${cn[1]} ${L[2]}`:`no ${L[2]} yet`}</td></tr>`}
-    return t};
-  const groups=[];MET.forEach(m=>{let g=groups.find(x=>x[0]===m.g);if(!g)groups.push(g=[m.g,[]]);g[1].push(m)});
-  s+='<h3 style="display:flex;justify-content:space-between;align-items:center">Comparison '+togBtn+'</h3>';
-  // Phones: one table with group rows (unchanged). Wide screens: one compact table per group, flowing into columns.
-  s+='<div class="m-only"><table>'+hdr+'<tbody>'+groups.map(([g,ms])=>`<tr class="grp"><td colspan="${ncol}">${g}</td></tr>`+ms.map(rowOf).join('')).join('')+'</tbody></table></div>';
-  s+='<div class="d-only cmpgrid">'+groups.map(([g,ms])=>`<div class="cmpg"><div class="cmph">${g}</div><table class="dense">${hdr}<tbody>${ms.map(rowOf).join('')}</tbody></table></div>`).join('')+'</div>';
-  s+='<details class="how"><summary>How this works</summary><div class="sub">Edge: green + means better than the benchmark, red − means worse, whether the metric is higher-is-better or lower-is-better; grey = too few to say (under 5) or inside its 95% range. On % rows it is the gap in percentage points (You − benchmark), not a relative change.</div></details>';
-  return s},
+  compare:x=>cmpPanel(x,MET,'Comparison'),
+  scoremet:x=>cmpPanel(x,MET.filter(m=>/^Scoring/.test(m.g)),'Scoring vs benchmark'),
   miss:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   // .mblk = plain blocks on phones; on wide screens each stays whole when Miss pattern flows into columns.
   s+='<div class="mblk"><h3>Miss pattern</h3><div class="sub">Fairways (par 4 and 5)</div>'+stack([['Hit',c.fw.H,'var(--green)'],['Left',c.fw.L,'var(--amber)'],['Right',c.fw.R,'var(--blue)']].concat(c.fw.G?[['Drove green',c.fw.G,'var(--violet)']]:[]))+(c.fw.G?'<details class="how"><summary>How this works</summary><div class="sub">Driven greens are left out of fairways hit % (this app\'s own convention).</div></details>':'')+'</div>';
@@ -3495,7 +3501,9 @@ function dashView(x){
 }
 // Sections that need the full width on wide screens (many columns or a chart with its controls).
 const WIDE=new Set(['holes','compare','query']);
-const TABW={over:['whs','drive','level','sgradar','sgbars','patterns','cond'],work:['work','focus','t5'],expl:['query','trend'],holes:['holes'],
+// Breakdown shows only the four area tiles: its tables live on the area pages (drArea). The list below is what those pages have to cover;
+// tests can still render it in one go (window.__SL_BRK_ALL).
+const TABW={over:['whs','drive','level','sgradar','sgbars','patterns','scoremet','cond'],work:['work','focus','t5'],expl:['query','trend'],holes:['holes'],
   break:['putt','puttwhy','strike','mental','shape','disp','appgir','clubsg','appclub','arg','ss','prox','proxarg','compare','miss']};
 // ---------- Layers ----------
 // Analysis → an area → one group of shots → one hole. state.drill.v is the path: 'app', 'app|l:R', 'app|l:R|round id:hole:putt'. The path bar
@@ -3549,7 +3557,7 @@ function drTable(x,a,dim,S0,go){
   if(!R.length)return '';
   return `<table class="dense drtb"><thead><tr><th>${DRDIM[a].find(d=>d[0]===dim)[1]}</th><th>n</th>${rt?`<th>${{ott:'FW',app:'GIR',arg:'U&D',putt:'Make'}[a]}</th>`:''}${pr?'<th>Pers</th>':''}${bs?`<th>${isT?'Tour':TS[tier]}</th>${isT?'':'<th>Tour</th>'}`:''}<th>SG/shot</th><th>SG /18</th></tr></thead><tbody>`+
     R.map(r=>{const v=a+'|'+drKey(dim,r.k),pc=z=>z==null?'–':z.toFixed(0)+'%';
-      return `<tr class="${r.n<5?'dim':''}${go?' tapr':''}"${go?` data-a="drill" data-v="${esc(v)}"`:''}><td>${go?`<button class="lk" data-a="drill" data-v="${esc(v)}" aria-label="${esc(r.l)}: see every ${DRW[a][0]}">${esc(r.l)} <i>›</i></button>`:esc(r.l)}</td><td>${r.n}</td>${rt?`<td class="${r.base!=null?clsP(r.hit,r.g,r.base):''}"><b>${pc(r.rate)}</b></td>`:''}${pr?`<td>${pc(r.pers)}</td>`:''}${bs?`<td>${pc(r.base)}</td>${isT?'':`<td>${pc(r.tour)}</td>`}`:''}<td>${r.per==null?'–':sg(r.per,2)}</td><td class="${r.cl}">${r.sg==null?'–':sg(r.sg,1)}${r.e18!=null?`<span class="cn">±${r.e18.toFixed(1)}</span>`:''}</td></tr>`}).join('')+'</tbody></table>';
+      return `<tr class="${r.n<5?'dim':''}${go?' tapr':''}"${go?` data-a="drill" data-v="${esc(v)}"`:''}><td>${go?`<button class="lk" data-a="drill" data-v="${esc(v)}" aria-label="${esc(r.l)}: see every ${DRW[a][0]}">${esc(r.l)} <i>›</i></button>`:esc(r.l)}</td><td>${r.n}</td>${rt?`<td class="${r.base!=null?clsP(r.hit,r.g,r.base):''}"><b>${pc(r.rate)}</b>${state.showCnt&&r.g?`<span class="cn">${r.hit}/${r.g}</span>`:''}</td>`:''}${pr?`<td>${pc(r.pers)}</td>`:''}${bs?`<td>${pc(r.base)}</td>${isT?'':`<td>${pc(r.tour)}</td>`}`:''}<td>${r.per==null?'–':sg(r.per,2)}</td><td class="${r.cl}">${r.sg==null?'–':sg(r.sg,1)}${r.e18!=null?`<span class="cn">±${r.e18.toFixed(1)}</span>`:''}</td></tr>`}).join('')+'</tbody></table>';
 }
 // Strokes gained per 18 for each group, as bars up (gained) and down (lost) from one line. Each bar opens that group's shots.
 function drBars(x,a,dim){
@@ -3559,6 +3567,12 @@ function drBars(x,a,dim){
     return `<button class="drc${/few/.test(d.cl)?' fewr':''}" data-a="drill" data-v="${esc(a+'|'+drKey(dim,d.k))}" aria-label="${esc(d.l)}: ${d.sg==null?'no strokes gained':sg(d.sg,1)+' per 18'}, ${d.n} ${DRW[a][d.n===1?0:1]}. See each one"><i class="${neg?'n':v>.05?'p':'z'}" style="top:${(neg?z:z-h).toFixed(1)}px;height:${h.toFixed(1)}px"></i><b class="${d.cl}" style="top:${(neg?z+h+2:z-h-18).toFixed(1)}px">${d.sg==null?'–':sg(d.sg,1)}</b><span>${esc(d.l)}<small>${d.n} shot${d.n===1?'':'s'}</small></span></button>`}).join('')}</div></div><div class="tapn">Strokes per 18 vs ${TL[tier]}${what?', '+what:''}. Tap a bar to see its ${DRW[a][1]}.</div>`;
 }
 const drMT=(c,m,x)=>{const v=c.m[m.id];return drTile(m.l,v==null?'–':v.toFixed(m.dec)+m.u,TS[x.tier]+(x.tier==='tour'||x.tier==='0'?'':' hcp')+' '+x.B[m.id].toFixed(m.dec)+m.u,v==null?'':metCls(c,m,x.B[m.id]))},drM=id=>MET.find(m=>m.id===id);
+// Breakdown's first screen: one tile per area, with its costliest group, so it says where to go next.
+function brkTiles(x){
+  const{c}=x,ST={ott:()=>c.m.fir==null?'':Math.round(c.m.fir)+'% fairways',app:()=>c.m.gir==null?'':Math.round(c.m.gir)+'% greens',arg:()=>c.m.scr==null?'':Math.round(c.m.scr)+'% scrambling',putt:()=>c.m.putts18==null?'':c.m.putts18.toFixed(1)+' putts / 18'},IN={ott:'length, result, club',app:'distance, lie, club, par',arg:'distance, lie, short-sided',putt:'distance, misses, strike'};
+  return `<div class="drhd"><b>Tap an area</b> <span>for its pictures, tables and every shot</span></div><div class="dra">${['ott','app','arg','putt'].map(a=>{const v=c.sg[a],e=c.ci[a],n=c.sh.filter(q=>q.c===a).length,W=DRDIM[a].filter(d=>d[0]==='d'||d[0]==='l').flatMap(([d])=>drRows(x,a,d).map(r=>[a==='ott'&&d==='d'?r.l+' yd holes':drD(a,drKey(d,r.k)),r.sg,r.n])).filter(r=>r[1]!=null&&r[1]<=-.05&&r[2]>=5).sort((p,q)=>p[1]-q[1])[0];
+    return `<button class="${dir(v)===' up'?'rup':dir(v)===' dn'?'rdn':''}" data-a="drill" data-v="${a}" aria-label="${DRN[a]}, ${sg(v,1)} per 18. Open"><span class="drn">${a==='arg'?DRS[a]:DRN[a]}<i>›</i></span><b class="${clsE(v,e,undefined,c.n)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</b><span>${[ST[a](),n+' shots'].filter(Boolean).join(' · ')}</span><span>${W?`Costliest: ${esc(W[0])} <b>${sg(W[1],1)}</b>`:n?'No group losing strokes':'Nothing logged yet'}</span><small>Next: ${IN[a]}</small></button>`}).join('')}</div>`;
+}
 function drArea(x,a){
   const{c,tier}=x,S=c.sh.filter(q=>q.c===a),only={...c,sh:S},pic=state.pv!=='tab',cell=(id,h)=>h?`<div class="wcell w-${id}" data-wid="${id}">${h}</div>`:'',one=(id,n)=>cell(id,n?WR[id](x):'');
   const D=state.drill,dims=DRDIM[a],dim=dims.some(d=>d[0]===D.dim)?D.dim:'d',e=c.ci[a],val=c.sg[a];
@@ -3571,7 +3585,7 @@ function drArea(x,a){
     drMT(c,drM('scr'),x)+drTile('Up and down',S.length?Math.round(ud/S.length*100)+'%':'–',ud+' of '+S.length)+(lv.length?drTile('Left after',Math.round(drAvg(lv))+' ft','avg first putt'):''))+'</div>';
   if(!S.length)return s+`<div class="empty">No ${DRW[a][1]} logged in these rounds.</div>`;
   s+=`<div class="drsw">${dims.length>1?'<b>Group by</b>':'<b>By distance</b>'}${seg([['pic','Picture'],['tab','Table']],pic?'pic':'tab','pv','sm')}</div>${dims.length>1?`<div class="drdm">${seg(dims.map(([k,l,z])=>['dim:'+k,z||l]),'dim:'+dim,'drf','sm')}</div>`:''}`;
-  s+='<div class="wgrid wg-drill">'+(pic?drBars(x,a,dim):a==='putt'?cell('putt',WR.putt(x)):cell('drtab',drTable(x,a,dim,null,true)+`<div class="tapn">Tap a row to see its ${DRW[a][1]}</div>`));
+  s+='<div class="wgrid wg-drill">'+(pic?drBars(x,a,dim):a==='putt'?cell('putt',WR.putt(x)):cell('drtab',`<h3>${DRN[a]} by ${dims.find(d=>d[0]===dim)[1].toLowerCase()}</h3>`+drTable(x,a,dim,null,true)+`<div class="tapn">Tap a row to see its ${DRW[a][1]}</div>`+drHow(a)));
   const got=drRows(x,a,dim).reduce((p,r)=>p+(r.sg||0),0),miss=S.filter(q=>drVal(q,dim)==='?').length,off=S.filter(q=>q.cnt===0&&q.sg!=null).length;
   const why=[miss&&drCnt(S.filter(q=>drVal(q,dim)==='?')).length?'some shots aren\'t logged for this':'',a==='app'&&Math.abs(c.sg.appArg)>.05?'some approaches can\'t be split from the chip that followed':''].filter(Boolean);
   if(Math.abs(got-val)>=.1&&why.length)s+=`<div class="sub">These add up to ${sg(got,1)}, not ${sg(val,1)}: ${why.join(', and ')}.</div>`;
@@ -3581,9 +3595,14 @@ function drArea(x,a){
   const zero=Object.fromEntries(PK.map(k=>[k,{S:0,O:0,L:0,R:0}])),clubs=cell('clubsg',S.some(q=>drVal(q,'k')!=='?')?clubSgTable(only):'');
   s+=a==='putt'?cell('puttwhy',puttWhyTable(only)):a==='ott'?one('drive',c.dd.n)+clubs+cell('miss','<h3>Fairway misses</h3>'+stack([['Hit',c.fw.H,'var(--green)'],['Left',c.fw.L,'var(--amber)'],['Right',c.fw.R,'var(--blue)']].concat(c.fw.G?[['Drove green',c.fw.G,'var(--violet)']]:[]))):
     a==='app'?cell('appgrid',appGrid(c,tier))+one('appclub',1)+clubs+one('prox',S.some(q=>q.px!=null))+cell('miss','<h3>Where approaches finish</h3>'+greenMatrix(c.gm)+missTables({...c,pmb:zero})):one('ss',1)+one('proxarg',lv.length);
+  s+=cell('compare',cmpPanel(x,MET.filter(m=>({ott:['fir','pen18'],app:['gir'],arg:['scr']}[a]||['putts18','ppg','one','three']).includes(m.id)),'You vs '+TL[tier]));
+  if(a==='putt'){const t=missTables(c),i=t.indexOf('<h3>Missed putts');if(i>=0)s+=cell('miss',t.slice(i))}
   s+=cell('strike',strikeTable(only))+(a==='ott'||a==='app'?cell('shape',shapeTable(only))+cell('disp',dispTable(only)):'')+cell('mental',mentalTable(only))+'</div>';
-  return s+`<button class="drgo" data-a="drq" data-v="${a}"><b>Combine filters${a==='putt'?': strike, miss reason':': '+(a==='arg'?'lie, strike':'club, par, strike, shape')}</b><span>Opens Explorer, set to ${QN[a].toLowerCase()} (leaves this page)</span><i>›</i></button>`;
+  return s+`<button class="drgo" data-a="drq" data-v="${a}"><b>Combine filters${a==='putt'?': strike, miss reason':': '+(a==='arg'?'lie, strike':'club, par, strike, shape')}</b><span>Opens Explorer, set to ${QN[a].toLowerCase()} (leaves this page)</span><i>›</i></button><details class="how"><summary>How this works · ⚠ approximation</summary><div class="sub">Bucket-based strokes gained is an approximation: distances are ranges and green speed is not captured. Baselines are estimates; edit them in Reference → Benchmarks.</div></details>`;
 }
+const drHow=a=>a==='app'?'<details class="how"><summary>How this works</summary><div class="sub">GIR here = the approach finished on the green. The benchmark GIR % is adjusted for the lie and distance mix you actually faced (the <100 yd split and lie adjustments are estimates). Strokes gained is approach only where around-the-green data exists, otherwise approach plus short game, after putting.</div></details>':
+  a==='arg'?'<details class="how"><summary>How this works</summary><div class="sub">Up-and-down = holed in 2 strokes from off the green (shots before the first putt plus putts). The Tour baseline is derived from Broadie Table A-23; handicap levels scale it by their scrambling baseline (estimate). Strokes gained is the chip or pitch only, after putting.</div></details>':
+  a==='ott'?'<details class="how"><summary>How this works</summary><div class="sub">Strokes gained off the tee = expected strokes from the tee at the hole\'s length, minus 1, minus expected strokes from where the drive finished. It needs the tee yardage; par 5s also need yards left. Drives without those are counted but show no strokes gained. FW = fairways hit, leaving out driven greens.</div></details>':'';
 // What happened on one shot, in words. h = the hole it was on.
 const DRF={OL:'long-left',O:'long',OR:'long-right',L:'missed left',Y:'on the green',R:'missed right',SL:'short-left',S:'short',SR:'short-right'},drIn=(K,L,v)=>{const n=K.indexOf(v);return n<0?'':L[n]};
 function drSay(q,h){
@@ -3651,17 +3670,18 @@ function viewSummary(){
   const B=bench(tier),T=bench('tour');
   const single=rs.length===1?rs[0]:null;
   const P=personalStats(rs,tier),hasP=!!P;
-  if(drillAt())return s+drillView({c,rs,tier,B,T,single,P,hasP,togBtn:''});
+  if(drillAt())return s+drillView({c,rs,tier,B,T,single,P,hasP,togBtn});
   // Several rounds: lead with the average (per round when every round is a complete 18; otherwise per 18 holes played, so
   // 9-hole and unfinished rounds don't drag it down). Totals stay one tap away.
   const all18=rs.every(r=>r.nHoles===18&&doneCount(r)===18),aSc=c.sc*18/c.n,aRel=c.rel*18/c.n,rel1=v=>Math.abs(v)<0.05?'E':(v>0?'+':'−')+Math.abs(v).toFixed(1);
   s+=`<div class="head"><div><div class="sub">${single?esc(single.course)+' · '+single.date+' · '+c.n+' holes':rs.length+' rounds · '+c.n+' holes · avg per '+(all18?'round':'18')}</div><div class="score">${single?c.sc:aSc.toFixed(1)}<small>${single?relStr(c.rel):rel1(aRel)}${c.n<18&&single?' thru '+c.n:''}</small></div></div>
   <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18 ${cite('broadie2012')}</div>${(k=>state.solid&&sub!=='expl'&&sub!=='holes'&&(/few/.test(k)||c.n<SOLID_C)?`<span class="sub tooe">not enough data yet${c.ci.tot!=null?' (±'+c.ci.tot.toFixed(1)+')':''}</span>`:`<b class="${k}">${sg(c.sg.tot,1)}${c.ci.tot!=null?`<span class="cn">±${c.ci.tot.toFixed(1)}</span>`:''}</b>`)(clsE(c.sg.tot,c.ci.tot,undefined,c.n))}</div></div>
-  <div class="hxr">${single?'<span></span>':`<details class="tots"><summary>Totals</summary>${c.sc} strokes, ${relStr(c.rel)} to par, over ${c.n} holes in ${rs.length} rounds</details>`}${sub==='break'?togBtn:''}<details class="how"><summary>How this works</summary><div class="sub">Green + = gained vs benchmark, red − = strokes lost.${hasP?' Pers = your rounds before this one.':''}</div></details></div>`;
+  <div class="hxr">${single?'<span></span>':`<details class="tots"><summary>Totals</summary>${c.sc} strokes, ${relStr(c.rel)} to par, over ${c.n} holes in ${rs.length} rounds</details>`}${sub==='break'&&window.__SL_BRK_ALL===true?togBtn:''}<details class="how"><summary>How this works</summary><div class="sub">Green + = gained vs benchmark, red − = strokes lost.${hasP?' Pers = your rounds before this one.':''}</div></details></div>`;
   const x={c,rs,tier,B,T,single,P,hasP,togBtn};
   if(sub==='dash')s+=dashView(x);
   // Each section in its own cell: invisible on phones (plain blocks), flowed into columns on wide screens.
-  else s+=(sub==='break'?'<div class="drhd"><b>Open an area</b> <span>its picture, tables and every shot</span></div><div class="dra">'+['ott','app','arg','putt'].map(a=>`<button data-a="drill" data-v="${a}"><span>${a==='arg'?DRS[a]:DRN[a]}&nbsp;<i>›</i></span><b class="${clsE(c.sg[a],c.ci[a],undefined,c.n)}">${sg(c.sg[a],1)}</b></button>`).join('')+'</div>':'')+'<div class="wgrid wg-'+sub+'">'+TABW[sub].filter(id=>id!=='whs'||state.scope==='round').map(id=>{const h=WR[id](x);return h?`<div class="wcell w-${id}${WIDE.has(id)?' wwide':''}" data-wid="${id}">${h}</div>`:''}).join('')+'</div>';
+  else if(sub==='break'&&window.__SL_BRK_ALL!==true)return s+brkTiles(x);
+  else s+='<div class="wgrid wg-'+sub+'">'+TABW[sub].filter(id=>id!=='whs'||state.scope==='round').map(id=>{const h=WR[id](x);return h?`<div class="wcell w-${id}${WIDE.has(id)?' wwide':''}" data-wid="${id}">${h}</div>`:''}).join('')+'</div>';
   if(sub==='break')s+='<details class="how"><summary>How this works · ⚠ approximation</summary><div class="sub">Bucket-based strokes gained is an approximation: distances are ranges and green speed is not captured. Baselines are estimates; edit them in Reference → Benchmarks.</div></details>';
   return s;
 }

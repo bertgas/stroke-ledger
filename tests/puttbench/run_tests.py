@@ -10,7 +10,7 @@ def check(name, ok, detail=''):
     results.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if not ok else ''))
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8778/')
+    pg.add_init_script('window.__SL_BRK_ALL=true;window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8778/')
     M = [pg.evaluate(f"__SL_TEST.DEF.mk{c}") for c in 'abcdefghi']
     check('Inside 2 ft: every level makes at least 90%', min(M[0]) >= 90, M[0])
     check('Longer putts are made less often, at every level', all(M[i][t] > M[i + 1][t] for i in range(8) for t in range(7)), M)

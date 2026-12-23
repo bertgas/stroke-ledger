@@ -55,7 +55,8 @@ with sync_playwright() as pw:
                 if not all(r): bad.append((v, r))
             check(f'{w}px: path bar and all layers fit', not bad, bad)
         pg.set_viewport_size({'width': 390, 'height': 844}); pg.evaluate("__SL_TEST.state.solid = true; __SL_TEST.state.drill = {v: 'putt', y: []}; __SL_TEST.render()"); check('Enough data works on the Putting page', pg.locator('.solidn').count() == 1)
-        pg.evaluate("__SL_TEST.state.solid = false; __SL_TEST.act('sub', 'break')"); check('Breakdown: all its sections still there, plus a way into each area', pg.locator('.dra button').count() == 4 and pg.locator('.lay').count() == 0 and pg.locator('.wcell').count() >= 12, pg.locator('.wcell').count())
+        pg.evaluate("__SL_TEST.state.solid = false; __SL_TEST.act('sub', 'break')"); check('Breakdown: the four area tiles and nothing below them', pg.evaluate("(() => { const k = [...document.getElementById('app').children]; return k[k.length - 1].matches('.dra') && k[k.length - 1].children.length === 4 && !document.querySelector('#app table') })()") and pg.locator('.lay').count() == 0)
+        T4 = [t.replace('\n', ' ') for t in pg.locator('.dra button').all_inner_texts()]; check('Each tile: number, costliest group, what is next', all('Next:' in t and ('Costliest:' in t or 'No group' in t) for t in T4), T4)
         pg.click('.dra button[data-v=putt]'); pg.click('button[data-a=drq]'); check('Explorer opens set to putting', pg.locator('button.on[data-a=qc][data-v=putt]').count() == 1 and pg.locator('.lay').count() == 0)
         # ---------- The other areas ----------
         pg.evaluate(SEED2)
@@ -81,7 +82,31 @@ with sync_playwright() as pw:
         go('app'); H = ' '.join(pg.evaluate("[...document.querySelectorAll('#app h3')].map(e => e.textContent)")); check('Approach keeps every approach table', all(x in H for x in ('distance and lie', 'Approach by club', 'Strokes gained by club', 'Proximity from the fairway', 'Approach misses by distance', 'Strokes gained by strike', 'Shot shape', 'Dispersion', 'Mental game')), H)
         go('ott'); H = ' '.join(pg.evaluate("[...document.querySelectorAll('#app h3')].map(e => e.textContent)")); check('Driving keeps every driving table', all(x in H for x in ('Strokes gained by club', 'Fairway misses', 'Strokes gained by strike', 'Shot shape', 'Dispersion', 'Mental game')) and 'Tee club' in txt('#app'), H)
         go('arg'); H = ' '.join(pg.evaluate("[...document.querySelectorAll('#app h3')].map(e => e.textContent)")); check('Around the green keeps every short-game table', all(x in H for x in ('short-sided', 'Proximity around the green', 'Strokes gained by strike', 'Mental game')), H)
-        B = pg.evaluate("() => { const T = __SL_TEST; T.act('sub', 'break'); return Object.fromEntries([...document.querySelectorAll('.w-appgir tr.tapr,.w-arg tr.tapr')].map(r => [r.dataset.v, r.cells[r.cells.length - 1].firstChild.textContent])) }")
+        B = pg.evaluate("() => { const T = __SL_TEST; window.__SL_BRK_ALL = true; T.act('sub', 'break'); window.__SL_BRK_ALL = false; return Object.fromEntries([...document.querySelectorAll('.w-appgir tr.tapr,.w-arg tr.tapr')].map(r => [r.dataset.v, r.cells[r.cells.length - 1].firstChild.textContent])) }")
+        # Nothing the old one-page Breakdown showed is lost: headings and table rows are all found on the area pages (scoring: Overview)
+        pg.evaluate("() => { const T = __SL_TEST; T.state.rounds.forEach(r => r.holes.forEach((h, i) => { h.mg = {T: {f: 'T', r: 1, c: 1}, A: {f: 'S', r: 0, c: 1}, G: {f: 'T', r: 1, c: 0}, P: [{f: 'T', r: 1, c: 1}]}; h.iA = 'st'; h.lA = 'O'; h.oA = 'Y'; h.pk = ['S', 'M']; h.pr = [{sp: 'h'}]; h.pm = ['L']; if (h.par > 3) { h.iT = 'fd'; h.lT = 'O'; h.oT = 'Y' } })) }")
+        GET = "() => [...document.querySelectorAll('#app .wcell')].flatMap(w => { const H = [...w.querySelectorAll('h3')].map(h => { const c = h.cloneNode(true); c.querySelectorAll('button,details').forEach(x => x.remove()); return 'H:' + c.textContent.trim() }); const R = [...w.querySelectorAll('tbody tr')].filter(r => r.cells.length > 2 && !r.hidden).map(r => 'R:' + r.cells[0].textContent.replace(/[›\\s]+$/, '').trim().replace(/ (yds|ft)$/, '') + '|' + r.cells[r.cells.length - 1].textContent.trim()); return H.concat(R) })"
+        pg.evaluate("window.__SL_BRK_ALL = true; __SL_TEST.act('sub', 'break')"); old = set(pg.evaluate(GET)); pg.evaluate("window.__SL_BRK_ALL = false"); new = set()
+        for area, dims in (('ott', 'dlvk'), ('app', 'dlkp'), ('arg', 'dls'), ('putt', 'd')):
+            for d in dims: pg.evaluate("([v, d]) => { const T = __SL_TEST; T.state.pv = 'tab'; T.state.drill = {v, y: [], dim: d}; T.render() }", [area, d]); new |= set(pg.evaluate(GET))
+        pg.evaluate("__SL_TEST.state.pv = 'pic'; __SL_TEST.act('sub', 'over')"); new |= set(pg.evaluate(GET))
+        renamed = {'H:Approach by distance', 'H:Approach by lie', 'H:Around the green by distance', 'H:Around the green by lie', 'H:Comparison', 'H:Miss pattern', 'H:Putting by distance'}
+        lost = {x for x in old - new - renamed if not x.startswith(('R:All clubs', ))}
+        clubs = {x for x in lost if x.split('|')[0][2:] in ('Driver', '3-wood', '7-iron', 'PW', '5-iron')}
+        check('Nothing from the old Breakdown is lost', len(old) > 80 and not (lost - clubs), sorted(lost - clubs)[:12])
+        CON = r"""() => { const P = c => { const m = c.match(/[\d.]+/g).map(Number); return c.startsWith('color(srgb') ? m.map((x, i) => i < 3 ? x * 255 : x) : m }, lin = x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4, L = c => .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]); let m = 99, w = '';
+          const bg = e => { const S = []; for (; e; e = e.parentElement) { const c = P(getComputedStyle(e).backgroundColor); if (c.length < 4 || c[3] === 1) { S.push(c); break } if (c[3] > 0) S.push(c) } let o = S.length && (S.at(-1).length < 4 || S.at(-1)[3] === 1) ? S.pop() : [255, 255, 255]; while (S.length) { const t = S.pop(); o = [0, 1, 2].map(i => t[i] * t[3] + o[i] * (1 - t[3])) } return o };
+          document.querySelectorAll('.dra *, .drr *, .drt *, .drtb td, .drtb td *, .lay .ly, .layn *, .drc b, .drc span, .drgo *').forEach(e => { if (!e.offsetHeight || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return; const a = L(P(getComputedStyle(e).color)), b = L(bg(e)), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); if (r < m) { m = r; w = e.className + ' ' + e.textContent.slice(0, 40) } }); return [Math.round(m * 100) / 100, w] }"""
+        low = []
+        for v in ('', 'ott', 'app', 'arg', 'putt', 'app|d:c', 'ott|k:D', 'arg|l:R', 'app|d:c|n1:0:0'):
+            for pv in ('pic', 'tab'):
+                pg.evaluate("([v, pv]) => { const T = __SL_TEST; T.state.sub = 'break'; T.state.pv = pv; T.state.drill = v ? {v, y: []} : null; T.render() }", [v, pv]); r = pg.evaluate(CON)
+                if r[0] < 4.45: low.append((v, pv, r))
+        check(f'{th}: all text on tiles, layers and lists readable (4.5:1+)', not low, low)
+        pg.evaluate("__SL_TEST.state.pv = 'tab'; __SL_TEST.state.solid = true"); bad = []
+        for v in ('ott', 'app', 'arg', 'putt'):
+            go(v); bad += [v + ': ' + x for x in pg.evaluate("[...document.querySelectorAll('.wcell h3')].filter(h => h.offsetHeight && !(() => { for (let q = h.nextElementSibling; q && !q.matches('h3'); q = q.nextElementSibling) if (q.offsetHeight) return true })()).map(h => h.textContent).concat([...document.querySelectorAll('.drtb tr')].filter(r => r.offsetHeight && [...r.cells].some(c => c.matches('.few')) && ![...r.cells].some(c => c.matches('.good,.bad,.nz') && !c.matches('.few'))).map(r => r.textContent))")]
+        check('Enough data on the area pages: no uncertain rows, no empty headings', not bad, bad[:6]); pg.evaluate("__SL_TEST.state.solid = false; __SL_TEST.state.pv = 'pic'")
         bad = []
         for v, x in B.items():
             go(v); t = txt('.drts')
