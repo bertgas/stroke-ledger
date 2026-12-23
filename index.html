@@ -684,6 +684,9 @@ const DEF={
   fir:[60,55,51,47,43,40,37],
   gir:[66,56,44,35,25,20,16], // scratch informed by golf.com/Sherman: 0-index misses ~8 GIR per 18
   scr:[58,50,41,33,27,21,16],
+  // Greenside bunker up and down. Tour = average of the ARG.U sand column to 25 yds. Handicaps = mean of the published rates: Shot Scope (two
+  // charts) and, at scratch, Arccos. Check: Arccos has an 18 handicap at 15%, and a 10 handicap's 15 yd bunker shot 0.25 above the same from rough.
+  snd:[52.5,35,22.5,18.5,15.5,12.5,9.5],
   pen18:[0.3,0.4,0.7,1.0,1.5,2.0,2.6],
   // Handicap putts18 and three = Shot Scope as published (via MyGolfSpy, Golf Monthly). one follows from them: putts per hole = 2 - one-putt rate
   // + three-putt rate; scratch and 5 are averaged (5 read slightly better); 25 = published. Check: published scratch 34-37%, 25 hcp 25-26%.
@@ -764,7 +767,7 @@ const DEF={
 };
 // Source status. Tour column: S sourced (secondary), D derived from sourced points, I constrained by a sourced aggregate, E estimate.
 // Handicap tiers: I informed by published amateur data (Arccos, Shot Scope via secondary articles), E estimate. U = your override.
-const SRC_T={putts18:'S',gir:'S',three:'S',mka:'D',mkb:'D',mkc:'D',mkd:'D',mke:'D',mkf:'D',mkg:'D',mkh:'D',mki:'D',epa:'D',epb:'D',epc:'D',epd:'D',epe:'D',epf:'D',epg:'D',eph:'D',epi:'D',apc:'D',apd:'D',ape:'D',apa:'I',apb:'I',eaa:'D',eab:'D',eac:'D',ead:'D',eae:'D',lrs:'D',lss:'D',lr:'D',ls:'D',lx:'D',pfc:'D',pfe:'S',prc:'D',pre:'S',pfa:'I',pfb:'I',pfd:'I',pra:'I',prb:'I',prd:'I'};
+const SRC_T={snd:'D',putts18:'S',gir:'S',three:'S',mka:'D',mkb:'D',mkc:'D',mkd:'D',mke:'D',mkf:'D',mkg:'D',mkh:'D',mki:'D',epa:'D',epb:'D',epc:'D',epd:'D',epe:'D',epf:'D',epg:'D',eph:'D',epi:'D',apc:'D',apd:'D',ape:'D',apa:'I',apb:'I',eaa:'D',eab:'D',eac:'D',ead:'D',eae:'D',lrs:'D',lss:'D',lr:'D',ls:'D',lx:'D',pfc:'D',pfe:'S',prc:'D',pre:'S',pfa:'I',pfb:'I',pfd:'I',pra:'I',prb:'I',prd:'I'};
 const SRC_I=new Set(['gir','ppg','three','apa','apb','apc','apd','ape','pfa','pfb','pfc','pfd','pfe','pra','prb','prc','prd','pre']);
 const SRC_L={S:'Sourced (secondary)',D:'Derived from sourced points',I:'Estimate informed by published data',E:'Unverified estimate',U:'Your override'};
 
@@ -807,6 +810,9 @@ const SOURCES=[
  {id:'gm3p',t:'Golf Monthly. “Data Reveals How Many 3-Putts Amateur Golfers Make Per Round” (Arccos data), as syndicated on inkl.',u:'https://inkl.com/news/data-reveals-how-many-3-putts-amateur-golfers-make-per-round',use:'Three-putt rates from 25–39 ft and 40+ ft, scratch to 20 handicap, used for expected putts at the handicap levels. No sample size given.',kind:'Secondary (Arccos data)'},
  {id:'ssputts',t:'MyGolfSpy. “How Many Putts Should You Have Per Round (Based On Your Handicap)” (Shot Scope data).',u:'https://mygolfspy.com/news-opinion/instruction/how-many-putts-should-you-have-per-round-based-on-your-handicap/',use:'Putts per round, scratch to 25 handicap. No sample size given.',kind:'Secondary (Shot Scope data)'},
  {id:'gm3rate',t:'Golf Monthly. “Data Reveals How Many 3-Putts Amateur Golfers Make Per Round” (Shot Scope data).',u:'https://www.golfmonthly.com/features/data-reveals-how-many-3-putts-amateur-golfers-make-per-round',use:'Three-putt rate per hole, scratch to 25 handicap. Lower than Arccos reports; no sample size given.',kind:'Secondary (Shot Scope data)'},
+ {id:'ssshort',t:'MyGolfSpy. “How Good Is Your Short Game? (Performance Chart By Handicap)” (Shot Scope data).',u:'https://mygolfspy.com/news-opinion/instruction/how-good-is-your-short-game-performance-chart-by-handicap/',use:'Sand save % by handicap, averaged with the next two. No sample size given.',kind:'Secondary (Shot Scope data)'},
+ {id:'gmshort',t:'Golf Monthly. “The Brutal Truth About Your Short Game – According To 2026 Amateur Data” (Shot Scope data).',u:'https://www.golfmonthly.com/features/short-game-2026-amateur-data',use:'Sand save % by handicap, 2026 figures. No sample size given.',kind:'Secondary (Shot Scope data)'},
+ {id:'gm18',t:'Golf Monthly. “Scratch Vs 18 Handicap – How The Stats Compare” (Arccos data).',u:'https://www.golfmonthly.com/features/scratch-vs-18-handicap-how-the-stats-compare',use:'Bunker up and down for scratch (used) and 18 handicap (check).',kind:'Secondary (Arccos data)'},
 ];
 const SRC_N=Object.fromEntries(SOURCES.map((x,i)=>[x.id,i+1]));
 // Inline citation marker(s): cite('broadie2012') or cite('a','b') -> [1][4], each a link to that entry on the Sources tab.
@@ -818,7 +824,7 @@ function srcOf(t,k){
   if(/^mk[a-i]$/.test(k))return 'D';
   if(/^ep[a-i]$/.test(k))return 'I';
   if(k==='putts18'||k==='three'||(k==='one'&&t==='25'))return 'S';
-  if(k==='one')return 'D';
+  if(k==='one'||k==='snd')return 'D';
   return SRC_I.has(k)?'I':'E';
 }
 const badge=c=>`<span class="src s-${c}" title="${SRC_L[c]}">${c}</span>`;
@@ -839,8 +845,9 @@ const GLS=['Fairway','Rough','Sand'];
 // Rows = distance bucket; columns = fairway, rough, sand. Sand at 55-100 yds rests on the 60 and 70 yd rows only.
 const ARG={E:[[2.17,2.34,2.47],[2.37,2.57,2.53],[2.50,2.69,2.65],[2.61,2.80,2.87],[2.75,2.97,3.18]],
            U:[[79,66,55],[63,47,50],[52,37,40],[42,29,26],[31,19,10]]};
-// Handicap tiers (estimate): scale up-and-down by the tier scrambling baseline; each point lost costs about 1.1 strokes.
-const argU=(B,T,b,l)=>ARG.U[b][l]*(T.scr?B.scr/T.scr:1);
+// Handicap tiers (estimate): scale up-and-down by the tier scrambling baseline, sand by the tier sand save rate (amateurs fall off faster there);
+// each point lost costs about 1.1 strokes.
+const argU=(B,T,b,l)=>ARG.U[b][l]*(l===2?(T.snd?B.snd/T.snd:1):T.scr?B.scr/T.scr:1);
 const argE=(B,T,b,l)=>ARG.E[b][l]+1.1*(ARG.U[b][l]-argU(B,T,b,l))/100;
 /* ---------- Single-shot strokes gained (Tour baseline only) ----------
    Off the green: Broadie (2012) Table B.1, PGA TOUR average strokes to hole out by yards and lie (ShotLink 2003-2010, 8M+ shots).
@@ -3417,8 +3424,8 @@ const WR={
   arg:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   const fac=T.scr?B.scr/T.scr:1;
   s+=distTable(c,tier,'Around the green by distance',GK.map((x,i)=>{const a=c.gb[x],pa=P&&P.gb[x];return{l:GL[i],n:a.n,k:a.ud,you:a.n?a.ud/a.n*100:null,pers:pa&&pa.n?pa.ud/pa.n*100:null,base:a.n?a.exp/a.n:ARG.U[i][0]*fac,tour:a.n?a.expT/a.n:ARG.U[i][0],sg:a.sg,v:a.v,go:'arg|d:'+x}}),'Shots','U&D',hasP);
-  s+=distTable(c,tier,'Around the green by lie',GLK.map((x,i)=>{const a=c.gz[x],pa=P&&P.gz[x];return{l:GLS[i],n:a.n,k:a.ud,you:a.n?a.ud/a.n*100:null,pers:pa&&pa.n?pa.ud/pa.n*100:null,base:a.n?a.exp/a.n:ARG.U[2][i]*fac,tour:a.n?a.expT/a.n:ARG.U[2][i],sg:a.sg,v:a.v,go:'arg|l:'+x}}),'Shots','U&D',hasP);
-  s+='<details class="how"><summary>How this works</summary><div class="sub">Up-and-down = holed in 2 strokes from off the green (shots before the first putt plus putts). Baseline for Tour is derived from Broadie Table A-23; handicap tiers scale it by their scrambling baseline (estimate). SG here is the chip or pitch only, after putting.</div></details>';
+  s+=distTable(c,tier,'Around the green by lie',GLK.map((x,i)=>{const a=c.gz[x],pa=P&&P.gz[x];return{l:GLS[i],n:a.n,k:a.ud,you:a.n?a.ud/a.n*100:null,pers:pa&&pa.n?pa.ud/pa.n*100:null,base:a.n?a.exp/a.n:argU(B,T,2,i),tour:a.n?a.expT/a.n:ARG.U[2][i],sg:a.sg,v:a.v,go:'arg|l:'+x}}),'Shots','U&D',hasP);
+  s+='<details class="how"><summary>How this works</summary><div class="sub">Up-and-down = holed in 2 strokes from off the green (shots before the first putt plus putts). Baseline for Tour is derived from Broadie Table A-23; handicap tiers scale it by their scrambling baseline, and sand by published sand save rates (estimate). SG here is the chip or pitch only, after putting.</div></details>';
   return s},
   prox:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   s+=proxTable(c,'Proximity from the fairway (GIR)',AK.map((x,i)=>{const g=c.gpx[x].f,pg=P&&P.gpx[x].f;return{l:AL[i],n:g.n,v:g.v,you:g.n?g.sum/g.n:null,pers:pg&&pg.n?pg.sum/pg.n:null,base:B['pf'+x],tour:T['pf'+x]}}),'Shots',hasP);
@@ -3612,7 +3619,7 @@ function drArea(x,a){
   return s+`<button class="drgo" data-a="drq" data-v="${a}"><b>Combine filters${a==='putt'?': strike, miss reason':': '+(a==='arg'?'lie, strike':'club, par, strike, shape')}</b><span>Opens Explorer, set to ${QN[a].toLowerCase()} (leaves this page)</span><i>›</i></button><details class="how"><summary>How this works · ⚠ approximation</summary><div class="sub">Bucket-based strokes gained is an approximation: distances are ranges and green speed is not captured. Baselines are estimates; edit them in Reference → Benchmarks.</div></details>`;
 }
 const drHow=a=>a==='app'?'<details class="how"><summary>How this works</summary><div class="sub">GIR here = the approach finished on the green. The benchmark GIR % is adjusted for the lie and distance mix you actually faced (the <100 yd split and lie adjustments are estimates). Strokes gained is approach only where around-the-green data exists, otherwise approach plus short game, after putting.</div></details>':
-  a==='arg'?'<details class="how"><summary>How this works</summary><div class="sub">Up-and-down = holed in 2 strokes from off the green (shots before the first putt plus putts). The Tour baseline is derived from Broadie Table A-23; handicap levels scale it by their scrambling baseline (estimate). Strokes gained is the chip or pitch only, after putting.</div></details>':
+  a==='arg'?'<details class="how"><summary>How this works</summary><div class="sub">Up-and-down = holed in 2 strokes from off the green (shots before the first putt plus putts). The Tour baseline is derived from Broadie Table A-23; handicap levels scale it by their scrambling baseline, and sand by published sand save rates (estimate). Strokes gained is the chip or pitch only, after putting.</div></details>':
   a==='ott'?'<details class="how"><summary>How this works</summary><div class="sub">Strokes gained off the tee = expected strokes from the tee at the hole\'s length, minus 1, minus expected strokes from where the drive finished. It needs the tee yardage; par 5s also need yards left. Drives without those are counted but show no strokes gained. FW = fairways hit, leaving out driven greens.</div></details>':'';
 // What happened on one shot, in words. h = the hole it was on.
 const DRF={OL:'long-left',O:'long',OR:'long-right',L:'missed left',Y:'on the green',R:'missed right',SL:'short-left',S:'short',SR:'short-right'},drIn=(K,L,v)=>{const n=K.indexOf(v);return n<0?'':L[n]};
@@ -3732,6 +3739,7 @@ function viewBench(){
     .concat([['gfr','Rough'],['gfs','Sand'],['gfx','Other or recovery']].map(([k,l])=>({id:k,l:l+': GIR multiplier',g:'Lie: GIR multiplier vs fairway',dec:2})))
     .concat(AK.map((k,i)=>({id:'pf'+k,l:'Fairway proximity from '+AL[i],g:'Proximity to hole, feet (GIR, fairway)',dec:1})))
     .concat(AK.map((k,i)=>({id:'pr'+k,l:'Rough proximity from '+AL[i],g:'Proximity to hole, feet (GIR, rough)',dec:1})))
+    .concat([{id:'snd',l:'Sand save % (to 25 yds)',g:'Around the green',dec:1}])
     .concat(GK.map((k,i)=>({id:'pg'+k,l:'Result proximity, missed from '+GL[i],g:'Proximity to hole, feet (around the green)',dec:1})));
   rows.forEach(m=>{
     if(m.g!==grp){grp=m.g;s+=`<tr class="grp"><td colspan="${isT?2:3}">${grp}</td></tr>`}
@@ -3742,7 +3750,7 @@ function viewBench(){
   { const fac=T.scr?B.scr/T.scr:1,f0=x=>x.toFixed(0),f2=x=>x.toFixed(2);
     s+=`<h3>Around-the-green baseline, ${TL[t]} ${badge(isT?'D':'E')}</h3><table class="dense"><thead><tr><th>Yds</th><th colspan="3">Up-and-down %</th><th colspan="3">Strokes to hole out</th></tr><tr><th></th><th>Fwy</th><th>Rgh</th><th>Snd</th><th>Fwy</th><th>Rgh</th><th>Snd</th></tr></thead><tbody>`;
     GK.forEach((k,b)=>{s+=`<tr><td>${GS[b]}</td>${[0,1,2].map(g=>`<td>${f0(argU(B,T,b,g))}</td>`).join('')}${[0,1,2].map(g=>`<td>${f2(argE(B,T,b,g))}</td>`).join('')}</tr>`});
-    s+=`</tbody></table><div class="sub">Tour is derived from Broadie Table A-23${cite('broadie2014')}. Other tiers scale up-and-down by their scrambling baseline (x${fac.toFixed(2)}) and add about 1.1 strokes per point lost, an estimate. Edit scrambling to change it.</div>`; }
+    s+=`</tbody></table><div class="sub">Tour is derived from Broadie Table A-23${cite('broadie2014')}. Other tiers scale up-and-down by their scrambling baseline (x${fac.toFixed(2)}), sand by their sand save rate${cite('ssshort','gmshort','gm18')} (x${(T.snd?B.snd/T.snd:1).toFixed(2)}), and add about 1.1 strokes per point lost, an estimate. Edit Scrambling or Sand save to change it.</div>`; }
   s+=`<div class="acts"><button data-a="resetb" data-v="${t}">Reset ${TL[t]} to defaults</button></div>`;
   s+=citations();
   return s;
