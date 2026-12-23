@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the scorecard opens with no signal on the course.
 // Same-origin files: serve from cache, refresh in the background. Cross-origin requests (course API, fonts) pass through.
-const CACHE = 'stroke-ledger-v92';
+const CACHE = 'stroke-ledger-v93';
 const SHELL = ['./', './index.html', './firebase-config.js', './maps-config.js', './theme.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './privacy.html', './terms.html', './legal.css'];
 
 self.addEventListener('install', e => {
@@ -17,6 +17,8 @@ self.addEventListener('fetch', e => {
   // (over 3 s) the cached copy opens instead, and the network copy still updates the cache for next time.
   if (req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname)) {
     e.respondWith(caches.open(CACHE).then(async c => {
+      // Reopened by the light/dark switch: straight from the cache, so it is instant with weak or no signal.
+      if (url.searchParams.has('sl-theme')) { const hit = await c.match(req, { ignoreSearch: true }); if (hit) return hit; }
       // no-store: skip Safari's HTTP cache (GitHub Pages allows 10 min), so a new deploy shows on the next open.
       const net = fetch(req.url, { cache: 'no-store', credentials: 'same-origin' }).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => null);
       const slow = new Promise(res => setTimeout(() => res(null), 3000));

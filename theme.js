@@ -30,12 +30,35 @@
       setTimeout(function () { s.remove(); }, 150);
     }); });
   }
+  // On iPhone and iPad even that is not reliable: the strip is only sure to be read when a page opens. So there the toggle reopens the
+  // page (from the copy on the device, see sw.js) and puts everything back. The app saves its place through window.slLeave, which returns
+  // null when now is a bad time (something is loading, or storage is off); then only the colors change.
+  var ios = 'standalone' in navigator && navigator.maxTouchPoints > 1, BACK = 'sl-back', leaving = false;
+  function reopen() {
+    if (!ios || leaving || window.claude) return leaving;
+    try {
+      var app = window.slLeave ? window.slLeave() : {};
+      if (!app) return false;
+      sessionStorage.setItem(BACK, JSON.stringify({ y: window.scrollY, app: app }));
+      var u = new URL(location.href); u.searchParams.set('sl-theme', '1'); leaving = true; location.replace(u.href); return true;
+    } catch (e) { leaving = false; return false; }
+  }
+  try {
+    var here = new URL(location.href);
+    if (here.searchParams.has('sl-theme')) {
+      here.searchParams.delete('sl-theme'); history.replaceState(history.state, '', here.href);
+      window.slBack = JSON.parse(sessionStorage.getItem(BACK) || 'null');
+    }
+    sessionStorage.removeItem(BACK);
+  } catch (e) {}
+  if (window.slBack) window.addEventListener('load', function () { if (!document.getElementById('app')) window.scrollTo(0, window.slBack.y); });
   apply(saved());
   document.addEventListener('DOMContentLoaded', function () { apply(saved()); });
   window.slTheme = function () {
     var v = current() === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem(KEY, v); } catch (e) {}
-    apply(v); resample(); setTimeout(resample, 400);
+    apply(v);
+    if (!reopen()) { resample(); setTimeout(resample, 400); }
   };
   function follow() { apply(saved()); resample(); }
   if (mq.addEventListener) mq.addEventListener('change', follow);

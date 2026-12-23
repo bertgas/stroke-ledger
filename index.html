@@ -4551,7 +4551,25 @@ document.addEventListener('change',e=>{
 
 });
 if(state.view==='quick')state.view='play'; // the Grid screen was removed
-repairHoles(state);save();render();window.scrollTo(0,0); // repair runs once everything is defined (newHole is a const)
+// Reopening after a light/dark switch on iPhone (theme.js): what is only on screen, not in saved state, goes along and comes back.
+const PAGE_IN='#app input,#app textarea,#app select';
+window.slLeave=()=>{
+  if(state.gpsBusy||state.scBusy||state.scSearchBusy||state.acctBusy||(state.map&&state.map.busy))return null;
+  if(state.view==='play'&&!activeRound())capSetup();
+  save();if(!storageOK)return null;
+  const t={};TRANSIENT.forEach(k=>{if(state[k]!==undefined&&k!=='map')t[k]=state[k]});
+  return{t,hl:hlLast,cd:[cdLast,cdDir],f:[...document.querySelectorAll(PAGE_IN)].map(e=>e.type==='file'?null:/^(checkbox|radio)$/.test(e.type)?e.checked:e.value),d:[...document.querySelectorAll('#app details')].map(e=>e.open)}};
+const back=window.slBack&&window.slBack.app;
+if(back){Object.assign(state,back.t);hlLast=back.hl;[cdLast,cdDir]=back.cd}
+repairHoles(state);save();render();window.scrollTo(0,0);
+if(back){
+  const f=[...document.querySelectorAll(PAGE_IN)],d=[...document.querySelectorAll('#app details')];
+  if(d.length===back.d.length)d.forEach((e,i)=>{if(e.open!==back.d[i])e.open=back.d[i]});
+  if(f.length===back.f.length)f.forEach((e,i)=>{const v=back.f[i];if(v==null)return;if(typeof v==='boolean')e.checked=v;else if(e.value!==v)e.value=v});
+  const y=window.slBack.y,to=()=>window.scrollTo(0,y);to();
+  requestAnimationFrame(()=>requestAnimationFrame(to)); // again once the bars at the bottom have been measured: the page can be longer then
+  if(state.mapOpen)mapLoad();
+} // repair runs once everything is defined (newHole is a const)
 // Claude-only capabilities: present inside a Claude artifact, absent (and skipped) in a normal browser.
 const hasClaude=typeof window!=='undefined'&&window.claude&&window.claude.use;
 if(hasClaude){
