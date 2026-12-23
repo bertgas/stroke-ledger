@@ -561,18 +561,20 @@ main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
    dispersion yards read as a number on an underline next to its side, not as another button. */
 .gmx{gap:3px}.gmc{border:0!important;border-radius:3px;box-shadow:none}.gmc.hit{border:0!important;box-shadow:inset 0 -3px 0 var(--green)}
 input.dval{border:0!important;border-bottom:2px solid var(--ink)!important;border-radius:0!important;background:transparent!important;font:600 22px/1.2 "Geist",sans-serif;font-variant-numeric:tabular-nums;padding:2px 0;min-height:40px;box-shadow:none}
+.w-drive .panel,.dcell[data-wid=drive] .panel,.drtb{overflow-x:auto}
 /* Layers (Analysis → area → distance → hole) */
 .lay{display:flex;align-items:center;gap:4px;min-height:36px;width:100%;margin:0;padding:0;border:0;background:none}.lay>i{flex:none;font-style:normal;color:var(--muted);font-size:13px}
-.lay .ly{flex:0 1 auto;min-width:0;white-space:nowrap;font:600 12.5px/1.1 "Geist",system-ui,sans-serif;border-radius:9px;padding:0 9px;min-height:36px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid transparent;background:none;letter-spacing:0;text-transform:none}
-.lay .done{color:var(--green);border-color:var(--green);background:var(--green-soft);width:auto}.lay .cur{background:var(--ink);color:var(--bg)}.lay .next{border:1px dashed var(--muted);color:var(--ink)}.lay .far{color:var(--muted);padding:0 3px}@media(max-width:374px){.lay{gap:2px}.lay .ly{padding:0 6px;font-size:11.5px}.lay .far{padding:0 1px}.drt b{font-size:17px}}.drl+.sub{margin-top:8px}
+.lay .ly{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 12.5px/1.1 "Geist",system-ui,sans-serif;border-radius:9px;padding:0 8px;min-height:36px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid transparent;background:none;letter-spacing:0;text-transform:none}
+.lay .done{color:var(--green);border-color:var(--green);background:var(--green-soft);width:auto}.lay .cur{background:var(--ink);color:var(--bg)}.lay .next{border:1px dashed var(--muted);color:var(--ink)}.lay .far{color:var(--muted);padding:0 3px}@media(max-width:374px){.lay{gap:1px}.lay .ly{padding:0 4px;font-size:11px;letter-spacing:-.01em}.lay .far{padding:0 1px}.drt b{font-size:17px}}.drl+.sub{margin-top:8px}
 .lay small{font:600 9px/1 "Geist",system-ui,sans-serif;color:var(--green);margin-bottom:2px}
 .layn{font-size:13px;line-height:1.35;margin:3px 0 8px}.layn span{color:var(--muted)}.layn span::after{content:" · "}.layn b{color:var(--green)}
 .drh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 0}.drh h2{margin:0;font-size:25px;line-height:1.1}.drh h2 small{display:block;font:400 13px/1.35 "Geist",system-ui,sans-serif;color:var(--muted);letter-spacing:0;margin-top:3px}.drh>div{text-align:right}.drh>div>b{display:block;font-size:26px;line-height:1}.drh .sub{white-space:nowrap}
 .drts{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin:0 0 10px}.drt{border:1px solid var(--edge);border-radius:10px;padding:7px 8px;min-width:0}.drt span,.drt small{display:block;font-size:11px;line-height:1.25;color:var(--muted)}.drt b{display:block;font-size:19px;line-height:1.2}
 .drsw{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 2px}.drsw .seg{flex:0 0 178px}
-.drb{position:relative;display:flex;gap:3px;margin-top:4px}.drz{position:absolute;left:0;right:0;height:1px;background:var(--muted)}.drc{position:relative;flex:1;min-width:0;padding:0;border:0;background:none;color:var(--ink);border-radius:8px}.drc:active{background:var(--green-soft)}
+.drb{position:relative;display:flex;gap:3px;margin-top:4px}.drz{position:absolute;left:0;right:0;height:1px;background:var(--muted)}.drb{justify-content:center}.drc{position:relative;flex:1;min-width:0;max-width:104px;padding:0;border:0;background:none;color:var(--ink);border-radius:8px}.drc:active{background:var(--green-soft)}
 .drc i{position:absolute;left:3px;right:3px;border-radius:4px;background:var(--nz)}.drc i.p{background:var(--pos-bar)}.drc i.n{background:var(--neg-bar)}.drc b{position:absolute;left:-4px;right:-4px;text-align:center;font-size:13.5px;line-height:16px}.drc span{position:absolute;left:-3px;right:-3px;bottom:0;height:34px;font-size:12px;line-height:15px;font-weight:600;color:var(--green)}.drc small{display:block;font-size:9.5px;line-height:13px;font-weight:400;color:var(--muted)}
-.tapn{font-size:12px;color:var(--muted);margin:4px 0 6px}.lk{border:0;background:none;padding:0;margin:0;min-height:0;font:inherit;color:inherit;text-align:left;letter-spacing:0}.lk i,.drgo i,.drr>i{font-style:normal;font-weight:700;color:var(--green)}.brow .lk i{font-size:11px;white-space:nowrap}.rup .lk i,.rup.drr>i{color:var(--pos-on)}.rdn .lk i,.rdn.drr>i{color:var(--neg-on)}.tapr{cursor:pointer}
+.tapn{font-size:12px;color:var(--muted);margin:4px 0 6px}.lk{border:0;background:none;padding:0;margin:0;min-height:0;font:inherit;color:inherit;text-align:left;letter-spacing:0}.lk i,.drgo i,.drr>i{font-style:normal;font-weight:700;color:var(--green)}.brow .lk i{font-size:13px}.drdm{margin:0 0 4px}.drdm button{min-height:36px!important;font-size:12.5px;padding:0 4px}.drbw{overflow-x:auto}.drb.many .drc span{font-size:11px}
+.drhd{font-size:13px;margin:6px 0 4px}.drhd span{color:var(--muted)}.dra{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}.dra button{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;padding:6px 11px;border:1px solid var(--green);border-radius:11px;background:var(--green-soft);color:var(--ink);font-size:13.5px;font-weight:600;text-align:left}.dra i{font-style:normal;color:var(--green)}.dra b{font-size:16px}@media(min-width:900px){.dra{grid-template-columns:repeat(4,1fr)}}.rup .lk i,.rup.drr>i{color:var(--pos-on)}.rdn .lk i,.rdn.drr>i{color:var(--neg-on)}.tapr{cursor:pointer}
 .drgo{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--green);border-radius:12px;background:var(--green-soft);color:var(--ink);padding:8px 12px;margin:0 0 8px;min-height:48px}.drgo b,.drgo span{grid-column:1;font-size:14px;line-height:1.25}.drgo span{font-size:12px;color:var(--muted);font-weight:400}.drgo i{grid-column:2;grid-row:1/3;font-size:20px}
 .drfl{display:flex;flex-direction:column;gap:5px;margin:0 0 8px}.drfl button,.drsw button{min-height:36px!important;font-size:13px}.lay4 .ascope{display:none}.drl{display:flex;flex-direction:column;gap:3px}.drr{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 10px;border:1px solid var(--edge);border-radius:10px;background:none;color:var(--ink);text-align:left;font-size:14px;line-height:1.25}.drr small{display:block;font-size:12px;color:var(--muted);font-weight:400}
 .drr.rup{background:var(--pos-bg)}.drr.rdn{background:var(--neg-bg)}.drr.rup small,.drr.rdn small{color:var(--cn-on)}.drs .drr{grid-template-columns:minmax(0,1fr) auto}.drs .on{outline:2px solid var(--ink);outline-offset:-1px}.drs em{font-style:normal;font-size:12px;font-weight:600}.drmore{width:100%;margin-top:6px}
@@ -1608,7 +1610,7 @@ function calc(rs,tier){
        const after=h.gir==='Y'?(h.putts===0?0:pd[0]?B['ep'+pd[0]]:null):(eArg!=null?eArg:null);
        if(after!=null)asg=Eap-1-after;
      }
-     if(h.fw!=='G')sh.push({rid:r.id,hi:i,c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0,g:h.gir==='Y'?1:0,px:h.gir==='Y'&&(h.putts===0||pd[0])?(h.putts===0?0:PMID[pd[0]]):null,ac:h.ac||null,sp:shpOf(h,'A'),dx:h.xA==null?null:h.xA,dy:h.yA==null?null:h.yA,mg:mgGet(h,'A'),st:stv(h.sA),mt:h.sA==='M'?h.mA||null:null});
+     if(h.fw!=='G')sh.push({rid:r.id,hi:i,cnt:isSplit?1:0,c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0,g:h.gir==='Y'?1:0,px:h.gir==='Y'&&(h.putts===0||pd[0])?(h.putts===0?0:PMID[pd[0]]):null,ac:h.ac||null,sp:shpOf(h,'A'),dx:h.xA==null?null:h.xA,dy:h.yA==null?null:h.yA,mg:mgGet(h,'A'),st:stv(h.sA),mt:h.sA==='M'?h.mA||null:null});
      // Approach by club: exact yardage where known (par 3 tee yardage, yards left when the approach was the 2nd shot), else the bucket midpoint.
      if(h.ac&&h.ap&&h.fw!=='G'){const q=acl[h.ac]||(acl[h.ac]={n:0,gir:0,ysum:0,yx:0,pn:0,psum:0,sgn:0,sg:0,L:0,R:0,S:0,O:0});
        q.n++;q.ysum+=ay||AMID[AK.indexOf(h.ap)];if(ay)q.yx++;if(h.gir==='Y'){q.gir++;if(h.putts===0||pd[0]){q.pn++;q.psum+=h.putts===0?0:PMID[pd[0]]}}
@@ -2815,7 +2817,7 @@ function distTable(c,tier,title,rows,nLab,youLab,hasP){
   rows.forEach(r=>{
     const cl=r.you==null?'neu':clsP(r.k,r.n,r.base),e=sgPm(r.v),e18=e==null?null:e*r.v.length*c.k;
     const go=r.go&&r.n?r.go:'';
-    s+=`<tr class="${r.n?'':'dim'}${go?' tapr':''}"${go?` data-a="drill" data-v="${go}"`:''}><td>${go?`<button class="lk" data-a="drill" data-v="${go}" aria-label="${r.l}: see every putt">${r.l} <i>›</i></button>`:r.l}</td><td>${r.n}</td><td class="${cl}"><b>${r.you==null?'–':r.you.toFixed(0)+'%'}</b>${state.showCnt&&r.n?`<span class="cn">${r.k}/${r.n}</span>`:''}</td>${hasP?`<td>${r.pers==null?'–':r.pers.toFixed(0)+'%'}</td>`:''}<td>${r.base.toFixed(0)}%</td>${isT?'':`<td>${r.tour.toFixed(0)}%</td>`}<td class="${r.v.length?clsE(r.sg*c.k,e18,undefined,r.v.length,e!=null&&e<=LIM.shot?1e9:0):'neu'}">${r.v.length?sg(r.sg*c.k,1):'–'}${e18!=null&&r.v.length>=CLR_N?`<span class="cn">±${e18.toFixed(1)}</span>`:''}</td></tr>`;
+    s+=`<tr class="${r.n?'':'dim'}${go?' tapr':''}"${go?` data-a="drill" data-v="${go}"`:''}><td>${go?`<button class="lk" data-a="drill" data-v="${go}" aria-label="${r.l}: see every shot">${r.l} <i>›</i></button>`:r.l}</td><td>${r.n}</td><td class="${cl}"><b>${r.you==null?'–':r.you.toFixed(0)+'%'}</b>${state.showCnt&&r.n?`<span class="cn">${r.k}/${r.n}</span>`:''}</td>${hasP?`<td>${r.pers==null?'–':r.pers.toFixed(0)+'%'}</td>`:''}<td>${r.base.toFixed(0)}%</td>${isT?'':`<td>${r.tour.toFixed(0)}%</td>`}<td class="${r.v.length?clsE(r.sg*c.k,e18,undefined,r.v.length,e!=null&&e<=LIM.shot?1e9:0):'neu'}">${r.v.length?sg(r.sg*c.k,1):'–'}${e18!=null&&r.v.length>=CLR_N?`<span class="cn">±${e18.toFixed(1)}</span>`:''}</td></tr>`;
   });
   return s+'</tbody></table>';
 }
@@ -3330,8 +3332,8 @@ const WR={
   if(Math.abs(c.sg.crs)>0.05)items.push(['Course vs hole length (not a skill)',c.sg.crs,'crs']);
   const mx=Math.max(.5,...items.map(i=>Math.abs(i[1])));
   const noise=(v,key)=>{const e=c.ci[key];return c.n<CLR_N||e==null||Math.abs(v)<e};
-  s+='<h3>Strokes gained by component</h3>'+items.map(([l,v,key])=>{const w=Math.abs(v)/mx*50,e=c.ci[key],nz=noise(v,key);
-    return `<div class="brow sebrow${dir(v)===' up'?' rup':dir(v)===' dn'?' rdn':''}${c.n<SOLID_C||(nz&&!(e<=LIM.p18))?' fewr':''}${key==='putt'?' tapr':''}"${key==='putt'?' data-a="drill" data-v="putt"':''}><div>${key==='putt'?'<button class="lk" data-a="drill" data-v="putt" aria-label="Putting: open the Putting page">Putting <i>details ›</i></button>':l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos${nz?' nzb':''}" style="left:50%;width:${w}%;"></div>`:`<div class="bar neg${nz?' nzb':''}" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${nz?'nz':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</div></div>`}).join('');
+  s+='<h3>Strokes gained by component</h3><div class="tapn" style="margin:0 0 4px">Tap a row with › for its distances, lies, clubs and every shot</div>'+items.map(([l,v,key])=>{const w=Math.abs(v)/mx*50,e=c.ci[key],nz=noise(v,key);
+    return `<div class="brow sebrow${dir(v)===' up'?' rup':dir(v)===' dn'?' rdn':''}${c.n<SOLID_C||(nz&&!(e<=LIM.p18))?' fewr':''}${DRN[key]?' tapr':''}"${DRN[key]?` data-a="drill" data-v="${key}"`:''}><div>${DRN[key]?`<button class="lk" data-a="drill" data-v="${key}" aria-label="${l}: open its page">${l} <i>›</i></button>`:l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos${nz?' nzb':''}" style="left:50%;width:${w}%;"></div>`:`<div class="bar neg${nz?' nzb':''}" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${nz?'nz':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</div></div>`}).join('');
   if(c.ci.tot!=null){
     s+='<div class="sgkey"><i class="p"></i>gained<i class="n"></i>lost<i class="z"></i>thin or hollow = too close to call</div>';
     // Best vs worst skill component, with its own range (a gap needs its own ±; two separate ranges can't settle it).
@@ -3368,19 +3370,19 @@ const WR={
   return s},
   putt:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   s+=distTable(c,tier,'Putting by distance',PK.map((x,i)=>{const b=c.pb[x],pb=P&&P.pb[x];return{l:PL[i],n:b.n,k:b.made,you:b.n?b.made/b.n*100:null,pers:pb&&pb.n?pb.made/pb.n*100:null,base:B['mk'+x],tour:T['mk'+x],sg:b.sg,v:b.v,go:'putt|d:'+x}}),'Putts','Make',hasP);
-  s+='<div class="tapn">Tap a row to see every putt from that distance</div>';if(!drillAt())s+='<button class="drgo" data-a="drill" data-v="putt"><b>Open Putting</b><span>Next: distances as a picture, strike, miss reasons, mental game</span><i>›</i></button>';
+  s+='<div class="tapn">Tap a row to see every putt from that distance</div>';
   s+='<details class="how"><summary>How this works</summary><div class="sub">Every putt counts at its own distance; the last is holed, earlier ones missed. SG needs the next putt distance too. Rows under 5 are dimmed. Baseline: '+SRC_L[srcOf(tier,'mkc')].toLowerCase()+'.</div></details>';
   return s},
   appgir:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
-  s+=distTable(c,tier,'Approach by distance',AK.map((x,i)=>{const a=c.ab[x],pa=P&&P.ab[x];return{l:AL[i],n:a.n,k:a.gir,you:a.n?a.gir/a.n*100:null,pers:pa&&pa.n?pa.gir/pa.n*100:null,base:a.n?a.exp/a.n:B['ap'+x],tour:a.n?a.expT/a.n:T['ap'+x],sg:a.sg,v:a.v}}),'Holes','GIR',hasP);
-  s+=distTable(c,tier,'Approach by lie',LK.map((x,i)=>{const a=c.al[x],pa=P&&P.al[x];return{l:LS[i],n:a.n,k:a.gir,you:a.n?a.gir/a.n*100:null,pers:pa&&pa.n?pa.gir/pa.n*100:null,base:a.n?a.exp/a.n:0,tour:a.n?a.expT/a.n:0,sg:a.sg,v:a.v}}),'Holes','GIR',hasP);
+  s+=distTable(c,tier,'Approach by distance',AK.map((x,i)=>{const a=c.ab[x],pa=P&&P.ab[x];return{l:AL[i],n:a.n,k:a.gir,you:a.n?a.gir/a.n*100:null,pers:pa&&pa.n?pa.gir/pa.n*100:null,base:a.n?a.exp/a.n:B['ap'+x],tour:a.n?a.expT/a.n:T['ap'+x],sg:a.sg,v:a.v,go:'app|d:'+x}}),'Holes','GIR',hasP);
+  s+=distTable(c,tier,'Approach by lie',LK.map((x,i)=>{const a=c.al[x],pa=P&&P.al[x];return{l:LS[i],n:a.n,k:a.gir,you:a.n?a.gir/a.n*100:null,pers:pa&&pa.n?pa.gir/pa.n*100:null,base:a.n?a.exp/a.n:0,tour:a.n?a.expT/a.n:0,sg:a.sg,v:a.v,go:'app|l:'+x}}),'Holes','GIR',hasP);
   s+='<details class="how"><summary>How this works</summary><div class="sub">Baseline GIR % is adjusted for the lie and distance mix you actually faced. SG here is approach only where around-the-green data exists, otherwise approach plus short game, after putting. Baseline: '+SRC_L[srcOf(tier,'apc')].toLowerCase()+' for 100+ yds; the <100 yd split and lie adjustments are estimates.</div></details>';
   s+=appGrid(c,tier);
   return s},
   arg:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
   const fac=T.scr?B.scr/T.scr:1;
-  s+=distTable(c,tier,'Around the green by distance',GK.map((x,i)=>{const a=c.gb[x],pa=P&&P.gb[x];return{l:GL[i],n:a.n,k:a.ud,you:a.n?a.ud/a.n*100:null,pers:pa&&pa.n?pa.ud/pa.n*100:null,base:a.n?a.exp/a.n:ARG.U[i][0]*fac,tour:a.n?a.expT/a.n:ARG.U[i][0],sg:a.sg,v:a.v}}),'Shots','U&D',hasP);
-  s+=distTable(c,tier,'Around the green by lie',GLK.map((x,i)=>{const a=c.gz[x],pa=P&&P.gz[x];return{l:GLS[i],n:a.n,k:a.ud,you:a.n?a.ud/a.n*100:null,pers:pa&&pa.n?pa.ud/pa.n*100:null,base:a.n?a.exp/a.n:ARG.U[2][i]*fac,tour:a.n?a.expT/a.n:ARG.U[2][i],sg:a.sg,v:a.v}}),'Shots','U&D',hasP);
+  s+=distTable(c,tier,'Around the green by distance',GK.map((x,i)=>{const a=c.gb[x],pa=P&&P.gb[x];return{l:GL[i],n:a.n,k:a.ud,you:a.n?a.ud/a.n*100:null,pers:pa&&pa.n?pa.ud/pa.n*100:null,base:a.n?a.exp/a.n:ARG.U[i][0]*fac,tour:a.n?a.expT/a.n:ARG.U[i][0],sg:a.sg,v:a.v,go:'arg|d:'+x}}),'Shots','U&D',hasP);
+  s+=distTable(c,tier,'Around the green by lie',GLK.map((x,i)=>{const a=c.gz[x],pa=P&&P.gz[x];return{l:GLS[i],n:a.n,k:a.ud,you:a.n?a.ud/a.n*100:null,pers:pa&&pa.n?pa.ud/pa.n*100:null,base:a.n?a.exp/a.n:ARG.U[2][i]*fac,tour:a.n?a.expT/a.n:ARG.U[2][i],sg:a.sg,v:a.v,go:'arg|l:'+x}}),'Shots','U&D',hasP);
   s+='<details class="how"><summary>How this works</summary><div class="sub">Up-and-down = holed in 2 strokes from off the green (shots before the first putt plus putts). Baseline for Tour is derived from Broadie Table A-23; handicap tiers scale it by their scrambling baseline (estimate). SG here is the chip or pitch only, after putting.</div></details>';
   return s},
   prox:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
@@ -3496,14 +3498,29 @@ const WIDE=new Set(['holes','compare','query']);
 const TABW={over:['whs','drive','level','sgradar','sgbars','patterns','cond'],work:['work','focus','t5'],expl:['query','trend'],holes:['holes'],
   break:['putt','puttwhy','strike','mental','shape','disp','appgir','clubsg','appclub','arg','ss','prox','proxarg','compare','miss']};
 // ---------- Layers ----------
-// Analysis → an area → one distance → one hole. state.drill.v is the path ('putt', 'putt|d:b', 'putt|d:b|round id:hole:putt'); the path bar
-// takes the place of the tabs and always names the layer you are on and the ones still to come. Putting only so far.
+// Analysis → an area → one group of shots → one hole. state.drill.v is the path: 'app', 'app|l:R', 'app|l:R|round id:hole:putt'. The path bar
+// takes the place of the tabs and always names the layer you are on and the ones still to come.
+// Group keys: d distance (driving: hole length), l lie (driving: result), v drive length, k club, p par, s short-sided, 'all', 'd:?' = not logged.
 const drillAt=()=>{const v=state.view==='summary'&&state.drill&&state.drill.v;return v?Math.min(4,v.split('|').length+1):0};
-const DRN={putt:'Putting'},drD=k=>k==='all'?'All putts':k==='d:?'?'No distance':PL[PK.indexOf(k.slice(2))];
-const DRNEXT={2:'tap a distance to see every putt from there',3:'tap a putt to see the hole it was on',4:''};
+const DRN={ott:'Off the tee',app:'Approach',arg:'Around the green',putt:'Putting'},DRS={ott:'Tee',app:'Approach',arg:'Around green',putt:'Putting'},DRW={ott:['drive','drives'],app:['approach','approaches'],arg:['chip or pitch','chips and pitches'],putt:['putt','putts']};
+const DRDIM={ott:[['d','Hole length','Hole yds'],['l','Result'],['v','Drive length','Drive yds'],['k','Club']],app:[['d','Distance'],['l','Lie'],['k','Club'],['p','Par']],arg:[['d','Distance'],['l','Lie'],['s','Short-sided']],putt:[['d','Distance']]};
+const DRU={ott:{d:' yd holes',v:' yd drives'},app:{d:' yds'},arg:{d:' yds'},putt:{d:' ft'}},DRG={ott:['Missed','Fairway'],app:['Missed','On green'],arg:['Not saved','Saved'],putt:['Missed','Holed']},DRR={ott:'Fairways hit',app:'Greens hit',arg:'Up and down',putt:'Holed'};
+const drGot=q=>q.c==='putt'?!q.miss:q.c==='app'?!!q.g:q.c==='arg'?!!q.ud:q.l==='F'?true:q.l==='L'||q.l==='R'?false:null; // did the shot do its job; null = driven green or not logged
+const drVal=(q,dim)=>{const v=dim==='d'?q.d:dim==='l'?q.l:dim==='v'?dvb(q.dv):dim==='k'?(q.c==='ott'?q.tc:q.ac):dim==='p'?String(q.p):q.ss==null?null:String(+!!q.ss);return v==null||v===''?'?':v};
+function drOrd(a,dim,S){
+  if(dim==='k'){const g={};S.forEach(q=>{const k=drVal(q,'k');if(k!=='?')g[k]=1});return clubOrder(g).map(k=>[k,clubName(k)])}
+  return dim==='d'?QD[a]:dim==='l'?QL[a]:dim==='v'?QB:dim==='p'?[['3','Par 3'],['4','Par 4'],['5','Par 5']]:[['1','Short-sided'],['0','Not short-sided']];
+}
+const drKey=(dim,k)=>dim+':'+(k==='?'?k:encodeURIComponent(k)),drPart=key=>key==='all'?['all','']:[key[0],decodeURIComponent(key.slice(2))];
+function drD(a,key){
+  const[dim,k]=drPart(key);if(dim==='all')return 'All';if(k==='?')return {d:a==='ott'?'No length':'No distance',l:a==='ott'?'No result':'No lie',v:'No length',k:'No club',s:'Not logged'}[dim]||'Not logged';
+  if(dim==='k')return clubName(k);const x=drOrd(a,dim,[]).find(o=>o[0]===k);return (x?x[1]:k)+((dim==='d'||dim==='v')?(a==='putt'?' ft':' yds'):'');
+}
+const drGroup={ott:'a hole length, result or club',app:'a distance, lie or club',arg:'a distance or lie',putt:'a distance'};
+const drNext=(a,at)=>at===2?`tap ${drGroup[a]} to see every ${DRW[a][0]} behind it`:at===3?`tap ${a==='app'?'an':'a'} ${DRW[a][0]} to see the hole it was on`:'';
 function drillPath(){
   const at=drillAt(),P=state.drill.v.split('|'),hole=P[2]?+P[2].split(':').slice(-2)[0]+1:0;
-  const L=[['Analysis',''],[DRN[P[0]],P[0]],[P[1]?drD(P[1]):'One distance',P[1]?P[0]+'|'+P[1]:null],[hole?'Hole '+hole:'One hole',null]];
+  const L=[['Analysis',''],[DRS[P[0]],P[0]],[P[1]?drD(P[0],P[1]).replace('Not short-sided','Not short'):P[0]==='putt'?'One distance':'One group',P[1]?P[0]+'|'+P[1]:null],[hole?'Hole '+hole:'One hole',null]];
   return `<div class="lay" role="navigation" aria-label="Layers: where you are">${L.map(([l,v],i)=>{const n=i+1,st=n<at?'done':n===at?'cur':n===at+1?'next':'far';
     return st==='done'?`<button class="ly done" data-a="drill" data-v="${esc(v)}" aria-label="Back to ${esc(l)}">${n===at-1?'‹ ':''}${esc(l)}</button>`:`<span class="ly ${st}"${st==='cur'?' aria-current="step"':''}>${st==='next'?'<small>Next</small>':''}${esc(l)}</span>`}).join('<i aria-hidden="true">›</i>')}</div>`;
 }
@@ -3512,64 +3529,113 @@ const drDate=r=>{const d=new Date(r.date+'T12:00');return isNaN(d)?r.date:d.toLo
 const drHint=(at,t)=>`<div class="layn"><span>Layer ${at} of 4</span>${t?`<b>Next:</b> ${t}`:'<b>Last layer:</b> the hole as you logged it'}</div>`;
 function drillView(x){
   const P=state.drill.v.split('|'),at=drillAt();
-  return at===2?drPutt(x):at===3?drPutts(x,P[1]):drHole(x,P);
+  return at===2?drArea(x,P[0]):at===3?drShots(x,P[0],P[1]):drHole(x,P);
 }
 const drTile=(l,v,sub,cl)=>`<div class="drt"><span>${l}</span><b class="${cl||''}">${v}</b><small>${sub}</small></div>`;
-function drPutt(x){
-  const{c,tier,B}=x,pic=state.pv!=='tab',only={...c,sh:c.sh.filter(q=>q.c==='putt')},cell=(id,h)=>h?`<div class="wcell w-${id}" data-wid="${id}">${h}</div>`:'';
-  const e=c.ci.putt;
-  let s=`<div class="drh"><h2>Putting</h2><div><b class="${clsE(c.sg.putt,e,undefined,c.n)}">${sg(c.sg.putt,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</b><span class="sub">per 18 vs ${TL[tier]}</span></div></div>`+drHint(2,DRNEXT[2]);
-  s+=`<div class="drts">${MET.filter(m=>m.g==='Putting').map(m=>{const v=c.m[m.id];return drTile(m.l,v==null?'–':v.toFixed(m.dec)+m.u,TS[tier]+(tier==='tour'||tier==='0'?'':' hcp')+' '+B[m.id].toFixed(m.dec)+m.u,v==null?'':metCls(c,m,B[m.id]))}).join('')}</div>`;
-  s+='<div class="drsw"><b>By distance</b>'+seg([['pic','Picture'],['tab','Table']],pic?'pic':'tab','pv','sm')+'</div>';
-  const nod=only.sh.filter(q=>q.d==='?').length;
-  s+='<div class="wgrid wg-drill">'+(pic?drBars(x):cell('putt',WR.putt(x)));
-  s+=`<div class="drlk">${nod?`<button class="drgo" data-a="drill" data-v="putt|d:?"><b>${nod} putt${nod===1?'':'s'} with no distance</b><span>Next: the list, so you can see which holes</span><i>›</i></button>`:''}<button class="drgo" data-a="drill" data-v="putt|all"><b>All ${only.sh.length} putts</b><span>Next: one list, every distance</span><i>›</i></button></div>`;
-  s+=cell('puttwhy',puttWhyTable(only))+cell('strike',strikeTable(only))+cell('mental',mentalTable(only))+'</div>';
-  return s+'<button class="drgo" data-a="drq"><b>Filter by strike or miss reason</b><span>Opens Explorer, set to putting (leaves this page)</span><i>›</i></button>';
+const drAvg=a=>a.length?a.reduce((p,v)=>p+v,0)/a.length:null;
+// One row per group: count, success rate, benchmark rate where one exists for that split, strokes gained. Picture, table and layer 3 all read
+// these. cnt:0 marks an approach whose strokes gained can't be placed in the round total (par 5, drive not logged): listed, not added up.
+const drCnt=S=>S.filter(q=>q.sg!=null&&q.cnt!==0).map(q=>q.sg);
+function drRows(x,a,dim,S0){
+  const{c,B,T,P,hasP}=x,S=S0||c.sh.filter(q=>q.c===a),fac=T.scr?B.scr/T.scr:1;
+  const src=S0?null:a==='app'?{d:'ab',l:'al'}[dim]:a==='arg'?{d:'gb',l:'gz'}[dim]:null;
+  return drOrd(a,dim,S).map(([k,l],i)=>{const s=S.filter(q=>drVal(q,dim)===k),g=s.map(drGot).filter(v=>v!=null),hit=g.filter(Boolean).length,v=drCnt(s),e=sgPm(v),q=src&&c[src][k],pq=src&&hasP&&P[src]&&P[src][k];
+    const base=a==='putt'&&dim==='d'?B['mk'+k]:q&&q.n?q.exp/q.n:null,tour=a==='putt'&&dim==='d'?T['mk'+k]:q&&q.n?q.expT/q.n:null,pk=pq&&pq.n?(a==='app'?pq.gir:pq.ud)/pq.n*100:null;
+    const t=v.reduce((p,z)=>p+z,0)*c.k;
+    return{k,l,n:s.length,hit,g:g.length,rate:g.length?hit/g.length*100:null,base,tour,pers:pk,v,sg:v.length?t:null,per:v.length?drAvg(v):null,e18:e==null?null:e*v.length*c.k,cl:v.length?clsE(t,e==null?null:e*v.length*c.k,undefined,v.length,e!=null&&e<=LIM.shot?1e9:0):'neu few'}}).filter(d=>d.n);
 }
-// Strokes gained per 18 at each distance, as bars up (gained) and down (lost) from one line. Each bar opens that distance.
-function drBars(x){
-  const{c,tier}=x,D=PK.map((k,i)=>{const b=c.pb[k],v=b.v.length?b.sg*c.k:null,e=sgPm(b.v),e18=e==null?null:e*b.v.length*c.k;return{k,l:PS[i],n:b.n,v,cl:v==null?'neu few':clsE(v,e18,undefined,b.v.length,e!=null&&e<=LIM.shot?1e9:0)}}).filter(d=>d.n);
-  if(!D.length)return '<div class="empty">Log putt distances to see this.</div>';
-  const up=Math.max(0,...D.map(d=>d.v||0)),dn=Math.max(0,...D.map(d=>-(d.v||0))),H=130,sc=H/Math.max(up+dn,.5),z=up*sc+20;
-  return `<div class="wcell" data-wid="drbars"><div class="drb" role="group" aria-label="Strokes gained per 18 by putt distance vs ${TL[tier]}" style="height:${(H+44+38).toFixed(0)}px"><div class="drz" style="top:${z.toFixed(1)}px"></div>${D.map(d=>{const h=Math.max(Math.abs(d.v||0)*sc,2),neg=(d.v||0)<0;
-    return `<button class="drc${/few/.test(d.cl)?' fewr':''}" data-a="drill" data-v="putt|d:${d.k}" aria-label="${d.l} feet: ${d.v==null?'no strokes gained':sg(d.v,1)+' per 18'}, ${d.n} putts. See every putt"><i class="${neg?'n':d.v>.05?'p':'z'}" style="top:${(neg?z:z-h).toFixed(1)}px;height:${h.toFixed(1)}px"></i><b class="${d.cl}" style="top:${(neg?z+h+2:z-h-18).toFixed(1)}px">${d.v==null?'–':sg(d.v,1)}</b><span>${d.l}<small>${d.n} putt${d.n===1?'':'s'}</small></span></button>`}).join('')}</div><div class="tapn">Strokes per 18 vs ${TL[tier]}, distance in ft. Tap a bar to see its putts.</div></div>`;
+function drTable(x,a,dim,S0,go){
+  const{tier}=x,R=drRows(x,a,dim,S0),bs=R.some(r=>r.base!=null),pr=R.some(r=>r.pers!=null),isT=tier==='tour',rt=!(a==='ott'&&dim==='l');
+  if(!R.length)return '';
+  return `<table class="dense drtb"><thead><tr><th>${DRDIM[a].find(d=>d[0]===dim)[1]}</th><th>n</th>${rt?`<th>${{ott:'FW',app:'GIR',arg:'U&D',putt:'Make'}[a]}</th>`:''}${pr?'<th>Pers</th>':''}${bs?`<th>${isT?'Tour':TS[tier]}</th>${isT?'':'<th>Tour</th>'}`:''}<th>SG/shot</th><th>SG /18</th></tr></thead><tbody>`+
+    R.map(r=>{const v=a+'|'+drKey(dim,r.k),pc=z=>z==null?'–':z.toFixed(0)+'%';
+      return `<tr class="${r.n<5?'dim':''}${go?' tapr':''}"${go?` data-a="drill" data-v="${esc(v)}"`:''}><td>${go?`<button class="lk" data-a="drill" data-v="${esc(v)}" aria-label="${esc(r.l)}: see every ${DRW[a][0]}">${esc(r.l)} <i>›</i></button>`:esc(r.l)}</td><td>${r.n}</td>${rt?`<td class="${r.base!=null?clsP(r.hit,r.g,r.base):''}"><b>${pc(r.rate)}</b></td>`:''}${pr?`<td>${pc(r.pers)}</td>`:''}${bs?`<td>${pc(r.base)}</td>${isT?'':`<td>${pc(r.tour)}</td>`}`:''}<td>${r.per==null?'–':sg(r.per,2)}</td><td class="${r.cl}">${r.sg==null?'–':sg(r.sg,1)}${r.e18!=null?`<span class="cn">±${r.e18.toFixed(1)}</span>`:''}</td></tr>`}).join('')+'</tbody></table>';
 }
-function drPutts(x,key){
-  const{c,rs,tier,B,T}=x,D=state.drill,k=key.slice(2),all=c.sh.filter(q=>q.c==='putt'&&(key==='all'||q.d===k)),b=key!=='all'&&c.pb[k],f=D.f||'all',so=D.so||'new';
-  const RI=Object.fromEntries(rs.map((r,i)=>[r.id,i]));
-  let s=`<div class="drh"><h2>${key==='all'?'All putts':key==='d:?'?'Putts with no distance':'Putts from '+drD(key)}</h2></div>`+drHint(3,DRNEXT[3]);
-  if(!all.length)return s+'<div class="empty">No putts here in these rounds. Change the rounds above, or go back a layer.</div>';
-  const made=all.filter(q=>!q.miss).length,V=all.filter(q=>q.sg!=null).map(q=>q.sg),e=sgPm(V),m=V.length?V.reduce((a,v)=>a+v,0):null,pm=e==null?null:e*V.length*c.k;
-  s+='<div class="drts">'+drTile('Holed',Math.round(made/all.length*100)+'%',made+' of '+all.length,b?clsP(made,all.length,B['mk'+k]):'')+
-    (b?drTile(TL[tier],Math.round(B['mk'+k])+'%','holed')+(tier==='tour'?'':drTile('Tour',Math.round(T['mk'+k])+'%','holed')):'')+
-    (m==null?'':drTile('SG per 18',sg(m*c.k,1),(e==null?'':'±'+pm.toFixed(1)+' · ')+sg(m/V.length,2)+' a putt',clsE(m*c.k,pm,undefined,V.length)))+'</div>';
-  let L=all.filter(q=>f==='all'||(f==='miss')===!!q.miss);
-  L=so==='cost'?L.slice().sort((p,q)=>(p.sg==null?9:p.sg)-(q.sg==null?9:q.sg)):L.slice().sort((p,q)=>(rs[RI[q.rid]].date>rs[RI[p.rid]].date?1:rs[RI[q.rid]].date<rs[RI[p.rid]].date?-1:RI[q.rid]-RI[p.rid])||p.hi-q.hi||p.k-q.k);
-  s+=`<div class="drfl">${seg([['f:all','All '+all.length],['f:miss','Missed '+(all.length-made)],['f:made','Holed '+made]],'f:'+f,'drf','sm')}${seg([['so:new','Newest'],['so:cost','Costliest']],'so:'+so,'drf','sm')}</div>`;
-  const N=+D.n?L.length:15;
-  s+='<div class="drl">'+L.slice(0,N).map(q=>{const r=rs[RI[q.rid]],to=q.miss?(q.nd?'missed, '+PS[PK.indexOf(q.nd)]+' ft left':'missed'):'holed',why=(q.why||[]).filter(w=>!w.includes(':')).map(w=>(PWHY.find(y=>y[0]===w)||[0,w])[1].toLowerCase()).join(', ');
-    return `<button class="drr${q.sg==null?'':dir(q.sg)===' up'?' rup':dir(q.sg)===' dn'?' rdn':''}" data-a="drill" data-v="putt|${key}|${esc(q.rid)}:${q.hi}:${q.k}"><span><b>Hole ${q.hi+1}</b> · putt ${q.k+1}${key==='all'&&q.d!=='?'?' · '+PS[PK.indexOf(q.d)]+' ft':''}<small>${drDate(r)} · ${esc(r.course)}</small></span><span>${to}${why||q.st?`<small>${[why,q.st==='M'?'mishit':''].filter(Boolean).join(' · ')}</small>`:''}</span><b class="${drCl(q.sg)}">${q.sg==null?'–':sg(q.sg,2)}</b><i>›</i></button>`}).join('')+'</div>';
+// Strokes gained per 18 for each group, as bars up (gained) and down (lost) from one line. Each bar opens that group's shots.
+function drBars(x,a,dim){
+  const{tier}=x,D=drRows(x,a,dim);if(!D.length)return '<div class="empty">Nothing logged for this yet.</div>';
+  const up=Math.max(0,...D.map(d=>d.sg||0)),dn=Math.max(0,...D.map(d=>-(d.sg||0))),H=130,sc=H/Math.max(up+dn,.5),z=up*sc+20,u=DRU[a][dim],what=u?DRDIM[a].find(d=>d[0]===dim)[1].toLowerCase()+' in '+(a==='putt'?'ft':'yds'):'';
+  return `<div class="wcell drbw" data-wid="drbars"><div class="drb${D.length>9?' many':''}" role="group" aria-label="Strokes gained per 18 vs ${TL[tier]}" style="height:${(H+44+38).toFixed(0)}px;min-width:${D.length>9?D.length*42:0}px"><div class="drz" style="top:${z.toFixed(1)}px"></div>${D.map(d=>{const v=d.sg||0,h=Math.max(Math.abs(v)*sc,2),neg=v<0;
+    return `<button class="drc${/few/.test(d.cl)?' fewr':''}" data-a="drill" data-v="${esc(a+'|'+drKey(dim,d.k))}" aria-label="${esc(d.l)}: ${d.sg==null?'no strokes gained':sg(d.sg,1)+' per 18'}, ${d.n} ${DRW[a][d.n===1?0:1]}. See each one"><i class="${neg?'n':v>.05?'p':'z'}" style="top:${(neg?z:z-h).toFixed(1)}px;height:${h.toFixed(1)}px"></i><b class="${d.cl}" style="top:${(neg?z+h+2:z-h-18).toFixed(1)}px">${d.sg==null?'–':sg(d.sg,1)}</b><span>${esc(d.l)}<small>${d.n} shot${d.n===1?'':'s'}</small></span></button>`}).join('')}</div></div><div class="tapn">Strokes per 18 vs ${TL[tier]}${what?', '+what:''}. Tap a bar to see its ${DRW[a][1]}.</div>`;
+}
+const drMT=(c,m,x)=>{const v=c.m[m.id];return drTile(m.l,v==null?'–':v.toFixed(m.dec)+m.u,TS[x.tier]+(x.tier==='tour'||x.tier==='0'?'':' hcp')+' '+x.B[m.id].toFixed(m.dec)+m.u,v==null?'':metCls(c,m,x.B[m.id]))},drM=id=>MET.find(m=>m.id===id);
+function drArea(x,a){
+  const{c,tier}=x,S=c.sh.filter(q=>q.c===a),only={...c,sh:S},pic=state.pv!=='tab',cell=(id,h)=>h?`<div class="wcell w-${id}" data-wid="${id}">${h}</div>`:'',one=(id,n)=>cell(id,n?WR[id](x):'');
+  const D=state.drill,dims=DRDIM[a],dim=dims.some(d=>d[0]===D.dim)?D.dim:'d',e=c.ci[a],val=c.sg[a];
+  let s=`<div class="drh"><h2>${DRN[a]}</h2><div><b class="${clsE(val,e,undefined,c.n)}">${sg(val,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</b><span class="sub">per 18 vs ${TL[tier]}</span></div></div>`+drHint(2,drNext(a,2));
+  const dr=c.dd.n?drTile('Average drive',Math.round(c.dd.sum/c.dd.n),'yds · '+c.dd.n+' measured')+drTile('Longest',Math.round(c.dd.max),'yds'):'',px=drAvg(S.filter(q=>q.px!=null).map(q=>q.px)),lv=[];
+  if(a==='arg')S.forEach(q=>{const r=state.rounds.find(z=>z.id===q.rid),h=r&&r.holes[q.hi];if(h&&h.putts>0&&(h.pd||[])[0])lv.push(PMID[h.pd[0]])});
+  const ud=S.filter(q=>q.ud).length,mm=a==='app'?Object.keys(c.gm).filter(k=>k!=='Y'&&c.gm[k]).sort((p,q)=>c.gm[q]-c.gm[p])[0]:'';
+  s+='<div class="drts">'+(a==='putt'?MET.filter(m=>m.g==='Putting').map(m=>drMT(c,m,x)).join(''):a==='ott'?drMT(c,drM('fir'),x)+dr+drMT(c,drM('pen18'),x):
+    a==='app'?drMT(c,drM('gir'),x)+(mm?drTile('Most common miss',{L:'Left',R:'Right',S:'Short',O:'Long',SL:'Short-L',SR:'Short-R',OL:'Long-L',OR:'Long-R'}[mm],c.gm[mm]+' of '+S.length):'')+(px==null?'':drTile('Left after',Math.round(px)+' ft','avg, greens hit')):
+    drMT(c,drM('scr'),x)+drTile('Up and down',S.length?Math.round(ud/S.length*100)+'%':'–',ud+' of '+S.length)+(lv.length?drTile('Left after',Math.round(drAvg(lv))+' ft','avg first putt'):''))+'</div>';
+  if(!S.length)return s+`<div class="empty">No ${DRW[a][1]} logged in these rounds.</div>`;
+  s+=`<div class="drsw">${dims.length>1?'<b>Group by</b>':'<b>By distance</b>'}${seg([['pic','Picture'],['tab','Table']],pic?'pic':'tab','pv','sm')}</div>${dims.length>1?`<div class="drdm">${seg(dims.map(([k,l,z])=>['dim:'+k,z||l]),'dim:'+dim,'drf','sm')}</div>`:''}`;
+  s+='<div class="wgrid wg-drill">'+(pic?drBars(x,a,dim):a==='putt'?cell('putt',WR.putt(x)):cell('drtab',drTable(x,a,dim,null,true)+`<div class="tapn">Tap a row to see its ${DRW[a][1]}</div>`));
+  const got=drRows(x,a,dim).reduce((p,r)=>p+(r.sg||0),0),miss=S.filter(q=>drVal(q,dim)==='?').length,off=S.filter(q=>q.cnt===0&&q.sg!=null).length;
+  const why=[miss&&drCnt(S.filter(q=>drVal(q,dim)==='?')).length?'some shots aren\'t logged for this':'',a==='app'&&Math.abs(c.sg.appArg)>.05?'some approaches can\'t be split from the chip that followed':''].filter(Boolean);
+  if(Math.abs(got-val)>=.1&&why.length)s+=`<div class="sub">These add up to ${sg(got,1)}, not ${sg(val,1)}: ${why.join(', and ')}.</div>`;
+  if(off)s+=`<div class="sub">${off} par 5 approach${off===1?' is':'es are'} listed but not added up: ${off===1?'it needs':'they need'} the hole length and yards left after the drive to be placed in the total.</div>`;
+  const nl={d:a==='ott'?'hole length':'distance',l:a==='ott'?'result':'lie',v:'drive length',k:'club',s:'short-sided answer',p:'par'}[dim];
+  s+=`<div class="drlk">${miss?`<button class="drgo" data-a="drill" data-v="${a}|${drKey(dim,'?')}"><b>${miss} ${DRW[a][miss===1?0:1]} with no ${nl}</b><span>Next: the list, so you can see which holes</span><i>›</i></button>`:''}<button class="drgo" data-a="drill" data-v="${a}|all"><b>All ${S.length} ${DRW[a][1]}</b><span>Next: one list</span><i>›</i></button></div>`;
+  const zero=Object.fromEntries(PK.map(k=>[k,{S:0,O:0,L:0,R:0}])),clubs=cell('clubsg',S.some(q=>drVal(q,'k')!=='?')?clubSgTable(only):'');
+  s+=a==='putt'?cell('puttwhy',puttWhyTable(only)):a==='ott'?one('drive',c.dd.n)+clubs+cell('miss','<h3>Fairway misses</h3>'+stack([['Hit',c.fw.H,'var(--green)'],['Left',c.fw.L,'var(--amber)'],['Right',c.fw.R,'var(--blue)']].concat(c.fw.G?[['Drove green',c.fw.G,'var(--violet)']]:[]))):
+    a==='app'?cell('appgrid',appGrid(c,tier))+one('appclub',1)+clubs+one('prox',S.some(q=>q.px!=null))+cell('miss','<h3>Where approaches finish</h3>'+greenMatrix(c.gm)+missTables({...c,pmb:zero})):one('ss',1)+one('proxarg',lv.length);
+  s+=cell('strike',strikeTable(only))+(a==='ott'||a==='app'?cell('shape',shapeTable(only))+cell('disp',dispTable(only)):'')+cell('mental',mentalTable(only))+'</div>';
+  return s+`<button class="drgo" data-a="drq" data-v="${a}"><b>Combine filters${a==='putt'?': strike, miss reason':': '+(a==='arg'?'lie, strike':'club, par, strike, shape')}</b><span>Opens Explorer, set to ${QN[a].toLowerCase()} (leaves this page)</span><i>›</i></button>`;
+}
+// What happened on one shot, in words. h = the hole it was on.
+const DRF={OL:'long-left',O:'long',OR:'long-right',L:'missed left',Y:'on the green',R:'missed right',SL:'short-left',S:'short',SR:'short-right'},drIn=(K,L,v)=>{const n=K.indexOf(v);return n<0?'':L[n]};
+function drSay(q,h){
+  if(q.c==='putt')return q.miss?(q.nd?'missed, '+drIn(PK,PS,q.nd)+' ft left':'missed'):'holed';
+  if(q.c==='ott')return {F:'fairway',L:'missed left',R:'missed right',G:'on the green'}[q.l]||'no result';
+  if(q.c==='app')return DRF[h.gir]||'no result';
+  return h.putts===0?'holed':q.ud?'up and down':'not saved';
+}
+function drShots(x,a,key){
+  const{c,rs,tier}=x,D=state.drill,[dim,k]=drPart(key),all=c.sh.filter(q=>q.c===a&&(dim==='all'||drVal(q,dim)===k)),f=D.f||'all',so=D.so||'new',row=dim==='all'||k==='?'?null:drRows(x,a,dim).find(r=>r.k===k);
+  const RI=Object.fromEntries(rs.map((r,i)=>[r.id,i])),H=q=>rs[RI[q.rid]].holes[q.hi],W=DRW[a],cap=t=>t[0].toUpperCase()+t.slice(1),lbl=drD(a,key);
+  const ttl=dim==='all'?'All '+W[1]:k==='?'?cap(W[1])+(lbl.startsWith('No ')?' with ':': ')+lbl.toLowerCase():a==='putt'?'Putts from '+lbl:a==='ott'?(dim==='d'?'Drives on '+lbl.replace(' yds','')+' yd holes':dim==='v'?'Drives of '+lbl:dim==='k'?cap(W[1])+': '+lbl:'Drives: '+lbl.toLowerCase()):dim==='d'?(a==='app'?'Approaches from ':'Chips and pitches from ')+lbl:cap(W[1])+': '+(dim==='k'?lbl:lbl.toLowerCase());
+  let s=`<div class="drh"><h2>${esc(ttl)}</h2></div>`+drHint(3,drNext(a,3));
+  if(!all.length)return s+`<div class="empty">None in these rounds. Change the rounds above, or go back a layer.</div>`;
+  const G=all.map(drGot).filter(v=>v!=null),hit=G.filter(Boolean).length,V=drCnt(all),e=sgPm(V),m=V.length?V.reduce((p,v)=>p+v,0):null,pm=e==null?null:e*V.length*c.k,DV=a==='ott'?all.filter(q=>q.dv!=null).map(q=>q.dv):[],PX=a==='app'?all.filter(q=>q.px!=null).map(q=>q.px):[],w={ott:'fairways',app:'hit',arg:'up and down',putt:'holed'}[a];
+  s+='<div class="drts">'+(G.length&&!(a==='ott'&&dim==='l')?drTile(DRR[a],Math.round(hit/G.length*100)+'%',hit+' of '+G.length,row&&row.base!=null?clsP(hit,G.length,row.base):''):'')+
+    (row&&row.base!=null?drTile(TL[tier],Math.round(row.base)+'%',w)+(tier==='tour'?'':drTile('Tour',Math.round(row.tour)+'%',w)):'')+(DV.length?drTile('Average drive',Math.round(drAvg(DV)),'yds'):'')+(PX.length&&!(row&&row.base!=null)?drTile('Left after',Math.round(drAvg(PX))+' ft','greens hit'):'')+
+    (m==null?'':drTile('SG per 18',sg(m*c.k,1),(e==null?'':'±'+pm.toFixed(1)+' · ')+sg(m/V.length,2)+' a shot',clsE(m*c.k,pm,undefined,V.length)))+'</div>';
+  const off=all.filter(q=>q.cnt===0&&q.sg!=null).length;if(off)s+=`<div class="sub" style="margin:-4px 0 8px">SG per 18 leaves out ${off} par 5 approach${off===1?'':'es'} (marked *): no hole length or yards left after the drive.</div>`;
+  let L=all.filter(q=>f==='all'||drGot(q)===(f==='made'));
+  L=so==='cost'?L.slice().sort((p,q)=>(p.sg==null?9:p.sg)-(q.sg==null?9:q.sg)):L.slice().sort((p,q)=>{const x1=rs[RI[p.rid]].date,x2=rs[RI[q.rid]].date;return (x2>x1?1:x2<x1?-1:RI[q.rid]-RI[p.rid])||p.hi-q.hi||(p.k||0)-(q.k||0)});
+  s+=`<div class="drfl">${seg([['f:all','All '+all.length],['f:miss',DRG[a][0]+' '+(G.length-hit)],['f:made',DRG[a][1]+' '+hit]],'f:'+f,'drf','sm')}${seg([['so:new','Newest'],['so:cost','Costliest']],'so:'+so,'drf','sm')}</div>`;
+  const N=+D.n?L.length:15,J=z=>z.filter(Boolean).join(' · ');
+  // Each row names what the group doesn't already say: the other distance, lie or club.
+  const more=q=>J([a==='putt'?(dim!=='d'&&q.d!=='?'?drIn(PK,PS,q.d)+' ft':''):a==='ott'?J([dim!=='k'&&q.tc&&q.tc!=='?'&&clubName(q.tc),q.dv!=null&&Math.round(q.dv)+' yds']):J([a==='app'&&dim!=='k'&&q.ac&&clubName(q.ac),dim!=='d'&&q.d!=='?'&&drD(a,'d:'+q.d),dim!=='l'&&q.l!=='?'&&drD(a,'l:'+q.l).toLowerCase()]),
+    (q.why||[]).filter(z=>!z.includes(':')).map(z=>(PWHY.find(y=>y[0]===z)||[0,z])[1].toLowerCase()).join(', '),q.st==='M'&&'mishit']);
+  s+='<div class="drl">'+L.slice(0,N).map(q=>{const r=rs[RI[q.rid]],t=more(q);
+    return `<button class="drr${q.sg==null?'':dir(q.sg)===' up'?' rup':dir(q.sg)===' dn'?' rdn':''}" data-a="drill" data-v="${esc(a+'|'+key+'|'+q.rid+':'+q.hi+':'+(q.k||0))}"><span><b>Hole ${q.hi+1}</b> · ${a==='putt'?'putt '+(q.k+1):'par '+q.p}<small>${drDate(r)} · ${esc(r.course)}</small></span><span>${drSay(q,H(q))}${t?`<small>${esc(t)}</small>`:''}</span><b class="${drCl(q.sg)}">${q.sg==null?'–':sg(q.sg,2)+(q.cnt===0?'*':'')}</b><i>›</i></button>`}).join('')+'</div>';
   if(!L.length)s+='<div class="empty">None.</div>';
   if(L.length>N)s+=`<button class="drmore" data-a="drf" data-v="n:1">Show all ${L.length}</button>`;
-  const one={...c,sh:all},w=all.some(q=>q.why&&q.why.length)?puttWhyTable(one):'',st=all.some(q=>q.st)?strikeTable(one):'';
-  return s+(w||st?'<div class="wgrid wg-drill">'+[['puttwhy',w],['strike',st]].filter(a=>a[1]).map(([id,h])=>`<div class="wcell w-${id}" data-wid="${id}">${h}</div>`).join('')+'</div>':'');
+  // The same shots, split the other ways.
+  const one={...c,sh:all},cells=DRDIM[a].filter(([d])=>d!==dim).map(([d,l])=>{const t=dim==='all'&&a==='putt'?'':drTable(x,a,d,all,false);return t&&all.some(q=>drVal(q,d)!=='?')?['drs'+d,`<h3>These ${W[1]} by ${l.toLowerCase()}</h3>`+t]:null}).filter(Boolean);
+  if(all.some(q=>q.why&&q.why.length))cells.push(['puttwhy',puttWhyTable(one)]);
+  if(all.some(q=>q.st))cells.push(['strike',strikeTable(one)]);
+  return s+(cells.length?'<div class="wgrid wg-drill">'+cells.map(([id,h])=>`<div class="wcell w-${id}" data-wid="${id}">${h}</div>`).join('')+'</div>':'');
 }
 function drHole(x,P){
-  const p=P[2].split(':'),k=+p.pop(),i=+p.pop(),r=state.rounds.find(q=>q.id===p.join(':')),h=r&&r.holes[i];
+  const p=P[2].split(':'),k=+p.pop(),i=+p.pop(),r=state.rounds.find(q=>q.id===p.join(':')),h=r&&r.holes[i],a=P[0];
   if(!h)return drHint(4,'')+'<div class="empty">That hole is no longer here. Go back a layer.</div>';
-  const c=calc([r],x.tier),S=c?c.sh.filter(q=>q.hi===i):[],by=t=>S.find(q=>q.c===t),lab=(K,L,v)=>{const n=K.indexOf(v);return n<0?'':L[n]},J=a=>a.filter(Boolean).join(' · ');
+  const c=calc([r],x.tier),S=c?c.sh.filter(q=>q.hi===i):[],by=t=>S.find(q=>q.c===t),J=z=>z.filter(Boolean).join(' · ');
   const st=q=>q&&q.st==='M'?'mishit':q&&q.st==='S'?'solid':'',hg=c&&c.hs.find(q=>q.i===i),rows=[];
-  const mg=q=>q&&q.mg&&mgAny(q.mg)?(mgFull(q.mg)?'full process':'mental lapse or part logged'):'';
-  if(h.par>=4)rows.push(['Tee shot',J([h.tc&&clubName(h.tc),h.dd>0&&h.dd+' yds',{H:'fairway',L:'missed left',R:'missed right',G:'on the green'}[h.fw],st(by('ott')),mg(by('ott'))]),by('ott')]);
-  if(h.fw!=='G')rows.push(['Approach',J([h.ac&&clubName(h.ac),h.ap&&lab(AK,AS,h.ap)+' yds',h.lie&&'from '+lab(LK,LS,h.lie).toLowerCase(),{OL:'long-left',O:'long',OR:'long-right',L:'missed left',Y:'on the green',R:'missed right',SL:'short-left',S:'short',SR:'short-right'}[h.gir],st(by('app')),mg(by('app'))]),by('app')]);
-  if(h.gir&&h.gir!=='Y')rows.push(['Chip or pitch',J([h.gd&&lab(GK,GS,h.gd)+' yds',h.gl&&'from '+lab(GLK,GLS,h.gl).toLowerCase(),h.ss===1&&'short-sided',st(by('arg')),mg(by('arg'))]),by('arg')]);
+  const mg=q=>q&&q.mg&&mgAny(q.mg)?(mgFull(q.mg)?'full process':'mental lapse or part logged'):'',aim=(v,L,R)=>v==null||!v?'':Math.abs(v)+' yds '+(v<0?L:R)+' of aim';
+  const sp=(q,u)=>{const z=q&&q.sp;return z&&(z.i||z.o)?J([z.i&&'intended '+((SHI.find(y=>y[0]===z.i)||[0,''])[1]||'').toLowerCase(),z.o==='Y'&&'shaped as intended',z.o==='X'&&'double-cross']):''};
+  if(h.par>=4){const q=by('ott');rows.push(['Tee shot',J([h.tc&&clubName(h.tc),q&&q.dv!=null&&Math.round(q.dv)+' yds',{H:'fairway',L:'missed left',R:'missed right',G:'on the green'}[h.fw],aim(h.xT,'left','right'),sp(q),st(q),mg(q)]),q,a==='ott'])}
+  if(h.fw!=='G'){const q=by('app');rows.push([h.par===3?'Tee shot':'Approach',J([h.ac&&clubName(h.ac),h.ap&&drIn(AK,AS,h.ap)+' yds',h.lie&&'from '+drIn(LK,LS,h.lie).toLowerCase(),DRF[h.gir],aim(h.xA,'left','right'),aim(h.yA,'short','long'),sp(q),st(q),mg(q)]),q,a==='app'])}
+  if(h.gir&&h.gir!=='Y')rows.push(['Chip or pitch',J([h.gd&&drIn(GK,GS,h.gd)+' yds',h.gl&&'from '+drIn(GLK,GLS,h.gl).toLowerCase(),h.ss===1&&'short-sided',h.gc>1&&h.gc+' shots to reach the green',st(by('arg')),mg(by('arg'))]),by('arg'),a==='arg']);
   if(h.pen>0)rows.push(['Penalty',h.pen+' stroke'+(h.pen===1?'':'s'),null]);
-  S.filter(q=>q.c==='putt').sort((a,b)=>a.k-b.k).forEach(q=>rows.push(['Putt '+(q.k+1),J([q.d!=='?'?PS[PK.indexOf(q.d)]+' ft':'no distance',q.miss?'missed':'holed',(q.why||[]).filter(w=>!w.includes(':')).map(w=>(PWHY.find(y=>y[0]===w)||[0,w])[1].toLowerCase()).join(', '),st(q),mg(q)]),q,q.k===k]));
+  S.filter(q=>q.c==='putt').sort((m,n)=>m.k-n.k).forEach(q=>rows.push(['Putt '+(q.k+1),J([q.d!=='?'?drIn(PK,PS,q.d)+' ft':'no distance',q.miss?'missed':'holed',(q.why||[]).filter(w=>!w.includes(':')).map(w=>(PWHY.find(y=>y[0]===w)||[0,w])[1].toLowerCase()).join(', '),st(q),mg(q)]),q,a==='putt'&&q.k===k]));
   const rel=h.score-h.par;
   return `<div class="drh"><h2>Hole ${i+1}<small>Par ${h.par}${r.yds&&r.yds[i]?' · '+r.yds[i]+' yds':''} · ${esc(r.course)}, ${drDate(r)}</small></h2><div><b>${h.score}</b><span class="sub">${resName(rel,h.score)}${hg?' · '+sg(hg.sg,1)+' SG':''}</span></div></div>`+drHint(4,'')+
-    '<div class="drl drs">'+rows.map(([l,t,q,on])=>`<div class="drr${on?' on':''}${!q||q.sg==null?'':dir(q.sg)===' up'?' rup':dir(q.sg)===' dn'?' rdn':''}"><span><b>${l}</b>${on?' <em>the putt you tapped</em>':''}<small>${esc(t||'nothing logged')}</small></span><b class="${drCl(q&&q.sg)}">${!q||q.sg==null?'–':sg(q.sg,2)}</b></div>`).join('')+'</div>'+
-    `<div class="sub">Strokes gained per shot vs ${TL[x.tier]}. To correct this hole: History → Edit on this round.</div>`;
+    '<div class="drl drs">'+rows.map(([l,t,q,on])=>`<div class="drr${on?' on':''}${!q||q.sg==null?'':dir(q.sg)===' up'?' rup':dir(q.sg)===' dn'?' rdn':''}"><span><b>${l}</b>${on?' <em>the one you tapped</em>':''}<small>${esc(t||'nothing logged')}</small></span><b class="${drCl(q&&q.sg)}">${!q||q.sg==null?'–':sg(q.sg,2)}</b></div>`).join('')+'</div>'+
+    `<div class="sub">Strokes gained per shot vs ${TL[x.tier]}. A dash means a detail that shot needs wasn't logged. To correct this hole: History → Edit on this round.</div>`;
 }
 function viewSummary(){
   const rs=scopeRounds(),tier=state.tier;
@@ -3595,7 +3661,7 @@ function viewSummary(){
   const x={c,rs,tier,B,T,single,P,hasP,togBtn};
   if(sub==='dash')s+=dashView(x);
   // Each section in its own cell: invisible on phones (plain blocks), flowed into columns on wide screens.
-  else s+='<div class="wgrid wg-'+sub+'">'+TABW[sub].filter(id=>id!=='whs'||state.scope==='round').map(id=>{const h=WR[id](x);return h?`<div class="wcell w-${id}${WIDE.has(id)?' wwide':''}" data-wid="${id}">${h}</div>`:''}).join('')+'</div>';
+  else s+=(sub==='break'?'<div class="drhd"><b>Open an area</b> <span>its picture, tables and every shot</span></div><div class="dra">'+['ott','app','arg','putt'].map(a=>`<button data-a="drill" data-v="${a}"><span>${a==='arg'?DRS[a]:DRN[a]}&nbsp;<i>›</i></span><b class="${clsE(c.sg[a],c.ci[a],undefined,c.n)}">${sg(c.sg[a],1)}</b></button>`).join('')+'</div>':'')+'<div class="wgrid wg-'+sub+'">'+TABW[sub].filter(id=>id!=='whs'||state.scope==='round').map(id=>{const h=WR[id](x);return h?`<div class="wcell w-${id}${WIDE.has(id)?' wwide':''}" data-wid="${id}">${h}</div>`:''}).join('')+'</div>';
   if(sub==='break')s+='<details class="how"><summary>How this works · ⚠ approximation</summary><div class="sub">Bucket-based strokes gained is an approximation: distances are ranges and green speed is not captured. Baselines are estimates; edit them in Reference → Benchmarks.</div></details>';
   return s;
 }
@@ -4423,12 +4489,12 @@ function act(a,v){
     case 'scope':state.scope=v;if(v==='round'&&!state.viewId)state.viewId=state.activeId;break;
     case 'tier':state.tier=v;break;
     case 'pv':state.pv=v;break;
-    case 'drf':{const[k,x]=v.split(':');if(state.drill){state.drill[k]=x;if(k!=='n')state.drill.n=0}break}
+    case 'drf':{const[k,x]=v.split(':');if(state.drill){state.drill[k]=x;if(k==='f'||k==='so')state.drill.n=0}break}
     case 'drill':{ // going in starts at the top; coming back returns to where that layer was left
       const D=state.drill||{v:'',y:[]},from=drillAt(),to=v?v.split('|').length+1:1;
       if(from===0||to>from)D.y[from||1]=window.scrollY;const back=to<(from||1);
       state.drill=v?Object.assign(D,{v},back?{}:{n:0,f:'all'}):null;save();render();window.scrollTo(0,back?D.y[to]||0:0);return}
-    case 'drq':state.q=Object.assign(state.q||{},{c:'putt',d:'*',l:'*',p:'*',k:'*',st:'*',w:'*',sx:'*',bx:'*',by:'*',s:state.scope==='round'?'round':'all'});state.sub='expl';state.drill=null;window.scrollTo(0,0);break;
+    case 'drq':state.q=Object.assign(state.q||{},{c:v||'putt',b:'hole',d:'*',l:'*',p:'*',k:'*',st:'*',w:'*',sx:'*',bx:'*',by:'*',s:state.scope==='round'?'round':'all'});state.sub='expl';state.drill=null;window.scrollTo(0,0);break;
     case 'cnt':state.showCnt=!state.showCnt;break;
     case 'btier':state.benchTier=v;break;
     case 'resetb':delete state.bench[v];break;

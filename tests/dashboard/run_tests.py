@@ -88,7 +88,7 @@ with sync_playwright() as pw:
     # A dashboard number matches the tab it comes from
     v = pg.evaluate("""() => { const T = window.__SL_TEST; T.state.dash = [{id: 'sg.app', w: 'h'}, {id: 'm.gir', w: 'h'}]; T.render();
         const tiles = [...document.querySelectorAll('.dtv')].map(e => e.textContent); T.state.sub = 'over'; T.render();
-        const row = [...document.querySelectorAll('.brow')].find(r => r.firstElementChild.textContent === 'Approach');
+        const row = [...document.querySelectorAll('.brow')].find(r => r.firstElementChild.textContent.replace(' ›', '') === 'Approach');
         const ov = row.querySelector('.bv').firstChild.textContent; T.state.sub = 'dash'; T.render(); return {tiles, ov} }""")
     check('SG approach tile equals the Overview bar', v['tiles'][0] == v['ov'], v)
 

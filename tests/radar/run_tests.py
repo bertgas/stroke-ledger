@@ -30,7 +30,7 @@ with sync_playwright() as pw:
         labs = pg.evaluate("[...document.querySelectorAll('svg.sgradar .rdlab')].map(e => e.textContent)")
         check(scheme + ': four skill axes', labs == ['Off the tee', 'Approach', 'Around green', 'Putting'], labs)
         rv = pg.evaluate("[...document.querySelectorAll('svg.sgradar .rdval')].map(e => e.textContent)")
-        bars = pg.evaluate("""Object.fromEntries([...document.querySelectorAll('.w-sgbars .sebrow')].map(r => [r.children[0].textContent.replace(' details ›', ''), r.children[2].childNodes[0].textContent]))""")
+        bars = pg.evaluate("""Object.fromEntries([...document.querySelectorAll('.w-sgbars .sebrow')].map(r => [r.children[0].textContent.replace(' ›', ''), r.children[2].childNodes[0].textContent]))""")
         want = [bars.get('Off the tee'), bars.get('Approach'), bars.get('Around the green'), bars.get('Putting')]
         check(scheme + ': radar values equal the bar values', rv == want, (rv, want))
         check(scheme + ': radar sits above the bars', pg.evaluate("[...document.querySelectorAll('.wcell')].findIndex(e => e.classList.contains('w-sgradar')) + 1 === [...document.querySelectorAll('.wcell')].findIndex(e => e.classList.contains('w-sgbars'))"))
