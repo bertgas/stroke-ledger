@@ -565,6 +565,7 @@ main[data-view=caddy] h3.cdh{margin:8px 0 4px;padding:0;border:0}main[data-view=
 .cdform .cdwind{gap:10px;margin:6px 0}.cdwr{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.cdwr .sub{margin:0;line-height:1.2;min-height:15px}.cdf-eu{display:flex;flex-direction:column;gap:3px}
 .cdavs{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}.cdavs.nextq{border-top-color:transparent}
 .cdform .cdav{display:flex;gap:6px;margin:4px 0}.cdav>span{flex:0 0 34px;font-size:12.5px}.cdav>.seg{flex:1;min-width:0}.cdav>.cdnum{flex:0 0 122px;width:122px}
+#app .cdclr{margin-left:auto;min-height:30px}#app .cdclr+details{margin-left:0!important}
 .cdest{margin:0 0 4px;font-size:12.5px}.linkish{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:2px;font-weight:600;padding:6px 0}
 .cdcl1{display:flex;gap:5px;align-items:center}.cdcl1 input{flex:1;min-width:0;font-weight:600}.cdcl1 .tog{flex:none;padding:0 10px}
 .cdclub .cdrow,.cdtype .cdrow{margin:4px 0;gap:4px 8px}.cdclub .cdrow label,.cdtype .cdrow label{flex-direction:row;align-items:center;gap:5px;flex:1 1 44%;white-space:nowrap}.cdtype .cdrow label{font-size:11.5px}.cdtype .cdrow>label:nth-child(odd):not(:only-child){min-width:0}
@@ -3601,7 +3602,7 @@ function ssOut(){
 const ssDefault=()=>({sl:'T',sd:'',el:'F',ed:'',pen:0});
 function viewShot(){
   const q=state.shot||(state.shot=ssDefault());
-  let s='<div class="calcbar">🧮 Calculator only · separate from your round · nothing here is saved</div><div class="freeze tfz"><div class="ssbar"><h1 style="font-size:21px;margin:0">Single-shot strokes gained</h1><button class="ghost" data-a="ssreset" aria-label="Reset the calculator to its defaults" style="flex:none">Reset</button></div></div><div class="sub">Where the shot started, where it finished, and what that shot was worth against the PGA TOUR average.</div><div class="panel calc" style="margin-top:10px">';
+  let s='<div class="calcbar">🧮 Calculator only · separate from your round · nothing here is saved</div><div class="freeze tfz"><div class="ssbar"><h1 style="font-size:21px;margin:0">Single-shot strokes gained</h1><button class="ghost" data-a="ssreset" aria-label="Clear all fields on this screen" style="flex:none">Clear all</button></div></div><div class="sub">Where the shot started, where it finished, and what that shot was worth against the PGA TOUR average.</div><div class="panel calc" style="margin-top:10px">';
   s+=`<div class="field"><label>Start lie</label>${seg(SSL,q.sl,'ssl','tight')}</div>`;
   s+=`<div class="field"><label for="f-ssd">Start distance to hole <em>${ssUnit(q.sl)}</em></label><input id="f-ssd" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.sd)}" placeholder="${q.sl==='G'?'feet':'yards'}"></div>`;
   s+=`<div class="field"><label>Finished</label>${seg(SSL.concat([['H','Holed']]),q.el,'sel','tight')}</div>`;
@@ -3926,7 +3927,7 @@ function viewCaddy(){
 function cdShotView(){
   const q=cdSit(),est=bag().some(k=>cdClub(k).est.carry);
   const row=(k,l,body)=>`<div class="cdf cdf-${k}"><span class="cdfl">${l}</span><div>${body}</div></div>`;
-  let s='<h3 class="hx cdh">This shot'+cdExpl('This shot','How the caddy works · ⚠ model, not measurement',cdHow(),'⚠ model')+'</h3>';
+  let s='<h3 class="hx cdh">This shot<button class="tog cdclr" data-a="cdclear" aria-label="Clear all fields for this shot">Clear all</button>'+cdExpl('This shot','How the caddy works · ⚠ model, not measurement',cdHow(),'⚠ model')+'</h3>';
   if(est)s+=`<div class="flag cdest">Some carries are estimates: <button class="linkish" data-a="cdsub" data-v="bag">enter yours in My bag</button></div>`;
   s+='<div class="panel cdform">';
   s+=row('d','<label for="cd-d">Distance</label>',cdSt(`<input id="cd-d" data-cs="d" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.d)}" placeholder="yards to target">`,5,' yards'));
@@ -4080,6 +4081,7 @@ function act(a,v){
     case 'nav':state.view=v==='quick'?'play':v;state.bagOpen=false;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
     case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
     case 'cdsub':state.cdSub=v;window.scrollTo(0,0);break;
+    case 'cdclear':state.cdSit=null;cdSit();cdLast=null;cdDir=false;break; // this shot only: bag and shot types stay
     case 'cdlie':cdSit().lie=v;break;
     case 'cdwc':cdSit().wc=+v;break;
     case 'cdeu':cdSit().eu=v;break;

@@ -15,7 +15,7 @@ with sync_playwright() as pw:
         pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8731/'); pg.evaluate('localStorage.clear()'); pg.reload()
         pg.click('button[data-a=nav][data-v=shot]')
         b = pg.locator('button[data-a=ssreset]')
-        check(f'{W}px: Reset button shown', b.count() == 1 and b.is_visible())
+        check(f'{W}px: Clear all button shown', b.count() == 1 and b.inner_text() == 'Clear all' and b.is_visible())
         h1 = pg.locator('main h1').bounding_box(); bb = b.bounding_box()
         check(f'{W}px: Reset sits on the title row, inside the screen', abs((h1['y'] + h1['height'] / 2) - (bb['y'] + bb['height'] / 2)) < 12 and bb['x'] + bb['width'] <= W, (h1, bb))
         pg.click('button[data-a=ssl][data-v=R]'); pg.fill('#f-ssd', '150'); pg.click('button[data-a=sel][data-v=G]'); pg.fill('#f-sed', '20'); pg.click('button[data-a=spen][data-v="1"]')
