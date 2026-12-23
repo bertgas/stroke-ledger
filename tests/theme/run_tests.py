@@ -14,7 +14,12 @@ with sync_playwright() as pw:
     bg = lambda p=None: (p or pg).evaluate("getComputedStyle(document.body).backgroundColor"); W, B = 'rgb(255, 255, 255)', 'rgb(0, 0, 0)'
     check('Starts with the device: light', bg() == W); pg.emulate_media(color_scheme='dark'); check('Follows the device to dark', bg() == B); pg.emulate_media(color_scheme='light')
     pg.click('nav [data-theme-toggle]'); check('Toggle: dark, browser bar color too', bg() == B and pg.evaluate("[...document.querySelectorAll('meta[name=theme-color]')].every(m => m.content === '#000000')"))
-    if len(sys.argv) > 2: pg.wait_for_timeout(200)
+    check('Page and root carry the plain color iOS samples', pg.evaluate("[document.documentElement, document.body].every(e => e.style.backgroundColor === 'rgb(0, 0, 0)')"))
+    n = pg.evaluate("[...document.body.children].filter(e => e.style.position === 'fixed' && e.style.height === '6px').map(e => e.style.backgroundColor)")
+    check('Top strip shown in the new color so iOS re-reads it', n == ['rgb(0, 0, 0)'], n)
+    pg.wait_for_timeout(1000); check('...then gone', pg.evaluate("[...document.body.children].filter(e => e.style.height === '6px').length") == 0)
+    pg.click('nav button[data-v=bench]'); pg.evaluate('window.scrollTo(0, 300)'); y = pg.evaluate('scrollY'); pg.click('nav [data-theme-toggle]'); pg.wait_for_timeout(1000)
+    check('Toggling leaves the scroll position alone', y > 100 and pg.evaluate('scrollY') == y, (y, pg.evaluate('scrollY'))); pg.click('nav [data-theme-toggle]'); pg.wait_for_timeout(700)
     pg.reload(); check('Remembered after reopening', bg() == B)
     for v in ['play', 'summary', 'shot', 'caddy', 'hist', 'bench']:
         pg.click(f'nav button[data-v={v}]'); a = bg(); pg.click('nav [data-theme-toggle]'); b = bg(); pg.click('nav [data-theme-toggle]'); check(f'{v}: toggle there and working', a == B and b == W and bg() == B)

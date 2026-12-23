@@ -4,19 +4,40 @@
   var KEY = 'sl-theme', root = document.documentElement, mq = window.matchMedia('(prefers-color-scheme: dark)');
   function saved() { try { var v = localStorage.getItem(KEY); return v === 'dark' || v === 'light' ? v : null; } catch (e) { return null; } }
   function current() { return root.dataset.theme || (mq.matches ? 'dark' : 'light'); }
+  var BG = { dark: '#000000', light: '#FFFFFF' };
   function apply(v) {
     if (v) root.dataset.theme = v; else delete root.dataset.theme;
-    // Browser bar color: the two media-specific tags follow the device, so a chosen theme overrides both.
+    // A plain color on the page itself (not a CSS variable) and new theme-color tags: what iOS and other browsers read for the bar.
+    var bg = BG[current()];
+    root.style.backgroundColor = bg; if (document.body) document.body.style.backgroundColor = bg;
     document.querySelectorAll('meta[name=theme-color]').forEach(function (m) {
-      m.content = (v || (/dark/.test(m.media) ? 'dark' : 'light')) === 'dark' ? '#000000' : '#FFFFFF';
+      var n = m.cloneNode(); n.content = v ? BG[v] : BG[/dark/.test(m.media) ? 'dark' : 'light']; m.replaceWith(n);
     });
   }
+  // iOS 26+ ignores theme-color and tints the strip behind the clock and battery by sampling the page (its background, or whatever is
+  // fixed at the top), but may not sample again when only colors change, leaving the old theme's strip (WebKit bug 301108). A layout
+  // change and a scroll make it look again: for a moment, put a thin fixed strip in the new color at the top and scroll by 1px and back.
+  function resample() {
+    if (!document.body) return;
+    var s = document.createElement('div'), y = window.scrollY, d = y > 0 ? -1 : 1;
+    s.setAttribute('aria-hidden', 'true');
+    s.style.cssText = 'position:fixed;top:0;left:0;right:0;height:6px;z-index:4;background-color:' + BG[current()];
+    document.body.appendChild(s); window.scrollTo(0, y + d);
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (window.scrollY === y + d) window.scrollTo(0, y); // not if the person has scrolled meanwhile
+      setTimeout(function () { s.remove(); }, 150);
+    }); });
+  }
   apply(saved());
+  document.addEventListener('DOMContentLoaded', function () { apply(saved()); });
   window.slTheme = function () {
     var v = current() === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem(KEY, v); } catch (e) {}
-    apply(v);
+    apply(v); resample(); setTimeout(resample, 400);
   };
-  window.addEventListener('storage', function (e) { if (e.key === KEY) apply(saved()); });
+  function follow() { apply(saved()); resample(); }
+  if (mq.addEventListener) mq.addEventListener('change', follow);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) follow(); }); // the device may have switched while away
+  window.addEventListener('storage', function (e) { if (e.key === KEY) follow(); });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-theme-toggle]')) window.slTheme(); });
 })();
