@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     pg.emulate_media(color_scheme='light'); T("() => { const T = window.__SL_TEST; T.state.sub = 'break'; T.render() }")
     tint = lambda: T("['good', 'bad', 'nz'].map(k => { const e = document.querySelector('main td.' + k); return e && getComputedStyle(e).backgroundColor })")
     l = tint(); pg.emulate_media(color_scheme='dark'); d = tint()
-    check('Light mode tints green and red cells differently, grey none; dark mode has no tint', l[0] == 'rgb(227, 246, 234)' and l[1] == 'rgb(253, 233, 233)' and l[2] == 'rgba(0, 0, 0, 0)' and set(d) == {'rgba(0, 0, 0, 0)'}, (l, d))
+    check('Green and red cells tinted in both modes, grey never', l[0] == 'rgb(227, 246, 234)' and l[1] == 'rgb(253, 233, 233)' and l[2] == 'rgba(0, 0, 0, 0)' and d == ['rgb(11, 51, 32)', 'rgb(67, 21, 23)', 'rgba(0, 0, 0, 0)'], (l, d))
     check('No page errors', not errs, errs)
     br.close()
 srv.terminate()
