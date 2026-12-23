@@ -561,6 +561,21 @@ main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
    dispersion yards read as a number on an underline next to its side, not as another button. */
 .gmx{gap:3px}.gmc{border:0!important;border-radius:3px;box-shadow:none}.gmc.hit{border:0!important;box-shadow:inset 0 -3px 0 var(--green)}
 input.dval{border:0!important;border-bottom:2px solid var(--ink)!important;border-radius:0!important;background:transparent!important;font:600 22px/1.2 "Geist",sans-serif;font-variant-numeric:tabular-nums;padding:2px 0;min-height:40px;box-shadow:none}
+/* Layers (Analysis → area → distance → hole) */
+.lay{display:flex;align-items:center;gap:4px;min-height:36px;width:100%;margin:0;padding:0;border:0;background:none}.lay>i{flex:none;font-style:normal;color:var(--muted);font-size:13px}
+.lay .ly{flex:0 1 auto;min-width:0;white-space:nowrap;font:600 12.5px/1.1 "Geist",system-ui,sans-serif;border-radius:9px;padding:0 9px;min-height:36px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid transparent;background:none;letter-spacing:0;text-transform:none}
+.lay .done{color:var(--green);border-color:var(--green);background:var(--green-soft);width:auto}.lay .cur{background:var(--ink);color:var(--bg)}.lay .next{border:1px dashed var(--muted);color:var(--ink)}.lay .far{color:var(--muted);padding:0 3px}@media(max-width:374px){.lay{gap:2px}.lay .ly{padding:0 6px;font-size:11.5px}.lay .far{padding:0 1px}.drt b{font-size:17px}}.drl+.sub{margin-top:8px}
+.lay small{font:600 9px/1 "Geist",system-ui,sans-serif;color:var(--green);margin-bottom:2px}
+.layn{font-size:13px;line-height:1.35;margin:3px 0 8px}.layn span{color:var(--muted)}.layn span::after{content:" · "}.layn b{color:var(--green)}
+.drh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 0}.drh h2{margin:0;font-size:25px;line-height:1.1}.drh h2 small{display:block;font:400 13px/1.35 "Geist",system-ui,sans-serif;color:var(--muted);letter-spacing:0;margin-top:3px}.drh>div{text-align:right}.drh>div>b{display:block;font-size:26px;line-height:1}.drh .sub{white-space:nowrap}
+.drts{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin:0 0 10px}.drt{border:1px solid var(--edge);border-radius:10px;padding:7px 8px;min-width:0}.drt span,.drt small{display:block;font-size:11px;line-height:1.25;color:var(--muted)}.drt b{display:block;font-size:19px;line-height:1.2}
+.drsw{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 2px}.drsw .seg{flex:0 0 178px}
+.drb{position:relative;display:flex;gap:3px;margin-top:4px}.drz{position:absolute;left:0;right:0;height:1px;background:var(--muted)}.drc{position:relative;flex:1;min-width:0;padding:0;border:0;background:none;color:var(--ink);border-radius:8px}.drc:active{background:var(--green-soft)}
+.drc i{position:absolute;left:3px;right:3px;border-radius:4px;background:var(--nz)}.drc i.p{background:var(--pos-bar)}.drc i.n{background:var(--neg-bar)}.drc b{position:absolute;left:-4px;right:-4px;text-align:center;font-size:13.5px;line-height:16px}.drc span{position:absolute;left:-3px;right:-3px;bottom:0;height:34px;font-size:12px;line-height:15px;font-weight:600;color:var(--green)}.drc small{display:block;font-size:9.5px;line-height:13px;font-weight:400;color:var(--muted)}
+.tapn{font-size:12px;color:var(--muted);margin:4px 0 6px}.lk{border:0;background:none;padding:0;margin:0;min-height:0;font:inherit;color:inherit;text-align:left;letter-spacing:0}.lk i,.drgo i,.drr>i{font-style:normal;font-weight:700;color:var(--green)}.brow .lk i{font-size:11px;white-space:nowrap}.rup .lk i,.rup.drr>i{color:var(--pos-on)}.rdn .lk i,.rdn.drr>i{color:var(--neg-on)}.tapr{cursor:pointer}
+.drgo{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--green);border-radius:12px;background:var(--green-soft);color:var(--ink);padding:8px 12px;margin:0 0 8px;min-height:48px}.drgo b,.drgo span{grid-column:1;font-size:14px;line-height:1.25}.drgo span{font-size:12px;color:var(--muted);font-weight:400}.drgo i{grid-column:2;grid-row:1/3;font-size:20px}
+.drfl{display:flex;flex-direction:column;gap:5px;margin:0 0 8px}.drfl button,.drsw button{min-height:36px!important;font-size:13px}.lay4 .ascope{display:none}.drl{display:flex;flex-direction:column;gap:3px}.drr{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 10px;border:1px solid var(--edge);border-radius:10px;background:none;color:var(--ink);text-align:left;font-size:14px;line-height:1.25}.drr small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.drr.rup{background:var(--pos-bg)}.drr.rdn{background:var(--neg-bg)}.drr.rup small,.drr.rdn small{color:var(--cn-on)}.drs .drr{grid-template-columns:minmax(0,1fr) auto}.drs .on{outline:2px solid var(--ink);outline-offset:-1px}.drs em{font-style:normal;font-size:12px;font-weight:600}.drmore{width:100%;margin-top:6px}
 /* Section headers: what is needed (or what was logged) gets its own line under the title, so it is never cut off. */
 .gsec .sech{display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;row-gap:4px;align-items:center}.gsec .sech>b{grid-column:1;grid-row:1}.gsec .sech>.rqt{grid-column:2;grid-row:1;justify-self:start}
 .gsec .sech>.sum{grid-column:1/3;grid-row:2;text-align:left;white-space:normal;overflow:visible;line-height:1.2}.gsec .sech>.sum:empty{display:none}.gsec .sech>.sgo,.gsec .sech>i{grid-column:3;grid-row:1/3}
@@ -1138,7 +1153,7 @@ if(saved)Object.keys(state.bench||{}).forEach(t=>{const o=state.bench[t];if(!o)r
   if(fv<5)['a','b','c','d','e','f'].forEach(x=>{delete o['mk'+x];delete o['ep'+x]});});
 state.v=5;
 migrate(state.rounds,fv);
-const TRANSIENT=new Set(['optRev','ydEdit','gpsMsg','gpsBusy','mapOpen','map','shot','gPos','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
+const TRANSIENT=new Set(['drill','optRev','ydEdit','gpsMsg','gpsBusy','mapOpen','map','shot','gPos','woOpen','sub','acctMsg','acctBusy','acctDel','srcHl','bagOpen','dashEdit','condEdit','secOpen','secHole','optPanel','bagMsg','io','scDraft','scDraftSrc','scMsg','scBusy','scSearchMsg','scSearchBusy','ogResults','scEdit','scNote','cdSub']);
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state,(k,v)=>TRANSIENT.has(k)?undefined:v))}catch(e){storageOK=false}}
 function save(){saveLocal();schedPush()}
 
@@ -1584,7 +1599,7 @@ function calc(rs,tier){
      hs.push({r,i,sg:totG,score:h.score,par:h.par,cv})}
     // Explorer shot log: every logged shot is recorded, one per category per hole (every putt for putting).
     // A shot missing the data strokes gained needs keeps sg:null and still counts; one with no distance gets d:'?' (counted under Any).
-    for(let k=0;k<h.putts;k++){const d=pd[k],v=!d?null:k===h.putts-1?B['ep'+d]-1:pd[k+1]?B['ep'+d]-1-B['ep'+pd[k+1]]:null;const ms=k<h.putts-1;sh.push({c:'putt',d:d||'?',l:'G',sg:v,p:h.par,st:stv((h.pk||[])[k]),miss:ms,why:ms?whyTags(pWhy(h,k)):null,mg:mgGet(h,'P',k)})}
+    for(let k=0;k<h.putts;k++){const d=pd[k],v=!d?null:k===h.putts-1?B['ep'+d]-1:pd[k+1]?B['ep'+d]-1-B['ep'+pd[k+1]]:null;const ms=k<h.putts-1;sh.push({rid:r.id,hi:i,k,nd:pd[k+1]||null,c:'putt',d:d||'?',l:'G',sg:v,p:h.par,st:stv((h.pk||[])[k]),miss:ms,why:ms?whyTags(pWhy(h,k)):null,mg:mgGet(h,'P',k)})}
     {// Approach = the shot at the green. Par 3/4 without penalty: the same split as Analysis → Overview. Par 5 without penalty: shot-level,
      // expected strokes from the approach point minus 1 minus expected strokes from where it finished (green, or a logged around-the-green spot).
      let asg=null;
@@ -1593,15 +1608,15 @@ function calc(rs,tier){
        const after=h.gir==='Y'?(h.putts===0?0:pd[0]?B['ep'+pd[0]]:null):(eArg!=null?eArg:null);
        if(after!=null)asg=Eap-1-after;
      }
-     if(h.fw!=='G')sh.push({c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0,g:h.gir==='Y'?1:0,px:h.gir==='Y'&&(h.putts===0||pd[0])?(h.putts===0?0:PMID[pd[0]]):null,ac:h.ac||null,sp:shpOf(h,'A'),dx:h.xA==null?null:h.xA,dy:h.yA==null?null:h.yA,mg:mgGet(h,'A'),st:stv(h.sA),mt:h.sA==='M'?h.mA||null:null});
+     if(h.fw!=='G')sh.push({rid:r.id,hi:i,c:'app',d:h.ap||'?',l:lie||'?',sg:asg,p:h.par,pen:h.pen>0,g:h.gir==='Y'?1:0,px:h.gir==='Y'&&(h.putts===0||pd[0])?(h.putts===0?0:PMID[pd[0]]):null,ac:h.ac||null,sp:shpOf(h,'A'),dx:h.xA==null?null:h.xA,dy:h.yA==null?null:h.yA,mg:mgGet(h,'A'),st:stv(h.sA),mt:h.sA==='M'?h.mA||null:null});
      // Approach by club: exact yardage where known (par 3 tee yardage, yards left when the approach was the 2nd shot), else the bucket midpoint.
      if(h.ac&&h.ap&&h.fw!=='G'){const q=acl[h.ac]||(acl[h.ac]={n:0,gir:0,ysum:0,yx:0,pn:0,psum:0,sgn:0,sg:0,L:0,R:0,S:0,O:0});
        q.n++;q.ysum+=ay||AMID[AK.indexOf(h.ap)];if(ay)q.yx++;if(h.gir==='Y'){q.gir++;if(h.putts===0||pd[0]){q.pn++;q.psum+=h.putts===0?0:PMID[pd[0]]}}
        if(lat)q[lat]++;if(dep)q[dep]++;if(asg!=null){q.sgn++;q.sg+=asg}}}
-    if(h.gir&&h.gir!=='Y'){const gc=h.gc||1,ok=gc+h.putts<=2?1:0;sh.push({c:'arg',d:h.gd||'?',l:h.gl||'?',sg:hasArg?argG:null,ud:ok,p:h.par,ss:h.ss==null?null:h.ss,mg:mgGet(h,'G'),st:stv(h.sG),mt:h.sG==='M'?h.mG||null:null});
+    if(h.gir&&h.gir!=='Y'){const gc=h.gc||1,ok=gc+h.putts<=2?1:0;sh.push({rid:r.id,hi:i,c:'arg',d:h.gd||'?',l:h.gl||'?',sg:hasArg?argG:null,ud:ok,p:h.par,ss:h.ss==null?null:h.ss,mg:mgGet(h,'G'),st:stv(h.sG),mt:h.sG==='M'?h.mG||null:null});
       if(h.ss!=null){const q=ssd[h.ss?1:0];q.n++;q.ud+=ok;if(hasArg){q.sgn++;q.sg+=argG;q.exp+=argU(B,T,GK.indexOf(h.gd),GLK.indexOf(h.gl))}}}
     if(h.par>=4){const hl=ty?(ty<350?'a':ty<400?'b':ty<450?'c':'d'):'?';
-      sh.push({c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ottV,dv,p:h.par,tc:h.tc||'?',mg:mgGet(h,'T'),st:stv(h.sT),mt:h.sT==='M'?h.mT||null:null,sp:shpOf(h,'T'),dx:h.xT==null?null:h.xT,dy:null})}
+      sh.push({rid:r.id,hi:i,c:'ott',d:hl,l:h.fw==='H'?'F':h.fw||'?',sg:ottV,dv,p:h.par,tc:h.tc||'?',mg:mgGet(h,'T'),st:stv(h.sT),mt:h.sT==='M'?h.mT||null:null,sp:shpOf(h,'T'),dx:h.xT==null?null:h.xT,dy:null})}
   });
   const p=(a,b)=>b?a/b*100:null,k=18/n;
   // ± on each per-18 figure: 18 × the 95% half-width of the per-hole mean (zeros included), clustered by round (see ciMean).
@@ -2799,7 +2814,8 @@ function distTable(c,tier,title,rows,nLab,youLab,hasP){
   let s=`<h3>${title}</h3><table class="dense"><thead><tr><th>Bucket</th><th>${nLab}</th><th>${youLab}</th>${hasP?'<th>Pers</th>':''}<th>${isT?'Tour':TS[tier]}</th>${isT?'':'<th>Tour</th>'}<th>SG /18</th></tr></thead><tbody>`;
   rows.forEach(r=>{
     const cl=r.you==null?'neu':clsP(r.k,r.n,r.base),e=sgPm(r.v),e18=e==null?null:e*r.v.length*c.k;
-    s+=`<tr class="${r.n?'':'dim'}"><td>${r.l}</td><td>${r.n}</td><td class="${cl}"><b>${r.you==null?'–':r.you.toFixed(0)+'%'}</b>${state.showCnt&&r.n?`<span class="cn">${r.k}/${r.n}</span>`:''}</td>${hasP?`<td>${r.pers==null?'–':r.pers.toFixed(0)+'%'}</td>`:''}<td>${r.base.toFixed(0)}%</td>${isT?'':`<td>${r.tour.toFixed(0)}%</td>`}<td class="${r.v.length?clsE(r.sg*c.k,e18,undefined,r.v.length,e!=null&&e<=LIM.shot?1e9:0):'neu'}">${r.v.length?sg(r.sg*c.k,1):'–'}${e18!=null&&r.v.length>=CLR_N?`<span class="cn">±${e18.toFixed(1)}</span>`:''}</td></tr>`;
+    const go=r.go&&r.n?r.go:'';
+    s+=`<tr class="${r.n?'':'dim'}${go?' tapr':''}"${go?` data-a="drill" data-v="${go}"`:''}><td>${go?`<button class="lk" data-a="drill" data-v="${go}" aria-label="${r.l}: see every putt">${r.l} <i>›</i></button>`:r.l}</td><td>${r.n}</td><td class="${cl}"><b>${r.you==null?'–':r.you.toFixed(0)+'%'}</b>${state.showCnt&&r.n?`<span class="cn">${r.k}/${r.n}</span>`:''}</td>${hasP?`<td>${r.pers==null?'–':r.pers.toFixed(0)+'%'}</td>`:''}<td>${r.base.toFixed(0)}%</td>${isT?'':`<td>${r.tour.toFixed(0)}%</td>`}<td class="${r.v.length?clsE(r.sg*c.k,e18,undefined,r.v.length,e!=null&&e<=LIM.shot?1e9:0):'neu'}">${r.v.length?sg(r.sg*c.k,1):'–'}${e18!=null&&r.v.length>=CLR_N?`<span class="cn">±${e18.toFixed(1)}</span>`:''}</td></tr>`;
   });
   return s+'</tbody></table>';
 }
@@ -3315,7 +3331,7 @@ const WR={
   const mx=Math.max(.5,...items.map(i=>Math.abs(i[1])));
   const noise=(v,key)=>{const e=c.ci[key];return c.n<CLR_N||e==null||Math.abs(v)<e};
   s+='<h3>Strokes gained by component</h3>'+items.map(([l,v,key])=>{const w=Math.abs(v)/mx*50,e=c.ci[key],nz=noise(v,key);
-    return `<div class="brow sebrow${dir(v)===' up'?' rup':dir(v)===' dn'?' rdn':''}${c.n<SOLID_C||(nz&&!(e<=LIM.p18))?' fewr':''}"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos${nz?' nzb':''}" style="left:50%;width:${w}%;"></div>`:`<div class="bar neg${nz?' nzb':''}" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${nz?'nz':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</div></div>`}).join('');
+    return `<div class="brow sebrow${dir(v)===' up'?' rup':dir(v)===' dn'?' rdn':''}${c.n<SOLID_C||(nz&&!(e<=LIM.p18))?' fewr':''}${key==='putt'?' tapr':''}"${key==='putt'?' data-a="drill" data-v="putt"':''}><div>${key==='putt'?'<button class="lk" data-a="drill" data-v="putt" aria-label="Putting: open the Putting page">Putting <i>details ›</i></button>':l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos${nz?' nzb':''}" style="left:50%;width:${w}%;"></div>`:`<div class="bar neg${nz?' nzb':''}" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${nz?'nz':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</div></div>`}).join('');
   if(c.ci.tot!=null){
     s+='<div class="sgkey"><i class="p"></i>gained<i class="n"></i>lost<i class="z"></i>thin or hollow = too close to call</div>';
     // Best vs worst skill component, with its own range (a gap needs its own ±; two separate ranges can't settle it).
@@ -3351,7 +3367,8 @@ const WR={
   s+=`<details class="how"><summary>How this works</summary><div class="sub">Same four skill numbers as Strokes gained by component. Scale runs −${m.toFixed(1)} (centre) to +${m.toFixed(1)} (outer ring), widening in 0.5 steps to fit the largest value up to ±3; anything further out is pinned to the edge, and its label shows the true number. Hollow points are within the ± noise range. Penalties without a shot, unallocated shots and course length are left off. Off the tee is not split into distance and accuracy: that split needs a model this app does not have.</div></details>`;
   return s},
   putt:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
-  s+=distTable(c,tier,'Putting by distance',PK.map((x,i)=>{const b=c.pb[x],pb=P&&P.pb[x];return{l:PL[i],n:b.n,k:b.made,you:b.n?b.made/b.n*100:null,pers:pb&&pb.n?pb.made/pb.n*100:null,base:B['mk'+x],tour:T['mk'+x],sg:b.sg,v:b.v}}),'Putts','Make',hasP);
+  s+=distTable(c,tier,'Putting by distance',PK.map((x,i)=>{const b=c.pb[x],pb=P&&P.pb[x];return{l:PL[i],n:b.n,k:b.made,you:b.n?b.made/b.n*100:null,pers:pb&&pb.n?pb.made/pb.n*100:null,base:B['mk'+x],tour:T['mk'+x],sg:b.sg,v:b.v,go:'putt|d:'+x}}),'Putts','Make',hasP);
+  s+='<div class="tapn">Tap a row to see every putt from that distance</div>';if(!drillAt())s+='<button class="drgo" data-a="drill" data-v="putt"><b>Open Putting</b><span>Next: distances as a picture, strike, miss reasons, mental game</span><i>›</i></button>';
   s+='<details class="how"><summary>How this works</summary><div class="sub">Every putt counts at its own distance; the last is holed, earlier ones missed. SG needs the next putt distance too. Rows under 5 are dimmed. Baseline: '+SRC_L[srcOf(tier,'mkc')].toLowerCase()+'.</div></details>';
   return s},
   appgir:x=>{const{c,rs,tier,B,T,single,P,hasP,togBtn}=x;let s='';
@@ -3478,12 +3495,88 @@ function dashView(x){
 const WIDE=new Set(['holes','compare','query']);
 const TABW={over:['whs','drive','level','sgradar','sgbars','patterns','cond'],work:['work','focus','t5'],expl:['query','trend'],holes:['holes'],
   break:['putt','puttwhy','strike','mental','shape','disp','appgir','clubsg','appclub','arg','ss','prox','proxarg','compare','miss']};
+// ---------- Layers ----------
+// Analysis → an area → one distance → one hole. state.drill.v is the path ('putt', 'putt|d:b', 'putt|d:b|round id:hole:putt'); the path bar
+// takes the place of the tabs and always names the layer you are on and the ones still to come. Putting only so far.
+const drillAt=()=>{const v=state.view==='summary'&&state.drill&&state.drill.v;return v?Math.min(4,v.split('|').length+1):0};
+const DRN={putt:'Putting'},drD=k=>k==='all'?'All putts':k==='d:?'?'No distance':PL[PK.indexOf(k.slice(2))];
+const DRNEXT={2:'tap a distance to see every putt from there',3:'tap a putt to see the hole it was on',4:''};
+function drillPath(){
+  const at=drillAt(),P=state.drill.v.split('|'),hole=P[2]?+P[2].split(':').slice(-2)[0]+1:0;
+  const L=[['Analysis',''],[DRN[P[0]],P[0]],[P[1]?drD(P[1]):'One distance',P[1]?P[0]+'|'+P[1]:null],[hole?'Hole '+hole:'One hole',null]];
+  return `<div class="lay" role="navigation" aria-label="Layers: where you are">${L.map(([l,v],i)=>{const n=i+1,st=n<at?'done':n===at?'cur':n===at+1?'next':'far';
+    return st==='done'?`<button class="ly done" data-a="drill" data-v="${esc(v)}" aria-label="Back to ${esc(l)}">${n===at-1?'‹ ':''}${esc(l)}</button>`:`<span class="ly ${st}"${st==='cur'?' aria-current="step"':''}>${st==='next'?'<small>Next</small>':''}${esc(l)}</span>`}).join('<i aria-hidden="true">›</i>')}</div>`;
+}
+const drCl=v=>v==null||!dir(v)?'nz':v>0?'good':'bad';
+const drDate=r=>{const d=new Date(r.date+'T12:00');return isNaN(d)?r.date:d.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+const drHint=(at,t)=>`<div class="layn"><span>Layer ${at} of 4</span>${t?`<b>Next:</b> ${t}`:'<b>Last layer:</b> the hole as you logged it'}</div>`;
+function drillView(x){
+  const P=state.drill.v.split('|'),at=drillAt();
+  return at===2?drPutt(x):at===3?drPutts(x,P[1]):drHole(x,P);
+}
+const drTile=(l,v,sub,cl)=>`<div class="drt"><span>${l}</span><b class="${cl||''}">${v}</b><small>${sub}</small></div>`;
+function drPutt(x){
+  const{c,tier,B}=x,pic=state.pv!=='tab',only={...c,sh:c.sh.filter(q=>q.c==='putt')},cell=(id,h)=>h?`<div class="wcell w-${id}" data-wid="${id}">${h}</div>`:'';
+  const e=c.ci.putt;
+  let s=`<div class="drh"><h2>Putting</h2><div><b class="${clsE(c.sg.putt,e,undefined,c.n)}">${sg(c.sg.putt,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</b><span class="sub">per 18 vs ${TL[tier]}</span></div></div>`+drHint(2,DRNEXT[2]);
+  s+=`<div class="drts">${MET.filter(m=>m.g==='Putting').map(m=>{const v=c.m[m.id];return drTile(m.l,v==null?'–':v.toFixed(m.dec)+m.u,TS[tier]+(tier==='tour'||tier==='0'?'':' hcp')+' '+B[m.id].toFixed(m.dec)+m.u,v==null?'':metCls(c,m,B[m.id]))}).join('')}</div>`;
+  s+='<div class="drsw"><b>By distance</b>'+seg([['pic','Picture'],['tab','Table']],pic?'pic':'tab','pv','sm')+'</div>';
+  const nod=only.sh.filter(q=>q.d==='?').length;
+  s+='<div class="wgrid wg-drill">'+(pic?drBars(x):cell('putt',WR.putt(x)));
+  s+=`<div class="drlk">${nod?`<button class="drgo" data-a="drill" data-v="putt|d:?"><b>${nod} putt${nod===1?'':'s'} with no distance</b><span>Next: the list, so you can see which holes</span><i>›</i></button>`:''}<button class="drgo" data-a="drill" data-v="putt|all"><b>All ${only.sh.length} putts</b><span>Next: one list, every distance</span><i>›</i></button></div>`;
+  s+=cell('puttwhy',puttWhyTable(only))+cell('strike',strikeTable(only))+cell('mental',mentalTable(only))+'</div>';
+  return s+'<button class="drgo" data-a="drq"><b>Filter by strike or miss reason</b><span>Opens Explorer, set to putting (leaves this page)</span><i>›</i></button>';
+}
+// Strokes gained per 18 at each distance, as bars up (gained) and down (lost) from one line. Each bar opens that distance.
+function drBars(x){
+  const{c,tier}=x,D=PK.map((k,i)=>{const b=c.pb[k],v=b.v.length?b.sg*c.k:null,e=sgPm(b.v),e18=e==null?null:e*b.v.length*c.k;return{k,l:PS[i],n:b.n,v,cl:v==null?'neu few':clsE(v,e18,undefined,b.v.length,e!=null&&e<=LIM.shot?1e9:0)}}).filter(d=>d.n);
+  if(!D.length)return '<div class="empty">Log putt distances to see this.</div>';
+  const up=Math.max(0,...D.map(d=>d.v||0)),dn=Math.max(0,...D.map(d=>-(d.v||0))),H=130,sc=H/Math.max(up+dn,.5),z=up*sc+20;
+  return `<div class="wcell" data-wid="drbars"><div class="drb" role="group" aria-label="Strokes gained per 18 by putt distance vs ${TL[tier]}" style="height:${(H+44+38).toFixed(0)}px"><div class="drz" style="top:${z.toFixed(1)}px"></div>${D.map(d=>{const h=Math.max(Math.abs(d.v||0)*sc,2),neg=(d.v||0)<0;
+    return `<button class="drc${/few/.test(d.cl)?' fewr':''}" data-a="drill" data-v="putt|d:${d.k}" aria-label="${d.l} feet: ${d.v==null?'no strokes gained':sg(d.v,1)+' per 18'}, ${d.n} putts. See every putt"><i class="${neg?'n':d.v>.05?'p':'z'}" style="top:${(neg?z:z-h).toFixed(1)}px;height:${h.toFixed(1)}px"></i><b class="${d.cl}" style="top:${(neg?z+h+2:z-h-18).toFixed(1)}px">${d.v==null?'–':sg(d.v,1)}</b><span>${d.l}<small>${d.n} putt${d.n===1?'':'s'}</small></span></button>`}).join('')}</div><div class="tapn">Strokes per 18 vs ${TL[tier]}, distance in ft. Tap a bar to see its putts.</div></div>`;
+}
+function drPutts(x,key){
+  const{c,rs,tier,B,T}=x,D=state.drill,k=key.slice(2),all=c.sh.filter(q=>q.c==='putt'&&(key==='all'||q.d===k)),b=key!=='all'&&c.pb[k],f=D.f||'all',so=D.so||'new';
+  const RI=Object.fromEntries(rs.map((r,i)=>[r.id,i]));
+  let s=`<div class="drh"><h2>${key==='all'?'All putts':key==='d:?'?'Putts with no distance':'Putts from '+drD(key)}</h2></div>`+drHint(3,DRNEXT[3]);
+  if(!all.length)return s+'<div class="empty">No putts here in these rounds. Change the rounds above, or go back a layer.</div>';
+  const made=all.filter(q=>!q.miss).length,V=all.filter(q=>q.sg!=null).map(q=>q.sg),e=sgPm(V),m=V.length?V.reduce((a,v)=>a+v,0):null,pm=e==null?null:e*V.length*c.k;
+  s+='<div class="drts">'+drTile('Holed',Math.round(made/all.length*100)+'%',made+' of '+all.length,b?clsP(made,all.length,B['mk'+k]):'')+
+    (b?drTile(TL[tier],Math.round(B['mk'+k])+'%','holed')+(tier==='tour'?'':drTile('Tour',Math.round(T['mk'+k])+'%','holed')):'')+
+    (m==null?'':drTile('SG per 18',sg(m*c.k,1),(e==null?'':'±'+pm.toFixed(1)+' · ')+sg(m/V.length,2)+' a putt',clsE(m*c.k,pm,undefined,V.length)))+'</div>';
+  let L=all.filter(q=>f==='all'||(f==='miss')===!!q.miss);
+  L=so==='cost'?L.slice().sort((p,q)=>(p.sg==null?9:p.sg)-(q.sg==null?9:q.sg)):L.slice().sort((p,q)=>(rs[RI[q.rid]].date>rs[RI[p.rid]].date?1:rs[RI[q.rid]].date<rs[RI[p.rid]].date?-1:RI[q.rid]-RI[p.rid])||p.hi-q.hi||p.k-q.k);
+  s+=`<div class="drfl">${seg([['f:all','All '+all.length],['f:miss','Missed '+(all.length-made)],['f:made','Holed '+made]],'f:'+f,'drf','sm')}${seg([['so:new','Newest'],['so:cost','Costliest']],'so:'+so,'drf','sm')}</div>`;
+  const N=+D.n?L.length:15;
+  s+='<div class="drl">'+L.slice(0,N).map(q=>{const r=rs[RI[q.rid]],to=q.miss?(q.nd?'missed, '+PS[PK.indexOf(q.nd)]+' ft left':'missed'):'holed',why=(q.why||[]).filter(w=>!w.includes(':')).map(w=>(PWHY.find(y=>y[0]===w)||[0,w])[1].toLowerCase()).join(', ');
+    return `<button class="drr${q.sg==null?'':dir(q.sg)===' up'?' rup':dir(q.sg)===' dn'?' rdn':''}" data-a="drill" data-v="putt|${key}|${esc(q.rid)}:${q.hi}:${q.k}"><span><b>Hole ${q.hi+1}</b> · putt ${q.k+1}${key==='all'&&q.d!=='?'?' · '+PS[PK.indexOf(q.d)]+' ft':''}<small>${drDate(r)} · ${esc(r.course)}</small></span><span>${to}${why||q.st?`<small>${[why,q.st==='M'?'mishit':''].filter(Boolean).join(' · ')}</small>`:''}</span><b class="${drCl(q.sg)}">${q.sg==null?'–':sg(q.sg,2)}</b><i>›</i></button>`}).join('')+'</div>';
+  if(!L.length)s+='<div class="empty">None.</div>';
+  if(L.length>N)s+=`<button class="drmore" data-a="drf" data-v="n:1">Show all ${L.length}</button>`;
+  const one={...c,sh:all},w=all.some(q=>q.why&&q.why.length)?puttWhyTable(one):'',st=all.some(q=>q.st)?strikeTable(one):'';
+  return s+(w||st?'<div class="wgrid wg-drill">'+[['puttwhy',w],['strike',st]].filter(a=>a[1]).map(([id,h])=>`<div class="wcell w-${id}" data-wid="${id}">${h}</div>`).join('')+'</div>':'');
+}
+function drHole(x,P){
+  const p=P[2].split(':'),k=+p.pop(),i=+p.pop(),r=state.rounds.find(q=>q.id===p.join(':')),h=r&&r.holes[i];
+  if(!h)return drHint(4,'')+'<div class="empty">That hole is no longer here. Go back a layer.</div>';
+  const c=calc([r],x.tier),S=c?c.sh.filter(q=>q.hi===i):[],by=t=>S.find(q=>q.c===t),lab=(K,L,v)=>{const n=K.indexOf(v);return n<0?'':L[n]},J=a=>a.filter(Boolean).join(' · ');
+  const st=q=>q&&q.st==='M'?'mishit':q&&q.st==='S'?'solid':'',hg=c&&c.hs.find(q=>q.i===i),rows=[];
+  const mg=q=>q&&q.mg&&mgAny(q.mg)?(mgFull(q.mg)?'full process':'mental lapse or part logged'):'';
+  if(h.par>=4)rows.push(['Tee shot',J([h.tc&&clubName(h.tc),h.dd>0&&h.dd+' yds',{H:'fairway',L:'missed left',R:'missed right',G:'on the green'}[h.fw],st(by('ott')),mg(by('ott'))]),by('ott')]);
+  if(h.fw!=='G')rows.push(['Approach',J([h.ac&&clubName(h.ac),h.ap&&lab(AK,AS,h.ap)+' yds',h.lie&&'from '+lab(LK,LS,h.lie).toLowerCase(),{OL:'long-left',O:'long',OR:'long-right',L:'missed left',Y:'on the green',R:'missed right',SL:'short-left',S:'short',SR:'short-right'}[h.gir],st(by('app')),mg(by('app'))]),by('app')]);
+  if(h.gir&&h.gir!=='Y')rows.push(['Chip or pitch',J([h.gd&&lab(GK,GS,h.gd)+' yds',h.gl&&'from '+lab(GLK,GLS,h.gl).toLowerCase(),h.ss===1&&'short-sided',st(by('arg')),mg(by('arg'))]),by('arg')]);
+  if(h.pen>0)rows.push(['Penalty',h.pen+' stroke'+(h.pen===1?'':'s'),null]);
+  S.filter(q=>q.c==='putt').sort((a,b)=>a.k-b.k).forEach(q=>rows.push(['Putt '+(q.k+1),J([q.d!=='?'?PS[PK.indexOf(q.d)]+' ft':'no distance',q.miss?'missed':'holed',(q.why||[]).filter(w=>!w.includes(':')).map(w=>(PWHY.find(y=>y[0]===w)||[0,w])[1].toLowerCase()).join(', '),st(q),mg(q)]),q,q.k===k]));
+  const rel=h.score-h.par;
+  return `<div class="drh"><h2>Hole ${i+1}<small>Par ${h.par}${r.yds&&r.yds[i]?' · '+r.yds[i]+' yds':''} · ${esc(r.course)}, ${drDate(r)}</small></h2><div><b>${h.score}</b><span class="sub">${resName(rel,h.score)}${hg?' · '+sg(hg.sg,1)+' SG':''}</span></div></div>`+drHint(4,'')+
+    '<div class="drl drs">'+rows.map(([l,t,q,on])=>`<div class="drr${on?' on':''}${!q||q.sg==null?'':dir(q.sg)===' up'?' rup':dir(q.sg)===' dn'?' rdn':''}"><span><b>${l}</b>${on?' <em>the putt you tapped</em>':''}<small>${esc(t||'nothing logged')}</small></span><b class="${drCl(q&&q.sg)}">${!q||q.sg==null?'–':sg(q.sg,2)}</b></div>`).join('')+'</div>'+
+    `<div class="sub">Strokes gained per shot vs ${TL[x.tier]}. To correct this hole: History → Edit on this round.</div>`;
+}
 function viewSummary(){
   const rs=scopeRounds(),tier=state.tier;
   const sub=state.sub||'dash';
   // .ahead / .ascope / .atier are plain blocks on phones; on wide screens they line up as one bar (see the desktop CSS).
   // Frozen: the view tabs, rounds and benchmark stay pinned while the analysis scrolls. On phones each is one sideways-scrolling row.
-  let s='<h1 class="ah1">Analysis</h1><div class="freeze tfz"><div class="ahead"><div class="atabs">'+seg(SUBS,sub,'sub','tight sub5')+'</div><div class="aparams"><div class="ascope">'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope')+(sub==='expl'||sub==='holes'?'':`<button class="chip solid${state.solid?' on':''}" data-a="solid" aria-pressed="${!!state.solid}" aria-label="Show only numbers with enough data behind them"><i class="sw" aria-hidden="true"></i>Enough data</button>`)+'</div>';
+  let s='<h1 class="ah1">Analysis</h1><div class="freeze tfz'+(drillAt()===4?' lay4':'')+'"><div class="ahead"><div class="atabs">'+(drillAt()?drillPath():seg(SUBS,sub,'sub','tight sub5'))+'</div><div class="aparams"><div class="ascope">'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope')+(sub==='expl'||sub==='holes'||drillAt()>2?'':`<button class="chip solid${state.solid?' on':''}" data-a="solid" aria-pressed="${!!state.solid}" aria-label="Show only numbers with enough data behind them"><i class="sw" aria-hidden="true"></i>Enough data</button>`)+'</div>';
   s+='<div class="atier"><div class="sub"><span class="lgl">Compare against</span><span class="sml">vs</span></div>'+chips(TIERS.map(t=>[t,TS[t]]),tier,'tier')+'</div></div></div></div>';
   const togBtn=`<button class="tog" data-a="cnt" aria-expanded="${!!state.showCnt}">${state.showCnt?'Hide counts ▾':'Show counts ▸'}</button>`;
   const c=rs.length?calc(rs,tier):null;
@@ -3492,6 +3585,7 @@ function viewSummary(){
   const B=bench(tier),T=bench('tour');
   const single=rs.length===1?rs[0]:null;
   const P=personalStats(rs,tier),hasP=!!P;
+  if(drillAt())return s+drillView({c,rs,tier,B,T,single,P,hasP,togBtn:''});
   // Several rounds: lead with the average (per round when every round is a complete 18; otherwise per 18 holes played, so
   // 9-hole and unfinished rounds don't drag it down). Totals stay one tap away.
   const all18=rs.every(r=>r.nHoles===18&&doneCount(r)===18),aSc=c.sc*18/c.n,aRel=c.rel*18/c.n,rel1=v=>Math.abs(v)<0.05?'E':(v>0?'+':'−')+Math.abs(v).toFixed(1);
@@ -4142,12 +4236,12 @@ function act(a,v){
     case 'gclose':if(r&&h){const id=gCur(r,h);gConfirm(h,id);if(state.gPos&&state.gPos.sec)rcClear(h,state.gPos.sec);gTo(r,null)}break;
     case 'rcok':if(h)rcClear(h,v);break;
     case 'gto':if(r&&h){const x=gQs(r,h).find(q=>q.id===v);if(x)gTo(r,x.id,x.sec)}break;
-    case 'sub':state.sub=v;window.scrollTo(0,0);break;
+    case 'sub':state.sub=v;state.drill=null;window.scrollTo(0,0);break;
     case 'ssl':state.shot.sl=v;break;
     case 'sel':state.shot.el=v;break;
     case 'spen':state.shot.pen=+v;break;
     case 'ssreset':state.shot=ssDefault();break;
-    case 'nav':state.view=v==='quick'?'play':v;state.bagOpen=false;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
+    case 'nav':state.view=v==='quick'?'play':v;state.drill=null;state.bagOpen=false;state.secHole=null;state.delArm=null;state.srcHl=null;window.scrollTo(0,0);break;
     case 'src':state.view='about';state.srcHl=v;state.delArm=null;save();render();{const el=document.getElementById('src-'+v);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}return;
     case 'cdsub':state.cdSub=v;window.scrollTo(0,0);break;
     case 'cdclear':state.cdSit=null;cdSit();cdLast=null;cdDir=false;break; // this shot only: bag and shot types stay
@@ -4328,6 +4422,13 @@ function act(a,v){
     case 'finishx':state.finishAsk=null;break;
     case 'scope':state.scope=v;if(v==='round'&&!state.viewId)state.viewId=state.activeId;break;
     case 'tier':state.tier=v;break;
+    case 'pv':state.pv=v;break;
+    case 'drf':{const[k,x]=v.split(':');if(state.drill){state.drill[k]=x;if(k!=='n')state.drill.n=0}break}
+    case 'drill':{ // going in starts at the top; coming back returns to where that layer was left
+      const D=state.drill||{v:'',y:[]},from=drillAt(),to=v?v.split('|').length+1:1;
+      if(from===0||to>from)D.y[from||1]=window.scrollY;const back=to<(from||1);
+      state.drill=v?Object.assign(D,{v},back?{}:{n:0,f:'all'}):null;save();render();window.scrollTo(0,back?D.y[to]||0:0);return}
+    case 'drq':state.q=Object.assign(state.q||{},{c:'putt',d:'*',l:'*',p:'*',k:'*',st:'*',w:'*',sx:'*',bx:'*',by:'*',s:state.scope==='round'?'round':'all'});state.sub='expl';state.drill=null;window.scrollTo(0,0);break;
     case 'cnt':state.showCnt=!state.showCnt;break;
     case 'btier':state.benchTier=v;break;
     case 'resetb':delete state.bench[v];break;
