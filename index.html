@@ -556,6 +556,22 @@ details.how:not([id]):not([data-inline])>summary::before,details[data-pop]>summa
 details.how:not([id]):not([data-inline])>summary::after,details[data-pop]>summary::after{content:"";position:absolute;inset:-9px -4px}
 details.how:not([id]):not([data-inline])>summary:active,details[data-pop]>summary:active{background:var(--green);color:var(--bg)!important}
 .popmore{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.popmore>b{display:block;margin-bottom:4px}
+/* Caddy: dense layout. Labels sit beside their control; steppers and segments are 36px. */
+main[data-view=caddy] h3.cdh{margin:8px 0 4px;padding:0;border:0}main[data-view=caddy] .tfz{padding:4px 0 6px}
+.cdform{padding:6px 10px}.cdform .seg button,.cdtype .seg button,.cdclub .tog,.cdform .cdsb,.cdclub .cdsb,.cdtype .cdsb{min-height:36px}.cdform .seg.tight button,.cdtype .seg.tight button{min-height:36px;font-size:12.5px;line-height:1.1;padding:0 2px}
+.cdnum{gap:3px}.cdnum .cdsb{flex:0 0 34px}#app .cdnum input,.cdclub input[type=text],.cdtype input[type=text]{min-height:36px;height:36px;padding:0 4px}.cdclub input[type=text],.cdtype input[type=text]{padding:0 10px}
+.cdf{display:grid;grid-template-columns:58px minmax(0,1fr);gap:6px;align-items:center;margin:4px 0}.cdfl{font-size:12px;color:var(--muted);line-height:1.2}.cdfl b,.cdfl label{color:var(--ink);font-weight:500}
+.cdf-d #cd-d{font-size:18px;font-weight:600}.cdf-lie .seg button{flex:1 1 22%}
+.cdform .cdwind{gap:10px;margin:6px 0}.cdwr{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.cdwr .sub{margin:0;line-height:1.2;min-height:15px}.cdf-eu{display:flex;flex-direction:column;gap:3px}
+.cdavs{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}.cdavs.nextq{border-top-color:transparent}
+.cdform .cdav{display:flex;gap:6px;margin:4px 0}.cdav>span{flex:0 0 34px;font-size:12.5px}.cdav>.seg{flex:1;min-width:0}.cdav>.cdnum{flex:0 0 122px;width:122px}
+.cdest{margin:0 0 4px;font-size:12.5px}.linkish{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:2px;font-weight:600;padding:6px 0}
+.cdcl1{display:flex;gap:5px;align-items:center}.cdcl1 input{flex:1;min-width:0;font-weight:600}.cdcl1 .tog{flex:none;padding:0 10px}
+.cdclub .cdrow,.cdtype .cdrow{margin:4px 0;gap:4px 8px}.cdclub .cdrow label,.cdtype .cdrow label{flex-direction:row;align-items:center;gap:5px;flex:1 1 44%;white-space:nowrap}.cdtype .cdrow label{font-size:11.5px}.cdtype .cdrow>label:nth-child(odd):not(:only-child){min-width:0}
+main[data-view=caddy] .panel,#bagsheet .panel{padding:5px 10px;margin-bottom:5px}main[data-view=caddy] details.how[id]{margin:0}main[data-view=caddy] details.how[id] summary{min-height:24px;line-height:24px}
+.cdshape>div{display:flex;gap:6px}.cdshape .seg{flex:1;min-width:0}.cdshape .cdrow{margin:0;flex:0 0 120px}.cdshape .cdrow label{font-size:0;gap:0}#app .cdnum input:not(#cd-d){font-size:16px}@media (max-width:379px){.cdshape .cdrow{flex-basis:104px}.cdshape .seg button{font-size:12px!important}}.cdshape .seg button{flex:1 1 auto}
+.cdnum input{appearance:textfield;-moz-appearance:textfield}.cdnum input::-webkit-inner-spin-button,.cdnum input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.cdpl{margin:4px 0}.cdopt{padding:7px 10px;margin:5px 0}.cdoh{margin-bottom:2px}.cdopt .sub{line-height:1.3}
 /* Analysis: dense layout */
 .hx{display:flex;align-items:center;gap:8px}.hx>details{margin:0 0 0 auto!important;flex:none}
 .hxr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;margin:2px 0 6px}.hxr details{margin:0!important}
@@ -1003,17 +1019,16 @@ function lastClub(r){const b=teeClubs();for(let i=r.cur-1;i>=0;i--){const x=r.ho
 function bagPanel(inline,hole){
   const b=bag(),max=BAG_MAX,ht=hideOf('t'),ha=hideOf('a'),c=cdData(),lv=cdLv();
   let s=`<div class="${inline?'panel bagsheet':''}" id="bagsheet">`+(inline==='play'?`<div class="bagtop"><b>My bag</b></div><div class="baghint">Tap <b>Bag ✕</b> at the top to go back to hole ${hole}.</div>`:inline?'<div class="bagtop"><b>My bag</b><button class="tog" data-a="bagopen">Done</button></div>':'');
-  s+='<div class="panel"><div class="fl" style="margin-bottom:8px"><label>Golfer</label>'+seg([['R','Right-handed'],['L','Left-handed']],state.hand==='L'?'L':'R','hand')+'</div>';
-  s+=`<div class="fl"><label>Default launch and spin</label>${seg(CD_LV,lv,'cdlv','tight')}<div class="sub" style="margin-top:4px">Used until you enter your own. Tour averages${cite('cdtour')} scaled by the R&amp;A/USGA amateur category ratios${cite('cdr22')}. ${c.lv?'':'Category 2 until you pick one.'}</div></div></div>`;
-  s+='<div class="sub" style="margin-bottom:6px">Each club once. <b>Tee</b> and <b>Approach</b> choose which clubs the round-entry dropdowns offer. Yardages are calm air, flat ground, stock shot; <b>Total</b> = carry plus roll on a medium green. Leave blank to use an estimate. Renaming or hiding a club keeps its history.</div>';
+  s+='<h3 class="hx cdh">Golfer'+cdExpl('Golfer','Default launch and spin',`Default launch and spin are used until you enter your own: Tour averages${cite('cdtour')} scaled by the R&amp;A/USGA amateur category ratios${cite('cdr22')}. ${c.lv?'':'Category 2 until you pick one. '}Handedness sets which way draws, fades and sloping lies curve.`)+'</h3><div class="panel cdform"><div class="cdf"><span class="cdfl">Hand</span><div>'+seg([['R','Right-handed'],['L','Left-handed']],state.hand==='L'?'L':'R','hand','tight')+'</div></div>';
+  s+=`<div class="cdf"><span class="cdfl">Level</span><div>${seg(CD_LV,lv,'cdlv','tight')}</div></div></div>`;
+  s+='<h3 class="hx cdh">Clubs · yards in calm air'+cdExpl('Clubs','How the bag works','Each club once. <b>Tee</b> and <b>Approach</b> choose which clubs the round-entry dropdowns offer. Yardages are calm air, flat ground, stock shot; <b>Total</b> = carry plus roll on a medium green. Leave blank to use the estimate shown in grey. Renaming or hiding a club keeps its history. <b>Spread</b> = one standard deviation in yards; once a club has '+CD_LOGN+' logged approaches with dispersion, the caddy uses those instead.')+'</h3>';
   b.forEach(k=>{const t=!ht.includes(k),a=!ha.includes(k),nm=esc(clubName(k)),cb=cdClub(k),u=c.cl[k]||{},
     inp=(f,v,ph,lab)=>cdSt(`<input type="number" inputmode="decimal" min="0" step="any" id="cc_${esc(k)}_${f}" data-cc="${esc(k)}:${f}" value="${esc(v==null?'':v)}" placeholder="${ph}" aria-label="${nm} ${lab}">`,{c:5,t:5,la:1,sp:250,sx:1,sy:1}[f],{la:'°',sp:' rpm'}[f]||' yards');
-    s+=`<div class="panel cdclub bagrow"><div style="display:flex;gap:6px;align-items:center"><input type="text" data-bag="${esc(k)}" value="${nm}" maxlength="16" aria-label="Club name" style="min-height:40px;flex:1;min-width:0;font-weight:600"><button class="tog" data-a="bagdel" data-v="${esc(k)}" ${b.length>1?'':'disabled'} aria-label="Remove ${nm}">×</button></div>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><button class="tog use${t?' on':''}" data-a="baguse" data-v="t:${esc(k)}" aria-pressed="${t}" aria-label="Offer ${nm} for tee shots">${t?'✓ ':''}Tee</button><button class="tog use${a?' on':''}" data-a="baguse" data-v="a:${esc(k)}" aria-pressed="${a}" aria-label="Offer ${nm} for approaches">${a?'✓ ':''}Approach</button></div>
+    s+=`<div class="panel cdclub bagrow"><div class="cdcl1"><input type="text" data-bag="${esc(k)}" value="${nm}" maxlength="16" aria-label="Club name"><button class="tog use${t?' on':''}" data-a="baguse" data-v="t:${esc(k)}" aria-pressed="${t}" aria-label="Offer ${nm} for tee shots">${t?'✓ ':''}Tee</button><button class="tog use${a?' on':''}" data-a="baguse" data-v="a:${esc(k)}" aria-pressed="${a}" aria-label="Offer ${nm} for approaches">${a?'✓ ':''}Approach</button><button class="tog" data-a="bagdel" data-v="${esc(k)}" ${b.length>1?'':'disabled'} aria-label="Remove ${nm}">×</button></div>
     <div class="cdrow"><label>Carry${inp('c',u.c,Math.round(cb.carry),'carry')}</label><label>Total${inp('t',u.t,Math.round(cb.carry+cb.roll),'total')}</label></div>
     <details class="how" id="cdk_${esc(k)}"><summary>Launch, spin, spread${cb.logN?` · ${cb.logN} logged shot${cb.logN===1?'':'s'}`:''}</summary><div class="cdrow"><label>Launch °${inp('la',u.la,cb.la,'launch angle')}</label><label>Spin rpm${inp('sp',u.sp,cb.sp,'spin')}</label></div>
     <div class="cdrow"><label>Spread L/R ±${inp('sx',u.sx,Math.round(cb.sx),'left right spread yards')}</label><label>Long/short ±${inp('sy',u.sy,Math.round(cb.sy),'long short spread yards')}</label></div>
-    <div class="sub">Spread = one standard deviation in yards. ${cb.ds==='logged'?`Using your ${cb.logN} logged approaches (bias ${cdSide(cb.bx,'left','right')}, ${cdSide(cb.by,'short','long')}). Typing values overrides them.`:cb.logN>=2?`${cb.logN} logged approaches so far; the caddy uses them from ${CD_LOGN}.`:'Log approach dispersion with this club to replace the estimate.'}${CD_TE.has(cb.t)?' Launch and spin for this club extend the Tour table (estimate).':''}</div></details></div>`});
+    <div class="sub">${cb.ds==='logged'?`Using your ${cb.logN} logged approaches (bias ${cdSide(cb.bx,'left','right')}, ${cdSide(cb.by,'short','long')}). Typing values overrides them.`:cb.logN>=2?`${cb.logN} logged approaches so far; the caddy uses them from ${CD_LOGN}.`:'Log approach dispersion with this club to replace the estimate.'}${CD_TE.has(cb.t)?' Launch and spin for this club extend the Tour table (estimate).':''}</div></details></div>`});
   if(b.length<max)s+=`<div style="display:flex;gap:6px;margin-bottom:8px"><input id="f-bagnew" type="text" maxlength="16" placeholder="Add a club, e.g. 2 iron" autocomplete="off" style="min-height:40px;flex:1;min-width:0"><button class="tog" data-a="bagadd">Add</button></div>`;
   else s+='<div class="sub">'+max+' clubs is the limit.</div>';
   if(state.bagMsg)s+=`<div class="flag">${esc(state.bagMsg)}</div>`;
@@ -3690,7 +3705,7 @@ function cdCal(la,sp,carry,curve){
    the driver behind the 3-wood). Roll, dispersion and shot-type values: estimates. */
 const CD_TOUR={D:[10.9,2686,275,20],'3W':[9.2,3655,243,15],'5W':[9.4,4350,230,10],HY:[10.2,4437,225,8],'2i':[10,4500,218,7],'3i':[10.4,4630,212,6],'4i':[11.0,4836,203,6],'5i':[12.1,5361,194,5],'6i':[14.1,6231,183,4],'7i':[16.3,7097,172,3],'8i':[18.1,7998,160,3],'9i':[20.4,8647,148,2],PW:[24.2,9304,136,2],GW:[27,9700,122,1],SW:[30,10000,108,1],LW:[33,10200,92,0]};
 const CD_TE=new Set(['2i','GW','SW','LW']); // not in the Trackman table: this app's extension
-const CD_LV=[['T','Tour'],['1','Cat 1 (≤5)'],['2','Cat 2 (6–12)'],['3','Cat 3 (13–20)'],['4','Cat 4 (21–28)']];
+const CD_LV=[['T','Tour'],['1','Cat 1 (≤5)'],['2','Cat 2 (6⁠–⁠12)'],['3','Cat 3 (13⁠–⁠20)'],['4','Cat 4 (21⁠–⁠28)']];
 // R22-01 Table 6/7 means, Category n / Pro: [iron launch, iron spin, iron carry, driver launch, driver spin, driver carry]
 const CD_R22={T:[1,1,1,1,1,1],'1':[12.4/12.8,5171/6097,164.4/176.4,11.4/11.1,3274/2259,215.1/262.2],'2':[12.1/12.8,4835/6097,145.5/176.4,10.7/11.1,3313/2259,183.6/262.2],'3':[12.5/12.8,4354/6097,129.9/176.4,12.2/11.1,3202/2259,163.3/262.2],'4':[11.7/12.8,4942/6097,119.2/176.4,10.2/11.1,3839/2259,163.1/262.2]};
 const CD_DSX={T:0.6,'1':0.8,'2':1,'3':1.2,'4':1.4}; // dispersion multiplier by level (estimate)
@@ -3718,7 +3733,7 @@ const CD_NOD=new Set(['pu','q3','hf']); // never with the driver
 // Lie effects (estimates): ball speed x, spin x, roll x; ex = clubs that can't be played from it.
 const CD_LIE={T:{n:'Tee'},F:{n:'Fairway'},C:{n:'First cut',sp:0.9},R:{n:'Rough',v:0.97,sp:0.7,ro:1.5},D:{n:'Deep rough',v:0.85,sp:0.6,ro:1.5,ex:/^(D|3W|5W)$/},S:{n:'Fairway sand',v:0.95,sp:0.85,ex:/^(D|3W)$/},H:{n:'Hardpan',sp:0.95,ro:1.2}};
 const CD_FIRM={S:['Soft',0.5],M:['Medium',1],F:['Firm',1.8]};
-const CD_SLOPE={F:'Flat',A:'Ball above feet',B:'Ball below feet',U:'Uphill lie',W:'Downhill lie'};
+const CD_SLOPE={F:'Flat',A:'Above feet',B:'Below feet',U:'Uphill',W:'Downhill'};
 const CD_SIDES=[['S','Short'],['G','Long'],['L','Left'],['R','Right']];
 const CD_COST={ok:0,bad:0.35,pen:1}; // strokes a miss of that kind roughly costs (estimate); proximity 0.02 per yard; comfort 0.04 per point below 5
 const CD_DEFY=12; // yards to trouble when a side is marked but no distance is typed (assumption)
@@ -3859,7 +3874,7 @@ function cdOut(){
   let s='';const pl=A.pl,sg=x=>x==null?'n/a':Math.round(x)===0?'0':(x>0?'+':'−')+Math.abs(Math.round(x));
   if(pl)s+=`<div class="cdpl"><div class="cdpln">${Math.round(pl.all)}</div><div><b>Plays like</b><div class="sub">${A.D} yds · wind ${sg(pl.wind)} · elevation ${sg(pl.elev)}. Based on your ${esc(pl.ref)}.</div></div></div>`;
   const q=A.q,tip=cdSlopeTip(q.sl);if(tip)s+=`<div class="flag">${tip}</div>`;
-  if(q.lie!=='T'&&q.lie!=='F')s+=`<div class="sub" style="margin:4px 0">${CD_LIE[q.lie].n}: adjusted for less spin${CD_LIE[q.lie].v?' and less ball speed':''} (estimate).</div>`;
+  if(q.lie!=='T'&&q.lie!=='F')s+=`<div class="sub" style="margin:2px 0">${CD_LIE[q.lie].n}: adjusted for less spin${CD_LIE[q.lie].v?' and less ball speed':''} (estimate).</div>`;
   const per={},top=[],nT=A.feel?2:3;A.list.forEach(o=>{if(top.length<nT&&(per[o.k]||0)<2){per[o.k]=(per[o.k]||0)+1;top.push(o)}}); // at most two shots per club
   if(A.feel)s+=cdFeelCard(A.feel);
   if(!top.length)return A.feel?s:s+'<div class="flag">No club and shot in your bag finishes near this distance. Check your carries under My bag.</div>';
@@ -3868,32 +3883,70 @@ function cdOut(){
   if(more.length)s+=`<details class="how" data-inline><summary>More options</summary><div class="sub">${more.map(o=>`${esc(o.club)} · ${esc(o.s.n)}: finishes ${cdSide(o.mu,'short','long')}, aim ${Math.round(o.aim)===0?'at target':cdYd(o.aim)+(o.aim<0?' L':' R')}`).join('<br>')}</div></details>`;
   return s;
 }
+// Explain button beside a heading: t = the popup's subtitle, h = its title, w = a short warning kept on the button.
+const cdExpl=(h,t,body,w)=>`<details class="how"><summary data-t="${esc(t)}" data-h="${esc(h)}" aria-label="${esc(t)}">Explain${w?' · '+w:''}</summary><div class="sub">${body}</div></details>`;
+/* Next input in the Caddy, outlined like hole entry (same switch, state.autoNext; nothing moves by itself).
+   This shot: a new distance is a new shot, so the outline restarts there and steps down the form from the last input touched. Every
+   other input has a default, so tapping anywhere else skips ahead. Asked for out of turn, since the number is otherwise ignored or
+   wrong: feet after Uphill / Downhill, yards after Bad / Penalty, wind direction after a speed. My bag: the next blank Carry.
+   Shot types start from usable defaults, so nothing is outlined there. */
+const CDN=['d','lie','wc','ws','eu','sl','gf','av'];
+let cdLast=null,cdDir=false,cdBagLast=null;
+function cdNote(e){
+  const t=e.target;if(!t.closest)return;
+  if(t.dataset&&t.dataset.cc){cdBagLast=t.dataset.cc.slice(0,t.dataset.cc.lastIndexOf(':'));return}
+  if(state.view!=='caddy')return;
+  if(e.type==='input'){const f=t.dataset&&t.dataset.cs;if(!f)return;cdLast=f.startsWith('av:')?'av':f==='ef'?'eu':f;if(f==='d')cdDir=false;setTimeout(cdNext,0);return}
+  const b=t.closest('[data-a]');if(!b)return;const k={cdlie:'lie',cdwc:'wc',cdeu:'eu',cdsl:'sl',cdgf:'gf',cdav:'av'}[b.dataset.a];
+  if(k){cdLast=k;if(k==='wc')cdDir=true;if(k==='av'){const[x,v]=b.dataset.v.split(':');cdLast=v==='ok'?'av':'av:'+x}}
+}
+['click','input','change'].forEach(e=>document.addEventListener(e,cdNote,true));
+function cdNext(){
+  const app=document.getElementById('app'),inC=state.view==='caddy';if(!app||!(inC||state.bagOpen))return;
+  app.querySelectorAll('.nextq').forEach(e=>e.classList.remove('nextq'));if(!autoNextOn())return;
+  const mark=x=>{const e=typeof x==='string'?app.querySelector(x):x;if(e)(e.closest('.cdnum')||e).classList.add('nextq')};
+  if(app.querySelector('#bagsheet')){
+    const L=[...app.querySelectorAll('input[data-cc$=":c"]')],i=L.findIndex(e=>e.dataset.cc===cdBagLast+':c');
+    mark(L.slice(i+1).find(e=>!e.value)||L.find(e=>!e.value)||null);return}
+  if(!app.querySelector('#cd-d'))return;
+  const q=cdSit();if(!(num(q.d)>0)){mark('#cd-d');return}
+  if(q.eu!=='L'&&!(num(q.ef)>0)&&cdLast==='eu'){mark('input[data-cs=ef]');return}
+  if(cdLast&&cdLast.startsWith('av:')){const a=q.av[cdLast.slice(3)];if(a&&!a.y)mark(`input[data-cs="${cdLast}"]`);return}
+  if(cdLast==='ws'&&num(q.ws)>0&&!cdDir){mark('.cdclock');return}
+  let i=CDN.indexOf(cdLast||'d')+1;if(CDN[i]==='ws'&&num(q.ws)>0)i++; // speed kept from the last shot
+  if(cdLast==='wc'&&num(q.ws)>0)i=CDN.indexOf('eu');
+  mark({lie:'.cdf-lie .seg',wc:'.cdclock',ws:'input[data-cs=ws]',eu:'.cdf-eu .seg',sl:'.cdf-sl .seg',gf:'.cdf-gf .seg',av:'.cdavs'}[CDN[i]]||null);
+}
 function viewCaddy(){
   const sub=['shot','bag','types'].includes(state.cdSub)?state.cdSub:'shot';
-  let s='<h1 style="font-size:26px;margin:4px 0 4px">Caddy</h1><div class="sub">What to hit, from your own yardages, shots and dispersion. Wind and elevation come from a ball-flight model.</div><div style="height:8px"></div>';
-  s+='<div class="freeze tfz">'+seg([['shot','This shot'],['bag','My bag'],['types','Shot types']],sub,'cdsub','sm')+'</div><div style="height:4px"></div>';
+  let s='<h1 class="ah1">Caddy</h1>';
+  s+='<div class="freeze tfz">'+seg([['shot','This shot'],['bag','My bag'],['types','Shot types']],sub,'cdsub','sm')+'</div>';
   return s+(sub==='bag'?cdBagView():sub==='types'?cdTypesView():cdShotView());
 }
 function cdShotView(){
   const q=cdSit(),est=bag().some(k=>cdClub(k).est.carry);
-  let s='';if(est)s+=`<div class="flag">Some carries are estimates. Enter yours under <button class="cite" data-a="cdsub" data-v="bag" style="font-size:13px;vertical-align:baseline">My bag</button> for advice you can trust.</div>`;
-  s+='<div class="panel">';
-  s+=`<div class="field"><label for="cd-d">Distance to target <em>yards</em></label>${cdSt(`<input id="cd-d" data-cs="d" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.d)}" placeholder="yards">`,5,' yards')}</div>`;
-  s+=`<div class="field"><label>Lie</label>${seg(Object.entries(CD_LIE).map(([k,v])=>[k,v.n]),q.lie,'cdlie','tight')}</div>`;
-  s+=`<div class="field"><label>Wind <em>where it blows from · 12 = into your face</em></label><div class="cdwind">${cdClock(q.wc)}<div style="flex:1">${cdSt(`<input data-cs="ws" type="number" inputmode="decimal" min="0" max="60" step="any" value="${esc(q.ws)}" placeholder="mph" aria-label="Wind speed in mph">`,5,' mph')}<div class="sub" id="cdwt" style="margin-top:6px">${cdWindTxt(q)}</div></div></div></div>`;
-  s+=`<div class="field"><label>Target vs you <em>feet</em></label>${seg([['U','Uphill'],['L','Level'],['D','Downhill']],q.eu,'cdeu','tight')}${q.eu==='L'?'':`${cdSt(`<input data-cs="ef" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.ef)}" placeholder="feet ${q.eu==='U'?'above':'below'} you" style="margin-top:6px">`,5,' feet')}`}</div>`;
-  s+=`<div class="field"><label>Lie slope <em>rule of thumb only</em></label>${seg(Object.entries(CD_SLOPE),q.sl,'cdsl','tight')}</div>`;
-  s+=`<div class="field"><label>Green</label>${seg(Object.entries(CD_FIRM).map(([k,v])=>[k,v[0]]),q.gf,'cdgf','tight')}</div>`;
-  s+=`<div class="field"><label>Where not to miss <em>yards from the target to trouble · blank = ${CD_DEFY}</em></label>`+CD_SIDES.map(([k,l])=>{const a=q.av[k]||{k:'ok'};
+  const row=(k,l,body)=>`<div class="cdf cdf-${k}"><span class="cdfl">${l}</span><div>${body}</div></div>`;
+  let s='<h3 class="hx cdh">This shot'+cdExpl('This shot','How the caddy works · ⚠ model, not measurement',cdHow(),'⚠ model')+'</h3>';
+  if(est)s+=`<div class="flag cdest">Some carries are estimates: <button class="linkish" data-a="cdsub" data-v="bag">enter yours in My bag</button></div>`;
+  s+='<div class="panel cdform">';
+  s+=row('d','<label for="cd-d">Distance</label>',cdSt(`<input id="cd-d" data-cs="d" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.d)}" placeholder="yards to target">`,5,' yards'));
+  s+=row('lie','Lie',seg(Object.entries(CD_LIE).map(([k,v])=>[k,v.n]),q.lie,'cdlie','tight'));
+  // The clock's height is spent on the wind speed and the height difference beside it.
+  s+=`<div class="cdwind">${cdClock(q.wc)}<div class="cdwr"><span class="cdfl">Wind from · 12 = in your face</span>${cdSt(`<input data-cs="ws" type="number" inputmode="decimal" min="0" max="60" step="any" value="${esc(q.ws)}" placeholder="mph" aria-label="Wind speed in mph">`,5,' mph')}<div class="sub" id="cdwt">${cdWindTxt(q)}</div>
+    <div class="cdf-eu"><span class="cdfl">Target is</span>${seg([['U','Uphill'],['L','Level'],['D','Downhill']],q.eu,'cdeu','tight')}${q.eu==='L'?'':cdSt(`<input data-cs="ef" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.ef)}" placeholder="feet ${q.eu==='U'?'up':'down'}" aria-label="Feet ${q.eu==='U'?'above':'below'} you">`,5,' feet')}</div></div></div>`;
+  s+=row('sl','Ball is',seg(Object.entries(CD_SLOPE),q.sl,'cdsl','tight'));
+  s+=row('gf','Green',seg(Object.entries(CD_FIRM).map(([k,v])=>[k,v[0]]),q.gf,'cdgf','tight'));
+  s+=`<div class="cdavs"><span class="cdfl"><b>Where not to miss</b> · yds from target to trouble, blank = ${CD_DEFY}</span>`+CD_SIDES.map(([k,l])=>{const a=q.av[k]||{k:'ok'};
     return `<div class="cdav"><span>${l}</span>${seg([[k+':ok','OK'],[k+':bad','Bad'],[k+':pen','Penalty']],k+':'+a.k,'cdav','tight')}${a.k==='ok'?'':`${cdSt(`<input data-cs="av:${k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(a.y)}" placeholder="${CD_DEFY}" aria-label="${l} yards to trouble">`,5,' yards')}`}</div>`}).join('')+'</div>';
   s+='</div>';
   s+=`<div id="cdout">${cdOut()}</div>`;
-  s+=`<details class="how"><summary>How the caddy works · ⚠ model, not measurement</summary><div class="sub">
-    <p><b>Flight.</b> Each option is flown through the wind to the target's height by a ball-flight model: drag and lift from the ball's spin ratio, fitted by this app to the Trackman PGA TOUR averages${cite('cdtour')}, checked against wind-tunnel data${cite('cdaero')}, spin decay 4%/s${cite('cdlyu')}. It is calibrated so each club and shot carries exactly your calm yardage. Checked against published wind effects${cite('cdtmwind','cdfore','cdgaus','cdgolfcom','cdrice')}: within a few yards for irons; drivers come out about 5% too wind-sensitive. Wind is taken as steady at every height.</p>
-    <p><b>Your data.</b> Carries, roll and shot-type effects are what you enter. Spread left/right and long/short comes from your logged approach dispersion with that club once there are ${CD_LOGN} shots (Analysis → Dispersion), else what you enter, else an estimate. Launch and spin default to Tour averages scaled to your level${cite('cdr22')}.</p>
-    <p><b>Ranking.</b> Each club and shot type is scored on the chance of each miss you marked (Bad ≈ 0.35 strokes, Penalty ≈ 1), expected distance from the target and your comfort. The aim point is the left/right shift that minimises that score, after allowing for wind drift and shot shape. When the distance is shorter than every shot type you have, the top option is a <b>feel shot</b> with your shortest club: its length is solved to finish at the spot, moved long or short and left or right to stay clear of the trouble you marked. These weights, lie and roll effects and default spreads are this app's estimates. Lie slope is a rule of thumb${cite('cdslope')} and isn't modelled.</p></div></details>`;
   return s;
 }
+const cdHow=()=>`<p>What to hit, from your own yardages, shots and dispersion. Wind and elevation come from a ball-flight model.</p>
+    <p><b>Inputs.</b> Wind is where it blows from, on a clock face with the target at 12: 12 is into your face, 3 from your right. <b>Target is</b>: feet above or below you. <b>Ball is</b>: the slope you stand on, a rule of thumb only. <b>Where not to miss</b>: mark a side Bad or Penalty and give the yards from the target to the trouble; blank uses ${CD_DEFY}.</p>
+    <p><b>Flight.</b> Each option is flown through the wind to the target's height by a ball-flight model: drag and lift from the ball's spin ratio, fitted by this app to the Trackman PGA TOUR averages${cite('cdtour')}, checked against wind-tunnel data${cite('cdaero')}, spin decay 4%/s${cite('cdlyu')}. It is calibrated so each club and shot carries exactly your calm yardage. Checked against published wind effects${cite('cdtmwind','cdfore','cdgaus','cdgolfcom','cdrice')}: within a few yards for irons; drivers come out about 5% too wind-sensitive. Wind is taken as steady at every height.</p>
+    <p><b>Your data.</b> Carries, roll and shot-type effects are what you enter. Spread left/right and long/short comes from your logged approach dispersion with that club once there are ${CD_LOGN} shots (Analysis → Dispersion), else what you enter, else an estimate. Launch and spin default to Tour averages scaled to your level${cite('cdr22')}.</p>
+    <p><b>Ranking.</b> Each club and shot type is scored on the chance of each miss you marked (Bad ≈ 0.35 strokes, Penalty ≈ 1), expected distance from the target and your comfort. The aim point is the left/right shift that minimises that score, after allowing for wind drift and shot shape. When the distance is shorter than every shot type you have, the top option is a <b>feel shot</b> with your shortest club: its length is solved to finish at the spot, moved long or short and left or right to stay clear of the trouble you marked. These weights, lie and roll effects and default spreads are this app's estimates. Lie slope is a rule of thumb${cite('cdslope')} and isn't modelled.</p>`;
 function cdWindTxt(q){
   if(!(num(q.ws)>0))return 'No wind';const c=q.wc%12,h=c===0?'into your face':c===6?'from behind you':c===3?'from your right':c===9?'from your left':`from ${c} o'clock`;
   const w=cdWind(q.ws,q.wc),hw=-w[0]/CDK.mph,cw=w[1]/CDK.mph,p=[];
@@ -3908,15 +3961,14 @@ function cdClock(cur){
 function cdBagView(){return bagPanel(false)}
 function cdTypesView(){
   const c=cdData(),R=state.hand!=='L';
-  let s=`<div class="sub" style="margin-bottom:6px">How each shot changes your stock shot. <b>Carry %</b> applies to every club; a yardage typed for a club overrides it. Launch and spin changes set how much the wind moves it. Comfort 0 hides a shot.</div>`;
+  let s='<h3 class="hx cdh">How each shot changes your stock shot'+cdExpl('Shot types','How shot types work',`<b>Comfort</b>: 5 = favourite, Off hides the shot; lower comfort ranks lower and widens the spread. <b>Carry %</b> applies to every club; a yardage typed under Yardage by club overrides it. <b>Launch</b> and <b>Spin</b> changes set how much the wind moves it. <b>Roll ×</b> multiplies the club's normal roll. <b>Curve</b> = yards the ball bends in calm air (${R?'draw left, fade right':'draw right, fade left'}). Defaults are starting estimates: change them to match how you hit each shot.`)+'</h3>';
   c.sh.forEach((x,i)=>{const f=(k,v,lab,st)=>`<label>${lab}${cdSt(`<input type="number" ${['cp','la','sp'].includes(k)?'':'inputmode="decimal" '}step="any" id="ct_${i}_${k}" data-ct="${i}:${k}" value="${esc(v==null?'':v)}" style="${st||''}">`,{cp:5,rf:0.1,la:1,sp:5,cv:1}[k],{cp:'%',rf:'',la:'°',sp:'%',cv:' yards'}[k],['cp','la','sp'].includes(k))}</label>`;
-    s+=`<div class="panel cdtype"><div class="cdrow"><input type="text" maxlength="24" id="ct_${i}_n" data-ct="${i}:n" value="${esc(x.n)}" aria-label="Shot name" style="flex:2"><span class="sub">Comfort</span></div>${seg([0,1,2,3,4,5].map(n=>[i+':'+n,n?String(n):'Off']),i+':'+(x.cf|0),'cdcf','tight')}
-    <div class="cdrow">${f('cp',x.cp,'Carry %')}${f('rf',x.rf,'Roll ×')}${f('la',x.la,'Launch ±°')}${f('sp',x.sp,'Spin ±%')}</div>
-    <div class="sub" style="margin-top:6px">Shape</div>${seg([[i+':st','Straight'],[i+':dr','Draw'],[i+':fd','Fade']],i+':'+(x.sh||'st'),'cdsh','tight')}${x.sh&&x.sh!=='st'?`<div class="cdrow">${f('cv',x.cv,'Curve yds')}</div>`:''}
+    s+=`<div class="panel cdtype"><div class="cdrow"><input type="text" maxlength="24" id="ct_${i}_n" data-ct="${i}:n" value="${esc(x.n)}" aria-label="Shot name" style="flex:2">${CD_SH.some(d=>d.id===x.id)?'':`<button class="tog" data-a="cdshdel" data-v="${i}">Remove</button>`}</div><div class="cdf"><span class="cdfl">Comfort</span><div>${seg([0,1,2,3,4,5].map(n=>[i+':'+n,n?String(n):'Off']),i+':'+(x.cf|0),'cdcf','tight')}</div></div>
+    <div class="cdrow">${f('cp',x.cp,'Carry %')}${f('rf',x.rf,'Roll ×')}${f('la',x.la,'Launch°')}${f('sp',x.sp,'Spin %')}</div>
+    <div class="cdf cdshape"><span class="cdfl">${x.sh&&x.sh!=='st'?'Shape, curve yds':'Shape'}</span><div>${seg([[i+':st','Straight'],[i+':dr','Draw'],[i+':fd','Fade']],i+':'+(x.sh||'st'),'cdsh','tight')}${x.sh&&x.sh!=='st'?`<div class="cdrow">${f('cv',x.cv,'Curve')}</div>`:''}</div></div>
     <details class="how" id="cdo_${i}"><summary>Yardage by club${Object.keys(c.ov[x.id]||{}).length?' · '+Object.keys(c.ov[x.id]).length+' set':''}</summary><div class="cdgrid">${bag().map(k=>{const cb=cdClub(k),d=Math.round(cb.carry*(1+(num(x.cp)||0)/100));return `<label>${esc(cb.n)}${cdSt(`<input type="number" inputmode="decimal" min="0" step="any" id="co_${esc(x.id)}_${esc(k)}" data-co="${esc(x.id)}:${esc(k)}" value="${esc((c.ov[x.id]||{})[k]??'')}" placeholder="${d}">`,5,' yards')}</label>`}).join('')}</div></details>
-    ${CD_SH.some(d=>d.id===x.id)?'':`<button class="tog" data-a="cdshdel" data-v="${i}" style="margin-top:6px">Remove</button>`}</div>`});
+    </div>`});
   s+=`<div class="acts"><button data-a="cdshadd">Add a shot type</button><button data-a="cdshreset">Reset to defaults</button></div>`;
-  s+=`<div class="sub">Defaults are starting estimates: change them to match how you hit each shot. Curve = yards the ball bends in calm air (${R?'draw left, fade right':'draw right, fade left'}).</div>`;
   return s;
 }
 // Edits to caddy data: stamp the time so the newer copy wins when devices sync.
@@ -4289,7 +4341,7 @@ function render(){
   app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
   requestAnimationFrame(pinLayout);
   app.innerHTML=finishSheet()+sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
-  tidyAnalysis();hlNext();packDash();
+  tidyAnalysis();hlNext();cdNext();packDash();
   document.body.classList.toggle('hmlock',!!app.querySelector('.hmfull'));
   app.style.minHeight='';
   const nv={quick:'play',about:'bench',stats:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));

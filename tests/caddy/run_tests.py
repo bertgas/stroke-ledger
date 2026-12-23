@@ -101,7 +101,7 @@ with sync_playwright() as pw:
     T("() => { const T = window.__SL_TEST; T.state.caddy = null; T.state.cdSit = null; T.state.hand = 'R'; T.render() }")
     pg.click('nav button[data-v=caddy]')
     body = pg.inner_text('#app')
-    check('Caddy tab opens on This shot', 'Distance to target' in body and pg.locator('nav button.on').inner_text().strip().lower() == 'caddy')
+    check('Caddy tab opens on This shot', 'Distance' in body and pg.locator('#cd-d').count() == 1 and pg.locator('nav button.on').inner_text().strip().lower() == 'caddy')
     check('Estimate warning until carries are entered', 'Some carries are estimates' in body)
     check('No options before a distance', 'Enter the distance' in pg.inner_text('#cdout'))
     pg.fill('#cd-d', '150')
@@ -160,7 +160,7 @@ with sync_playwright() as pw:
     ab = pg.inner_text('#app')
     check('Sources list the caddy references', all(x in ab for x in ['PGA TOUR Averages', 'R22-01', 'Bearman & Harvey', 'Lyu, Kensrud', 'Rules of Equipment, Part 4', 'Normalization feature', 'Foresight', 'Golf Australia', 'Rice', 'CaddieHQ']))
     check('Own-methods note covers the caddy', 'in the Caddy' in ab)
-    pg.click('nav button[data-v=caddy]'); pg.click('button[data-a=cdsub][data-v=shot]'); pg.click('summary:has-text("How the caddy works")')
+    pg.click('nav button[data-v=caddy]'); pg.click('button[data-a=cdsub][data-v=shot]'); pg.click('summary[data-t^="How the caddy works"]')
     pg.locator('.pop button.cite').first.click()
     check('Caddy citation jumps to Sources', T("window.__SL_TEST.state.view") == 'about' and T("window.__SL_TEST.state.srcHl") == 'cdtour')
     # ---------- − / + steppers ----------
