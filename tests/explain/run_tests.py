@@ -43,6 +43,20 @@ with sync_playwright() as pw:
           const empty = [...document.querySelectorAll('.wcell table,.dcell table')].filter(t => { const R = [...t.querySelectorAll('tbody tr')].filter(r => r.cells.length > 2), z = R.filter(r => { const c = [...r.cells].map(x => x.textContent.trim()), e = v => !v || v === '–'; return c[1] === '0' && e(c[2]) && e(c.at(-1)) }); return z.length < R.length && z.some(r => r.offsetHeight) }).length;
           return [D.every(d => /^Explain/.test(d.querySelector('summary').textContent)), cs.every(c => c.borderTopWidth === '1px' && c.backgroundColor !== 'rgba(0, 0, 0, 0)'), empty, (e => e.scrollWidth - e.clientWidth)(document.querySelector('.atabs .seg')), document.documentElement.scrollWidth <= innerWidth] }""")
         check(f'{sub}: explainers look like buttons, no zero-shot rows, all tabs fit', r == [True, True, 0, 0, True], r)
+    # ---------- Green / red only when clear of the ± ----------
+    for th in ('light', 'dark'):
+        pg.emulate_media(color_scheme=th); bad = []; nzn = 0
+        for sub in subs:
+            T(f"() => {{ const T = window.__SL_TEST; T.state.sub = '{sub}'; T.render() }}")
+            r = T("""() => { const o = [], N = s => parseFloat(s.replace('−', '-').replace('+', '')); let n = 0;
+              document.querySelectorAll('main .cn').forEach(c => { const t = c.textContent; if (!t.startsWith('±')) return; const e = N(t.slice(1)), p = c.closest('td,.bv,b'), v = Math.abs(N(p.textContent)); if (!isFinite(v)) return;
+                const col = /good|bad/.test(p.className); if (v < e && col && p.closest('table,.brow,.head')) o.push(p.textContent); if (p.classList.contains('nz')) n++;
+                if (v < e && p.tagName === 'TD' && p.nextElementSibling === p.parentElement.lastElementChild && /good|bad/.test(p.nextElementSibling.className)) o.push('per 18: ' + p.parentElement.textContent) });
+              return [o, n] }"""); bad += r[0]; nzn += r[1]
+        check(f'{th}: nothing inside its ± is green or red, per-18 columns included', not bad and nzn > 3, (bad[:5], nzn))
+        w = T("""() => { const L = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(Number).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }, bg = L(getComputedStyle(document.body).backgroundColor);
+          return ['good', 'bad', 'nz'].map(k => { const e = document.createElement('span'); e.className = k; document.querySelector('main').append(e); const s = getComputedStyle(e), l = L(s.color), fw = +s.fontWeight; e.remove(); return [(Math.max(l, bg) + .05) / (Math.min(l, bg) + .05), fw] }) }""")
+        check(f'{th}: all readable (4.5:1+), green and red bold, grey light', all(x[0] >= 4.5 for x in w) and w[0][1] >= 700 and w[1][1] >= 700 and w[2][1] == 400, w)
     check('No page errors', not errs, errs)
     br.close()
 srv.terminate()

@@ -20,20 +20,20 @@
 <style>
 :root{
   --bg:#FFFFFF;--surface:#FAFAFA;--ink:#0A0A0A;--muted:#737373;--line:#E8E8E8;--edge:#C6C6C6;
-  --green:#0E9F55;--green-soft:#E7F6EE;--red:#E0312F;--red-soft:#FCEAEA;--bunker:#EFEADF;--water:#DCE8F1;--water-edge:#9DB8CC;
+  --pos:#00763A;--neg:#C4161C;--nz:#767676;--green:#0E9F55;--green-soft:#E7F6EE;--red:#E0312F;--red-soft:#FCEAEA;--bunker:#EFEADF;--water:#DCE8F1;--water-edge:#9DB8CC;
   --blue:#3D3D3D;--amber:#8C8C8C;--violet:#B5B5B5;--chip:#F1F1F1;--seg-ink:#FFFFFF;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;--edge:#3A3A3A;
-    --green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;--bunker:#2A2720;--water:#0E1C27;--water-edge:#2C4A60;
+    --pos:#3BF08F;--neg:#FF5A52;--nz:#7E7E7E;--green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;--bunker:#2A2720;--water:#0E1C27;--water-edge:#2C4A60;
     --blue:#CFCFCF;--amber:#8F8F8F;--violet:#575757;--chip:#161616;--seg-ink:#000000;
   }
 }
 :root[data-theme="dark"]{
   --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;--edge:#3A3A3A;
-    --green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;--bunker:#2A2720;--water:#0E1C27;--water-edge:#2C4A60;
+    --pos:#3BF08F;--neg:#FF5A52;--nz:#7E7E7E;--green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;--bunker:#2A2720;--water:#0E1C27;--water-edge:#2C4A60;
     --blue:#CFCFCF;--amber:#8F8F8F;--violet:#575757;--chip:#161616;--seg-ink:#000000;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -192,14 +192,19 @@ table.shm td,table.shm th{padding-left:3px;padding-right:3px;text-align:center}t
 details.how{font-size:12.5px;color:var(--muted);margin:4px 0 2px}details.how summary{cursor:pointer;min-height:28px;display:list-item;color:var(--muted)}details.how[open] summary{margin-bottom:2px}details.how .sub{margin-top:0}
 details.tots{font-size:12.5px;color:var(--muted);margin-top:2px}details.tots summary{cursor:pointer;min-height:24px}
 .head .gap b{display:block;font:700 30px/1 "Geist",sans-serif;font-variant-numeric:tabular-nums}
-.good{color:var(--green)}.bad{color:var(--red)}.neu{color:var(--muted)}
+.good{color:var(--pos);font-weight:700}.bad{color:var(--neg);font-weight:700}.neu{color:var(--muted)}
+/* Too close to call (its ± includes zero): grey and light, so it differs from green / red in weight as well as color. */
+.nz,.nz b,.bv.nz,.score.nz,b.nz{color:var(--nz)!important;font-weight:400!important}
+.bar.nzb{background:none!important;border:1.5px solid var(--nz)}
+.dtv.neu{color:var(--ink)}.head .gap b .cn{font-size:13px;letter-spacing:0}
+.sgkey{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);margin:3px 0}.sgkey i{width:14px;height:8px;border-radius:2px;margin-left:8px}.sgkey i:first-child{margin-left:0}.sgkey .p{background:var(--pos)}.sgkey .n{background:var(--neg)}.sgkey .z{border:1.5px solid var(--nz)}
 
 h3{font-size:14.5px;margin:16px 0 6px}
 .brow{display:grid;grid-template-columns:112px 1fr 42px;align-items:center;gap:6px;padding:4px 0;font-size:12.5px}
 .bt{position:relative;height:20px;background:var(--chip);border-radius:6px}
 .bz{position:absolute;left:50%;top:-2px;bottom:-2px;width:1.5px;background:var(--ink);opacity:.5}
 .bar{position:absolute;top:3px;bottom:3px;border-radius:3px}
-.bar.pos{background:var(--green)}.bar.neg{background:var(--red)}
+.bar.pos{background:var(--pos)}.bar.neg{background:var(--neg)}
 .bv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 
 table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -1371,6 +1376,9 @@ function repairHoles(st){
     if(r.cur<r.nHoles-1&&r.holes[r.cur]&&r.holes[r.cur].done){const i=r.holes.findIndex(h=>!h.done);if(i>=0)r.cur=i}}});
 }
 const sg=(v,dec)=>{const r=+v.toFixed(dec);return (r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(dec)};
+// Color of a number that has a ± range: 'nz' (grey, light) when the range includes zero, i.e. too close to call; else green / red.
+// Totals and per-18 figures use the same shots as their per-shot average, so they take the same verdict.
+const clsE=(v,e,t)=>v==null?'':e!=null&&Math.abs(v)<e?'nz':cls(v,t);
 const cls=(v,t)=>v>(t===undefined?0.05:t)?'good':v<-(t===undefined?0.05:t)?'bad':'neu';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const newHole=par=>({par,score:par,putts:2,fw:null,gir:null,pen:0,ap:null,lie:null,gd:null,gl:null,gc:1,pd:[null,null],done:false,t:0,at:0,lt:0});
@@ -1964,7 +1972,7 @@ function hmFeats(h,F){return F.filter(f=>f.g.length>1&&hmDense(f.g).some(q=>gpsT
 // ---- Dispersion zone on the hole map ----
 // A 2-standard-deviation ellipse (about 86% of shots) around where a club's shots finish, oriented along the shot. Size: your logged
 // dispersion with that club (approach xA/yA with h.ac, drives xT with h.tc) once there are CD_LOGN shots, else the caddy's spread
-// (yours if typed, else its estimate). Bias from logged shots shifts the zone off the aim point. Width/depth can be set by hand.
+// (yours if typed, else its estimate). The zone is centred on the aim point. Width/depth can be set by hand.
 function hmLog(k){const xs=[],ys=[];(state.rounds||[]).forEach(r=>(r.holes||[]).forEach(h=>{if(!h)return;
   if(h.ac===k&&h.xA!=null&&h.yA!=null){xs.push(h.xA);ys.push(h.yA)}if(h.par>=4&&h.tc===k&&h.xT!=null)xs.push(h.xT)}));
   const n=xs.length;if(n<2)return{n};const m=a=>a.reduce((s,x)=>s+x,0)/a.length,sd=(a,u)=>Math.sqrt(a.reduce((s,x)=>s+(x-u)*(x-u),0)/(a.length-1));
@@ -1980,9 +1988,9 @@ function hmAlong(h,p,dist){const L=h.line;let bi=0,bt=0,bd=Infinity;
   let cur=[L[bi][0]+(L[bi+1][0]-L[bi][0])*bt,L[bi][1]+(L[bi+1][1]-L[bi][1])*bt],left=dist;
   for(let i=bi+1;i<L.length;i++){const seg=gpsLL(cur,L[i]);if(seg>=left){const f=left/seg;return[cur[0]+(L[i][0]-cur[0])*f,cur[1]+(L[i][1]-cur[1])*f]}left-=seg;cur=L[i]}
   return h.c}
-// Zone geometry in the hole frame (metres): aim A, landing centre C (aim + bias), half-axes rx (L/R) and ry (long/short), angle.
-function hmZone(fr,P,z){const A=fr.to(z.aim),dx=A[0]-P[0],dy=A[1]-P[1],L=Math.hypot(dx,dy)||1,u=[dx/L,dy/L],r=[u[1],-u[0]],bx=(z.bx||0)/YD,by=(z.by||0)/YD;
-  return{A,C:[A[0]+r[0]*bx+u[0]*by,A[1]+r[1]*bx+u[1]*by],u,r,rx:z.w/YD,ry:z.d/YD,ang:Math.atan2(dx,dy)*180/Math.PI}}
+// Zone geometry in the hole frame (metres): aim A, centre C (always the aim point; the average miss is given in words, hmLean), half-axes rx (L/R) and ry (long/short), angle.
+function hmZone(fr,P,z){const A=fr.to(z.aim),dx=A[0]-P[0],dy=A[1]-P[1],L=Math.hypot(dx,dy)||1,u=[dx/L,dy/L],r=[u[1],-u[0]];
+  return{A,C:A,u,r,rx:z.w/YD,ry:z.d/YD,ang:Math.atan2(dx,dy)*180/Math.PI}}
 // Where shots finish: a 13 x 13 grid over a 2-D normal with sd = half-axis / 2, weighted by density; each point is classed by the
 // first mapped area it falls in (water, bunker, green, fairway, else rough / other). Estimate: OSM shapes, no roll, no slopes.
 function hmLand(fr,Z,F){
@@ -1993,7 +2001,13 @@ function hmLand(fr,Z,F){
     const ox=a*Z.rx/2,oy=b*Z.ry/2,q=[Z.C[0]+Z.r[0]*ox+Z.u[0]*oy,Z.C[1]+Z.r[1]*ox+Z.u[1]*oy];
     const k=['water','bunker','green','fairway'].find(x=>P[x].some(g=>inP(q,g)))||'other';t[k]+=w}
   Object.keys(t).forEach(k=>t[k]=Math.round(t[k]/W*100));return t}
-function hmConeSet(h,O,k){const S=hmSpread(k);const snap=v=>Math.min(60,Math.max(2.5,Math.round(v/2.5)*2.5)),z={k,w:snap(2*S.sx),d:snap(2*S.sy),bx:S.bx,by:S.by,man:false};
+// Your average miss with the club, which the zone leaves out so it stays centred on the aim. Advice only when it is clear of its 95% range.
+function hmLean(S){
+  if(S.ds!=='logged'||(Math.abs(S.bx)<1&&(!S.dn||Math.abs(S.by)<1)))return '';
+  const e=2*S.sx/Math.sqrt(S.n),b=Math.round(Math.abs(S.bx)),miss=[b?b+' yds '+(S.bx<0?'left':'right'):'',S.dn&&Math.round(Math.abs(S.by))?Math.round(Math.abs(S.by))+' yds '+(S.by<0?'short':'long'):''].filter(Boolean).join(', ');
+  return miss?` Your average miss is ${miss}, not built into the zone${b?Math.abs(S.bx)>e?`: aim ${b} yds ${S.bx<0?'right':'left'} to allow for it`:': too few shots to say it is a real lean':''}.`:'';
+}
+function hmConeSet(h,O,k){const S=hmSpread(k);const snap=v=>Math.min(60,Math.max(2.5,Math.round(v/2.5)*2.5)),z={k,w:snap(2*S.sx),d:snap(2*S.sy),man:false};
   z.aim=hmAlong(h,O.p,S.carry/YD);return z}
 const HM_ON=600;// metres from the hole line beyond which you are "not on this hole": distances then run from the tee
 // Card tee: the point on the hole line where tee to green center, measured along the line, equals the round's yardage for this hole
@@ -2097,7 +2111,7 @@ function mapPanel(r){
   const wpbar=(gw?`<div class="hmgbar hmwp"><span class="hmc o"><i>${Zs?'Aim':'Spot'}</i><b>${Zs?Zs.a:Math.round(gpsLL(O.p,wpP)*YD)}</b></span>${cell('Front',gw.f)}${cell('Center',gw.c,'c')}${cell('Back',gw.b)}${Zs?'<span></span>':'<button class="tog" data-a="hmclear" aria-label="Clear the tapped spot">✕</button>'}</div>`:'')+'</div>';
   const list=hz.length?`<table class="hmhz"><thead><tr><th>Ahead</th><th>Side</th><th>Front</th><th>Carry</th></tr></thead><tbody>${hz.map(z=>`<tr><td><i class="hmk ${cls[z.k]}"></i>${nm[z.k]}</td><td>${z.side}</td><td>${Math.round(z.f)}</td><td>${Math.round(z.c)}</td></tr>`).join('')}</tbody></table>`:'<div class="sub">No bunkers or water mapped ahead on this hole.</div>';
   const B2=bag(),zc=Zs?Zs.z:null,S=zc?hmSpread(zc.k):null;
-  const zsrc=!zc?'':zc.man?'Sized by hand. Reset to go back to your club’s spread.':S.ds==='logged'?`From your ${S.n} logged shots with this club${Math.abs(S.bx)>=1||Math.abs(S.by)>=1?` (average miss ${cdSide(S.bx,'left','right')}${S.dn?', '+cdSide(S.by,'short','long'):''}: the zone sits off your aim point by that much)`:''}.${S.dn?'':S.dds==='yours'?' Depth is the spread you typed in Caddy.':' Depth is an estimate: drives log left/right only.'}`:S.ds==='yours'?'From the spread you typed in Caddy for this club.':`Estimate for a ${S.carry}-yd carry. Log dispersion with this club and the zone switches to your own shots after ${CD_LOGN} (${S.n} so far).`;
+  const zsrc=!zc?'':zc.man?'Sized by hand. Reset to go back to your club’s spread.':S.ds==='logged'?`From your ${S.n} logged shots with this club.${hmLean(S)}${S.dn?'':S.dds==='yours'?' Depth is the spread you typed in Caddy.':' Depth is an estimate: drives log left/right only.'}`:S.ds==='yours'?'From the spread you typed in Caddy for this club.':`Estimate for a ${S.carry}-yd carry. Log dispersion with this club and the zone switches to your own shots after ${CD_LOGN} (${S.n} so far).`;
   const lnd=Zs?Zs.land:null,pc=(l,v,cl)=>v?`<span${cl?` class="${cl}"`:''}>${l} <b>${v}%</b></span>`:'';
   const zui=`<div class="hmz"><div class="hmzrow"><label for="hmc">Dispersion zone</label><select id="hmc" data-hmc="1"><option value="">Off</option>${B2.map(c=>`<option value="${esc(c)}"${zc&&zc.k===c?' selected':''}>${esc(clubName(c))} · ${cdClub(c).carry}</option>`).join('')}</select></div>${zc?`
     <div class="hmland"><div class="hmpc">${pc('Green',lnd.green,'g')}${pc('Fairway',lnd.fairway)}${pc('Bunker',lnd.bunker,'bk')}${pc('Water',lnd.water,'wt')}${pc('Rough / other',lnd.other)}</div></div>
@@ -2735,10 +2749,10 @@ const AG_GOOD=0.3,AG_POOR=-0.5;
 function appGrid(c,tier){
   const A=c.sh.filter(x=>x.c==='app'&&x.d!=='?'&&x.l!=='?');if(!A.length)return '';
   const skip=c.sh.filter(x=>x.c==='app').length-A.length,pc=(k,n)=>n?Math.round(k/n*100)+'%'+(state.showCnt?`<span class="cn">${k}/${n}</span>`:''):'–';
-  const sgCell=a=>{const m=sgPer(a),e=sgPm(a);return `<td class="${m==null?'':e!=null&&Math.abs(m)<e?'neu':cls(m,0.02)}">${m==null?'–':'<b>'+sg(m,2)+'</b>'}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`};
+  const sgCell=a=>{const m=sgPer(a),e=sgPm(a);return `<td class="${clsE(m,e,0.02)}">${m==null?'–':'<b>'+sg(m,2)+'</b>'}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`};
   let s=`<h3>Approach by distance and lie: strokes gained per shot vs ${TL[tier]}</h3><table class="dense"><thead><tr><th>Lie</th><th>Shots</th><th>SG/shot</th><th>GIR</th><th>Prox</th><th>Good</th><th>Poor</th></tr></thead><tbody>`;
   AK.forEach((d,i)=>{const D=A.filter(x=>x.d===d);if(!D.length)return;const ds=D.filter(x=>x.sg!=null).map(x=>x.sg),dm=sgPer(ds);
-    s+=`<tr class="grp"><td colspan="7"><b>${AL[i]}</b> · ${D.length} shot${D.length===1?'':'s'}${dm==null?'':` · <span class="${cls(dm,0.02)}">${sg(dm,2)}</span> per shot`}</td></tr>`;
+    s+=`<tr class="grp"><td colspan="7"><b>${AL[i]}</b> · ${D.length} shot${D.length===1?'':'s'}${dm==null?'':` · <span class="${clsE(dm,sgPm(ds),0.02)}">${sg(dm,2)}</span> per shot`}</td></tr>`;
     LK.forEach((l,j)=>{const X=D.filter(x=>x.l===l);if(!X.length)return;const a=X.filter(x=>x.sg!=null).map(x=>x.sg),g=X.filter(x=>x.g).length,P=X.filter(x=>x.px!=null);
       s+=`<tr class="${X.length<5?'dim':''}"><td>${LS[j]}</td><td>${X.length}${a.length<X.length?`<span class="cn">sg ${a.length}</span>`:''}</td>${sgCell(a)}<td>${pc(g,X.length)}</td><td>${P.length?Math.round(P.reduce((t,x)=>t+x.px,0)/P.length)+' ft':'–'}</td><td>${pc(a.filter(v=>v>=AG_GOOD).length,a.length)}</td><td>${pc(a.filter(v=>v<=AG_POOR).length,a.length)}</td></tr>`})});
   s+='</tbody></table>';
@@ -2821,28 +2835,29 @@ function condPanel(c,single){
     const hs=c.hs.filter(x=>((x.r.cond||{})[k]||null)===v);if(!hs.length)return;
     const rn=new Set(hs.map(x=>x.r.id)).size,m=mean(hs.map(x=>x.sg))*18,e=(q=>q==null?null:18*q)(ciMean(hs.map(x=>x.sg),hs.map(x=>x.r.id)));
     const rr=[...new Set(hs.map(x=>x.r))].filter(r=>r.rating&&r.nHoles===18&&doneCount(r)===18).map(r=>r.holes.reduce((a,h)=>a+h.score,0)-r.rating);
-    rows+=`<tr class="${rn<2?'dim':''}"><td>${g}: ${l}</td><td>${rn}</td><td>${rr.length?(mean(rr)>=0?'+':'−')+Math.abs(mean(rr)).toFixed(1):'–'}</td><td class="${e!=null&&Math.abs(m)<e?'neu':cls(m)}">${sg(m,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</td></tr>`})});
+    rows+=`<tr class="${rn<2?'dim':''}"><td>${g}: ${l}</td><td>${rn}</td><td>${rr.length?(mean(rr)>=0?'+':'−')+Math.abs(mean(rr)).toFixed(1):'–'}</td><td class="${clsE(m,e)}">${sg(m,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</td></tr>`})});
   if(!rows)return s;
   return s+'<h3>Scoring by conditions</h3><table class="dense"><thead><tr><th></th><th>Rounds</th><th>vs rating</th><th>SG per 18</th></tr></thead><tbody>'+rows+'</tbody></table><details class="how"><summary>How this works</summary><div class="sub">vs rating = gross score minus course rating, complete 18-hole rounds only. SG per 18 against the selected benchmark, ± = 95% range ('+howPm()+'). Only rounds with conditions logged are included. Conditions are your own judgment; the official playing conditions calculation (PCC) is not available here.</div></details>';
 }
 function acTable(c){
   const ks=clubOrder(c.acl);if(!ks.length)return '<h3>Approach by club</h3><div class="sub">Tap the club on the approach (optional) to see distance, accuracy and strokes gained by club.</div>';
   let t='<h3>Approach by club</h3><table class="dense"><thead><tr><th>Club</th><th>Shots</th><th>Avg yds</th><th>GIR</th><th>Prox</th><th>Miss</th><th>SG/shot</th></tr></thead><tbody>';
+  const G2=clubSg(c);
   ks.forEach(k=>{const q=c.acl[k],miss=['L','R','S','O'].filter(x=>q[x]).sort((a,b)=>q[b]-q[a])[0];
-    t+=`<tr class="${q.n<5?'dim':''}"><td>${esc(clubName(k))}</td><td>${q.n}</td><td>${q.yx<q.n?'≈':''}${Math.round(q.ysum/q.n)}</td><td>${Math.round(q.gir/q.n*100)}%<span class="cn">${q.gir}/${q.n}</span></td><td>${q.pn?Math.round(q.psum/q.pn)+' ft':'–'}</td><td>${miss?{L:'Left',R:'Right',S:'Short',O:'Long'}[miss]+' '+q[miss]:'–'}</td><td class="${q.sgn?cls(q.sg/q.sgn):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${q.sgn&&q.sgn<q.n?`<span class="cn">n${q.sgn}</span>`:''}</td></tr>`});
+    t+=`<tr class="${q.n<5?'dim':''}"><td>${esc(clubName(k))}</td><td>${q.n}</td><td>${q.yx<q.n?'≈':''}${Math.round(q.ysum/q.n)}</td><td>${Math.round(q.gir/q.n*100)}%<span class="cn">${q.gir}/${q.n}</span></td><td>${q.pn?Math.round(q.psum/q.pn)+' ft':'–'}</td><td>${miss?{L:'Left',R:'Right',S:'Short',O:'Long'}[miss]+' '+q[miss]:'–'}</td><td class="${q.sgn?clsE(q.sg/q.sgn,sgPm((G2[k]||{a:[]}).a)):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${q.sgn&&q.sgn<q.n?`<span class="cn">n${q.sgn}</span>`:''}</td></tr>`});
   return t+'</tbody></table><details class="how"><summary>How this works</summary><div class="sub">Avg yds uses the exact yardage when known (par 3 tee yardage, or yards left when the approach was the 2nd shot); ≈ = some shots counted at their distance-bucket midpoint. Prox = first-putt distance on greens hit (bucket midpoint). Miss = most common miss direction. SG/shot is approach strokes gained where the hole could be split. Rows under 5 shots are dimmed.</div></details>';
 }
 function ssTable(c){
   const a=c.ssd[1],b=c.ssd[0];if(!a.n&&!b.n)return '';
-  const row=(l,q)=>`<tr class="${q.n<5?'dim':''}"><td>${l}</td><td>${q.n}</td><td>${q.n?Math.round(q.ud/q.n*100)+'%':'–'}</td><td>${q.sgn?Math.round(q.exp/q.sgn)+'%':'–'}</td><td class="${q.sgn?cls(q.sg/q.sgn):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}</td></tr>`;
-  return '<h3>Around the green: short-sided</h3><table class="dense"><thead><tr><th></th><th>Shots</th><th>U&D</th><th>Baseline U&D</th><th>SG/shot</th></tr></thead><tbody>'+row('Short-sided',a)+row('Not short-sided',b)+'</tbody></table><details class="how"><summary>How this works</summary><div class="sub">Only missed greens where you answered Short-sided. The baseline (distance × lie) does not know about short-siding, so short-sided chips will read worse than they are: the gap between the two rows is the cost of the miss location, which belongs to the approach, not the chip.</div></details>';
+  const row=(l,q,z)=>`<tr class="${q.n<5?'dim':''}"><td>${l}</td><td>${q.n}</td><td>${q.n?Math.round(q.ud/q.n*100)+'%':'–'}</td><td>${q.sgn?Math.round(q.exp/q.sgn)+'%':'–'}</td>${(e=>`<td class="${q.sgn?clsE(q.sg/q.sgn,e):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`)(sgPm(c.sh.filter(x=>x.c==='arg'&&x.sg!=null&&x.ss!=null&&!!x.ss===z).map(x=>x.sg)))}</tr>`;
+  return '<h3>Around the green: short-sided</h3><table class="dense"><thead><tr><th></th><th>Shots</th><th>U&D</th><th>Baseline U&D</th><th>SG/shot</th></tr></thead><tbody>'+row('Short-sided',a,true)+row('Not short-sided',b,false)+'</tbody></table><details class="how"><summary>How this works</summary><div class="sub">Only missed greens where you answered Short-sided. The baseline (distance × lie) does not know about short-siding, so short-sided chips will read worse than they are: the gap between the two rows is the cost of the miss location, which belongs to the approach, not the chip.</div></details>';
 }
 // Strokes gained by club: tee shots (by tee club, par 4/5) and approaches (by approach club, incl. par 3 tee shots), from the shot log.
 // Only shots that carry strokes gained count in SG; per 18 = the club's total in this scope scaled to 18 holes; ± = 95% range of the per-shot mean.
 // Strokes gained by strike quality, per category, plus mishit types. From the shot log; SG/shot ± 95% range; per 18 = total scaled to 18 holes.
 const SCAT=[['ott','Driving','T'],['app','Approach','A'],['arg','Around the green','G'],['putt','Putting',null]];
 function sgRow(l,a0,k,cls0){const a=a0.filter(x=>x.sg!=null).map(x=>x.sg),m=sgPer(a),e=sgPm(a),t=a.reduce((p,x)=>p+x,0);
-  return `<tr class="${cls0||''}${a0.length<5?' dim':''}"><td>${l}</td><td>${a0.length}</td><td class="${m==null?'':e!=null&&Math.abs(m)<e?'neu':cls(m,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td><td class="${a.length?cls(t*k):''}">${a.length?sg(t*k,2):'–'}</td></tr>`}
+  return `<tr class="${cls0||''}${a0.length<5?' dim':''}"><td>${l}</td><td>${a0.length}</td><td class="${clsE(m,e,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td><td class="${a.length?clsE(t*k,e==null?null:e*a.length*k):''}">${a.length?sg(t*k,2):'–'}</td></tr>`}
 // Shot shape: intent vs outcome for drives and approaches, from the shot log. Execution classes need start line, intent and curve.
 function shapeTable(c){
   const cats=[['ott','Driving'],['app','Approach']].filter(([k])=>c.sh.some(x=>x.c===k&&x.sp));
@@ -2956,7 +2971,7 @@ function puttWhyTable(c){
   const fd=a=>{const d=a.filter(x=>PMID[x.d]);return d.length?Math.round(d.reduce((p,x)=>p+PMID[x.d],0)/d.length):null};
   let t=`<h3>Putting misses: why</h3><div class="cardg"><table class="dense"><thead><tr><th></th><th>Misses</th><th>Share</th><th>Avg ft</th><th>SG/putt</th></tr></thead><tbody>`;
   WHYL.forEach(([k,l])=>{const a=ex.filter(x=>x.why.includes(k));if(!a.length)return;const isC=!k.includes(':'),sgs=a.filter(x=>x.sg!=null).map(x=>x.sg),m=sgPer(sgs),e=sgPm(sgs),d=fd(a);
-    t+=`<tr class="${isC?'grp2':''}${a.length<5?' dim':''}"><td>${isC?'<b>'+PWHY.find(x=>x[0]===k)[1]+'</b>':'&nbsp;&nbsp;'+PWHY.find(x=>x[0]===k.split(':')[0])[2].find(x=>x[0]===k.split(':')[1])[1]}</td><td>${a.length}</td><td>${Math.round(a.length/ex.length*100)}%</td><td>${d==null?'–':d}</td><td class="${m==null?'':e!=null&&Math.abs(m)<e?'neu':cls(m,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td></tr>`});
+    t+=`<tr class="${isC?'grp2':''}${a.length<5?' dim':''}"><td>${isC?'<b>'+PWHY.find(x=>x[0]===k)[1]+'</b>':'&nbsp;&nbsp;'+PWHY.find(x=>x[0]===k.split(':')[0])[2].find(x=>x[0]===k.split(':')[1])[1]}</td><td>${a.length}</td><td>${Math.round(a.length/ex.length*100)}%</td><td>${d==null?'–':d}</td><td class="${clsE(m,e,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td></tr>`});
   t+=`<tr class="dim"><td>No reason logged</td><td>${mi.length-ex.length}</td><td></td><td></td><td></td></tr></tbody></table></div>`;
   const B=[['≤6 ft',['a','b','c']],['6–16 ft',['d','e','f']],['16+ ft',['g','h','i']]];
   t+='<table class="dense" style="margin-top:6px"><thead><tr><th>Distance</th><th>Misses</th><th>Speed</th><th>Read</th><th>Stroke</th></tr></thead><tbody>';
@@ -2973,18 +2988,19 @@ const sgPer=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,sgPm=a=>ciMean(a);
 function clubSgTable(c){
   const g=clubSg(c),ks=clubOrder(g);
   if(!ks.length)return '<h3>Strokes gained by club</h3><div class="sub">Pick the tee club and (optionally) the approach club when you enter a hole to see strokes gained by club.</div>';
-  const cell=(a,n)=>{const m=sgPer(a),e=sgPm(a);return `<td>${n}${a.length<n?`<span class="cn">sg ${a.length}</span>`:''}</td><td class="${m==null?'':e!=null&&Math.abs(m)<e?'neu':cls(m,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`};
+  const cell=(a,n)=>{const m=sgPer(a),e=sgPm(a);return `<td>${n}${a.length<n?`<span class="cn">sg ${a.length}</span>`:''}</td><td class="${clsE(m,e,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`};
   let t='<h3>Strokes gained by club</h3><div class="cardg"><table class="dense"><thead><tr><th>Club</th><th>Tee</th><th>SG/shot</th><th>Appr.</th><th>SG/shot</th><th>Per 18</th></tr></thead><tbody>';
   let tot=0;
-  ks.forEach(k=>{const q=g[k],sum=q.t.concat(q.a).reduce((x,y)=>x+y,0),p18=sum*c.k;tot+=p18;const n=q.t.length+q.a.length;
-    t+=`<tr class="${n<5?'dim':''}"><td>${esc(clubName(k))}</td>${cell(q.t,q.tn)}${cell(q.a,q.an)}<td class="${n?cls(p18):''}"><b>${n?sg(p18,2):'–'}</b></td></tr>`});
-  t+=`</tbody><tfoot><tr><td>All clubs</td><td colspan="4"></td><td class="${cls(tot)}"><b>${sg(tot,2)}</b></td></tr></tfoot></table></div>`;
+  const all=[],e18=a=>{const e=sgPm(a);return e==null?null:e*a.length*c.k};
+  ks.forEach(k=>{const q=g[k];all.push(...q.t,...q.a);const sum=q.t.concat(q.a).reduce((x,y)=>x+y,0),p18=sum*c.k;tot+=p18;const n=q.t.length+q.a.length;
+    t+=`<tr class="${n<5?'dim':''}"><td>${esc(clubName(k))}</td>${cell(q.t,q.tn)}${cell(q.a,q.an)}<td class="${n?clsE(p18,e18(q.t.concat(q.a))):''}"><b>${n?sg(p18,2):'–'}</b></td></tr>`});
+  t+=`</tbody><tfoot><tr><td>All clubs</td><td colspan="4"></td><td class="${clsE(tot,e18(all))}"><b>${sg(tot,2)}</b></td></tr></tfoot></table></div>`;
   return t+'<details class="how"><summary>How this works</summary><div class="sub">Tee = par 4 and 5 tee shots by tee club; Appr. = shots at the green by approach club (par 3 tee shots count here). SG/shot = average strokes gained per shot with a ± 95% range (grey = within that range of zero; '+howPm()+'); "sg n" = shots with enough data for strokes gained when fewer than all. Per 18 = what the club adds or costs per 18 holes at your current usage, so it reflects how often you hit it as well as how well. Shots with no club logged are not shown, so the All clubs total will not match the off-the-tee plus approach totals unless every shot has a club. Rows under 5 shots are dimmed.</div></details>';
 }
 function clubTable(c){
   const ks=clubOrder(c.cl);if(!ks.length)return '';
   let t='<table class="dense" style="margin-top:8px"><thead><tr><th>Tee club</th><th>Holes</th><th>Avg</th><th>Longest</th><th>Fairways</th><th>SG/shot</th></tr></thead><tbody>';const sgc=clubSg(c);
-  ks.forEach(k=>{const q=c.cl[k];t+=`<tr><td>${esc(clubName(k))}</td><td>${q.n}</td><td><b>${q.dn?Math.round(q.sum/q.dn):'–'}</b>${q.dn&&q.dn<q.n?`<span class="cn">n${q.dn}</span>`:''}</td><td>${q.dn?Math.round(q.max):'–'}</td><td>${q.fwA?Math.round(q.fwH/q.fwA*100)+'%':'–'}${q.fwA?`<span class="cn">${q.fwH}/${q.fwA}</span>`:''}</td>${(()=>{const a=(sgc[k]||{t:[]}).t,m=sgPer(a),e=sgPm(a);return `<td class="${m==null?'':e!=null&&Math.abs(m)<e?'neu':cls(m,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`})()}</tr>`});
+  ks.forEach(k=>{const q=c.cl[k];t+=`<tr><td>${esc(clubName(k))}</td><td>${q.n}</td><td><b>${q.dn?Math.round(q.sum/q.dn):'–'}</b>${q.dn&&q.dn<q.n?`<span class="cn">n${q.dn}</span>`:''}</td><td>${q.dn?Math.round(q.max):'–'}</td><td>${q.fwA?Math.round(q.fwH/q.fwA*100)+'%':'–'}${q.fwA?`<span class="cn">${q.fwH}/${q.fwA}</span>`:''}</td>${(()=>{const a=(sgc[k]||{t:[]}).t,m=sgPer(a),e=sgPm(a);return `<td class="${clsE(m,e,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`})()}</tr>`});
   return t+'</tbody></table><details class="how"><summary>How this works</summary><div class="sub">Distance averages use holes with a drive distance (n shown when fewer than all). Par 4 and 5 tee shots. SG/shot = strokes gained off the tee per shot with a ± 95% range (needs tee yardage on the scorecard and yards left or a driven green).</div></details>';
 }
 const driveCard=c=>(c.dd.n||Object.keys(c.cl).length)?`<div class="panel"><div class="sub">Average distance off the tee, all clubs</div><div class="head" style="margin:2px 0"><div class="score" style="font-size:36px">${c.dd.n?Math.round(c.dd.sum/c.dd.n):'–'}<small>yds</small></div><div class="gap"><div class="sub">Longest</div><b>${c.dd.n?Math.round(c.dd.max):'–'}</b></div></div><div class="sub">${c.dd.p4?'Par 4: '+Math.round(c.dd.p4.sum/c.dd.p4.n)+' yds ('+c.dd.p4.n+')':''}${c.dd.p4&&c.dd.p5?' · ':''}${c.dd.p5?'Par 5: '+Math.round(c.dd.p5.sum/c.dd.p5.n)+' yds ('+c.dd.p5.n+')':''}${c.dd.n?'':'No drive distances logged yet.'}</div>${c.dd.n?`<details class="how"><summary>How this works</summary><div class="sub">${c.dd.m||0} of ${c.dd.n} from your slider entry; the rest are tee yardage minus yards left (along the measured line, so doglegs distort them). Your data only; no baseline.</div></details>`:''}${clubTable(c)}</div>`:'';
@@ -3012,8 +3028,8 @@ function workSlices(c){const S=[];
   Object.keys(WD).forEach(cat=>{const sh=[];c.sh.forEach((x,i)=>{if(x.c===cat&&x.sg!=null)sh.push(i)});
     WD[cat].forEach(([f,dim,its])=>{const g={};sh.forEach(i=>{const v0=wv(c.sh[i],f);(Array.isArray(v0)?v0:[v0]).forEach(v=>{if(v!=null&&v!=='?')(g[v]=g[v]||[]).push(i)})});
       const order=its?its().filter(([k])=>g[k]):clubOrder(g).map(k=>[k,esc(clubName(k))]);
-      order.forEach(([k,l])=>{const ids=g[k],n=ids.length,sum=ids.reduce((a,i)=>a+c.sh[i].sg,0);
-        S.push({cat,dim,f,key:'w:'+cat+':'+f+':'+k,label:WC[cat]+' · '+(f==='d'?(cat==='ott'?l+' yd hole':l+(cat==='putt'?' ft':' yds')):f==='dv'?l+' yd drive':l),ids,n,per:sum/n,p18:sum*c.k,adj:sum*c.k*n/(n+WK)})})})});
+      order.forEach(([k,l])=>{const ids=g[k],n=ids.length,sum=ids.reduce((a,i)=>a+c.sh[i].sg,0),e0=sgPm(ids.map(i=>c.sh[i].sg));
+        S.push({cat,dim,f,key:'w:'+cat+':'+f+':'+k,label:WC[cat]+' · '+(f==='d'?(cat==='ott'?l+' yd hole':l+(cat==='putt'?' ft':' yds')):f==='dv'?l+' yd drive':l),ids,n,per:sum/n,p18:sum*c.k,e:e0,e18:e0==null?null:e0*n*c.k,adj:sum*c.k*n/(n+WK)})})})});
   return S;
 }
 // Top fixes: largest shrunk loss first, skipping a slice when over half its shots are already covered by a pick above it.
@@ -3051,7 +3067,7 @@ function workPanel(c,tier){
   const catV={};Object.keys(WD).forEach(cat=>{catV[cat]=c.sh.reduce((a,x)=>a+(x.c===cat&&x.sg!=null?x.sg:0),0)*c.k});
   s+='<h3>Every slice</h3><details class="how"><summary>How this works</summary><div class="sub">Per 18 = strokes in that slice scaled to 18 holes (adds up within a dimension); per shot = skill gap on that shot type.</div></details>';
   Object.keys(WD).sort((a,b)=>catV[a]-catV[b]).forEach(cat=>{const[k,n]=cov(cat),rows=S.filter(x=>x.cat===cat),op=(state.woOpen||{})[cat];
-    s+=`<details class="panel" data-wo="${cat}" style="padding:5px 10px;margin-bottom:4px"${op?' open':''}><summary style="display:flex;justify-content:space-between"><b>${WC[cat]}</b><span class="${cls(catV[cat])}"><b>${sg(catV[cat],1)}</b> /18 <span class="cn">${k}/${n} shots</span></span></summary>`;
+    s+=`<details class="panel" data-wo="${cat}" style="padding:5px 10px;margin-bottom:4px"${op?' open':''}><summary style="display:flex;justify-content:space-between"><b>${WC[cat]}</b><span class="${clsE(catV[cat],(e=>e==null?null:e*k*c.k)(sgPm(c.sh.filter(x=>x.c===cat&&x.sg!=null).map(x=>x.sg))))}"><b>${sg(catV[cat],1)}</b> /18 <span class="cn">${k}/${n} shots</span></span></summary>`;
     if(!rows.length)s+=`<div class="sub">No shots with strokes gained yet: needs ${QMISS[cat]}.</div>`;
     WD[cat].filter(([f])=>WORK_DIMS[cat].includes(f)).forEach(([f,dim])=>{const R=rows.filter(x=>x.f===f&&!x.mental);if(!R.length)return;
       s+=sliceTbl(dim,R)});
@@ -3060,7 +3076,7 @@ function workPanel(c,tier){
   return s+`<details class="how"><summary>How this works</summary><div class="sub">Ranking: strokes lost per 18, shrunk toward the benchmark by ${WK} average shots so small samples rank lower (this app's own method). Rows under 5 shots are dimmed. Each category total here is the sum of its shot-level rows, so it can differ from the component chart above, which also counts holes that can't be split shot by shot (and treats par 5 approaches at hole level). <b>Mental game</b> (when on): lines compare your lapse shots with your own shots that had the good answer (target focus, routine kept, committed, or all three), not with the benchmark, since lapse shots also carry the skill gap; fix = playing those shots at your full-process level, shrunk the same way. Ratings made after seeing the result overstate these. A line is skipped when most of its shots are already in a line above it. Tap <b>Track</b> to follow a line in Practice tracking.</div></details>`;
 }
 function sliceTbl(dim,R){const w=R.slice().sort((a,b)=>a.adj-b.adj)[0];
-      return `<table class="dense" style="width:100%;margin-top:6px;table-layout:fixed"><colgroup><col style="width:46%"><col><col><col></colgroup><thead><tr><th>${dim}</th><th>n</th><th>/shot</th><th>/18</th></tr></thead><tbody>`+R.map(x=>`<tr class="${x.n<5?'dim':''}"><td>${x===w&&x.adj<-0.05?'<b>'+x.label.split(' · ')[1]+'</b>':x.label.split(' · ')[1]}</td><td>${x.n}</td><td class="${cls(x.per,0.02)}">${sg(x.per,2)}</td><td class="${cls(x.p18)}">${sg(x.p18,1)}</td></tr>`).join('')+'</tbody></table>'}
+      return `<table class="dense" style="width:100%;margin-top:6px;table-layout:fixed"><colgroup><col style="width:46%"><col><col><col></colgroup><thead><tr><th>${dim}</th><th>n</th><th>/shot</th><th>/18</th></tr></thead><tbody>`+R.map(x=>`<tr class="${x.n<5?'dim':''}"><td>${x===w&&x.adj<-0.05?'<b>'+x.label.split(' · ')[1]+'</b>':x.label.split(' · ')[1]}</td><td>${x.n}</td><td class="${clsE(x.per,x.e,0.02)}">${sg(x.per,2)}</td><td class="${clsE(x.p18,x.e18)}">${sg(x.p18,1)}</td></tr>`).join('')+'</tbody></table>'}
 function fm(c,key){if(!c)return null;
   if(key==='pen')return{v:c.sg.pen,n:c.cnt.pen18[1]};
   if(key.startsWith('m:')){const[,cat,f]=key.split(':'),r=mentalGap(c,cat,f);return r?{v:r.gap*r.B.length*c.k,n:r.B.length}:null}
@@ -3079,7 +3095,7 @@ function patternPanel(c,rs){
   const hs=c.hs,mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
   const row=(l,a)=>{if(!a.length)return `<tr class="dim"><td>${l}</td><td>0</td><td>–</td><td>–</td></tr>`;
     const m=mean(a.map(x=>x.sg)),e=ciMean(a.map(x=>x.sg),a.map(x=>x.r.id)),tp=mean(a.map(x=>x.score-x.par));
-    return `<tr class="${a.length<9?'dim':''}"><td>${l}</td><td>${a.length}</td><td>${(tp>=0?'+':'−')+Math.abs(tp).toFixed(2)}</td><td class="${e!=null&&Math.abs(m)<e?'neu':cls(m,0.05)}">${sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td></tr>`};
+    return `<tr class="${a.length<9?'dim':''}"><td>${l}</td><td>${a.length}</td><td>${(tp>=0?'+':'−')+Math.abs(tp).toFixed(2)}</td><td class="${clsE(m,e,0.05)}">${sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td></tr>`};
   const by=new Map();hs.forEach(x=>{by.set(x.r.id+':'+x.i,x)});
   const prev=x=>by.get(x.r.id+':'+(x.i-1));
   const afterBad=hs.filter(x=>{const p=prev(x);return p&&p.score-p.par>=1}),afterGood=hs.filter(x=>{const p=prev(x);return p&&p.score-p.par<=0});
@@ -3220,20 +3236,20 @@ function queryPanel(tier,single){
   if(!c)return s+'<div class="sub">No rounds yet.</div></div></div>';
   const isArg=q.c==='arg',kf=x=>q.c==='ott'&&q.b==='drive'?dvb(x.dv):x.d;
   const m=c.sh.filter(x=>x.c===q.c&&(!QL[q.c]||q.l==='*'||x.l===q.l)&&(!QP[q.c]||!q.p||q.p==='*'||String(x.p)===q.p)&&(!QK[q.c]||!q.k||q.k==='*'||x[QK[q.c]]===q.k)&&qSt(x,q.st)&&(q.c!=='putt'||qWhy(x,q.w))&&qExt(x,q));
-  const sel=m.filter(x=>q.d==='*'||kf(x)===q.d),sgs=sel.filter(x=>x.sg!=null),tot=sgs.reduce((a,x)=>a+x.sg,0);
+  const sel=m.filter(x=>q.d==='*'||kf(x)===q.d),sgs=sel.filter(x=>x.sg!=null),eS=sgPm(sgs.map(x=>x.sg)),tot=sgs.reduce((a,x)=>a+x.sg,0);
   const dvs=sel.filter(x=>x.dv!=null),avd=dvs.length?dvs.reduce((a,x)=>a+x.dv,0)/dvs.length:null;
   const noD=m.filter(x=>kf(x)==='?').length,noSg=sel.length-sgs.length,ud=sel.reduce((a,x)=>a+(x.ud||0),0);
   const dl=q.d==='*'?'any distance':(DD.find(x=>x[0]===q.d)||['',''])[1]+(q.c==='putt'?' ft':' yds');
   const ll=(QK[q.c]&&q.k&&q.k!=='*'?' · '+esc(clubName(q.k)):'')+(q.st&&q.st!=='*'?' · '+(q.st==='N'?'strike not rated':STK.find(x=>x[0]===stv(q.st))[1].toLowerCase()):'')+(q.c==='putt'&&q.w&&q.w!=='*'?' · '+WHYN[q.w].toLowerCase():'')+qXLab(q).map(l=>' · '+l.toLowerCase()).join('')+(QL[q.c]?' · '+(q.l==='*'?'any '+(q.c==='ott'?'result':'lie'):(QL[q.c].find(x=>x[0]===q.l)||['',''])[1]):'');
   const unit=q.c==='ott'?'tee shot':q.c==='putt'?'putt':'shot';
   s+=`<div class="panel"><div class="sub">${QN[q.c]} · ${dl}${ll} · ${q.s==='all'?rr.length+' rounds':esc(rr[0].course)+' '+rr[0].date} · vs ${TL[tier]}</div>
-  <div class="head" style="margin:2px 0"><div><div class="sub">Strokes gained, total</div><div class="score ${sgs.length?cls(tot):'neu'}" style="font-size:36px">${sgs.length?sg(tot,2):'–'}</div></div><div class="gap"><div class="sub">Per shot · ${sgs.length} shot${sgs.length===1?'':'s'}</div><b class="${sgs.length?cls(tot/sgs.length,0.02):'neu'}">${sgs.length?sg(tot/sgs.length,2):'–'}</b></div></div>`;
+  <div class="head" style="margin:2px 0"><div><div class="sub">Strokes gained, total</div><div class="score ${sgs.length?clsE(tot,eS==null?null:eS*sgs.length):'neu'}" style="font-size:36px">${sgs.length?sg(tot,2):'–'}</div></div><div class="gap"><div class="sub">Per shot · ${sgs.length} shot${sgs.length===1?'':'s'}${eS!=null?' · ±'+eS.toFixed(2):''}</div><b class="${sgs.length?clsE(tot/sgs.length,eS,0.02):'neu'}">${sgs.length?sg(tot/sgs.length,2):'–'}</b></div></div>`;
   s+=`<div class="sub">${sel.length} ${unit}${sel.length===1?'':'s'} logged · ${sgs.length} with strokes gained${isArg&&sel.length?` · up-and-down <b>${ud} of ${sel.length}</b> (${Math.round(ud/sel.length*100)}%)`:''}${q.c==='ott'?` · avg drive <b>${avd==null?'–':Math.round(avd)+' yds'}</b>${dvs.length?' ('+dvs.length+')':''}`:''}</div>`;
   if(noSg)s+=`<div class="flag">${noSg} ${unit}${noSg===1?'':'s'} counted but without strokes gained: needs ${QMISS[q.c]}.</div>`;
   if(sgs.length&&sgs.length<5)s+='<div class="flag">Under 5 shots with strokes gained: too small to read much into.</div>';
   s+='</div><table class="dense"><thead><tr><th>Distance</th><th>Shots</th><th>SG total</th><th>Per shot</th>'+(q.c==='ott'?'<th>Avg drive</th>':'')+(isArg?'<th>U&amp;D</th>':'')+'</tr></thead><tbody>';
   const row=(l,a0,bold)=>{const a=a0.filter(x=>x.sg!=null),t=a.reduce((p,x)=>p+x.sg,0),dz=a0.filter(x=>x.dv!=null),u=a0.reduce((p,x)=>p+(x.ud||0),0);
-    return `<tr class="${a0.length?'':'dim'}"${bold?' style="font-weight:700"':''}><td>${l}</td><td>${a0.length}</td><td class="${a.length?cls(t):'neu'}">${a.length?sg(t,2):'–'}</td><td>${a.length?sg(t/a.length,2):'–'}</td>${q.c==='ott'?`<td>${dz.length?Math.round(dz.reduce((p,x)=>p+x.dv,0)/dz.length):'–'}</td>`:''}${isArg?`<td>${a0.length?u+'/'+a0.length:'–'}</td>`:''}</tr>`};
+    return `<tr class="${a0.length?'':'dim'}"${bold?' style="font-weight:700"':''}><td>${l}</td><td>${a0.length}</td><td class="${a.length?clsE(t,(e=>e==null?null:e*a.length)(sgPm(a.map(x=>x.sg)))):'neu'}">${a.length?sg(t,2):'–'}</td><td>${a.length?sg(t/a.length,2):'–'}</td>${q.c==='ott'?`<td>${dz.length?Math.round(dz.reduce((p,x)=>p+x.dv,0)/dz.length):'–'}</td>`:''}${isArg?`<td>${a0.length?u+'/'+a0.length:'–'}</td>`:''}</tr>`};
   DD.forEach(([k,l])=>{s+=row(l,m.filter(x=>kf(x)===k),q.d===k)});
   if(noD)s+=row(q.c==='ott'&&q.b==='drive'?'No drive length':q.c==='ott'?'No hole length':'No distance',m.filter(x=>kf(x)==='?'),false);
   const N={ott:'Driving strokes gained = Tour expected strokes from the tee at the hole\'s length (Broadie Table B.1), minus 1, minus expected strokes from where the drive finished. Needs tee yardage on file and yards left; no penalty. Par 4s without tee yardage fall back to the par 4 average. Drive length = your slider entry, else tee yardage minus yards left.',
@@ -3263,11 +3279,12 @@ const WR={
   const mx=Math.max(.5,...items.map(i=>Math.abs(i[1])));
   const noise=(v,key)=>{const e=c.ci[key];return e!=null&&Math.abs(v)<e};
   s+='<h3>Strokes gained by component</h3>'+items.map(([l,v,key])=>{const w=Math.abs(v)/mx*50,e=c.ci[key],nz=noise(v,key);
-    return `<div class="brow sebrow"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos" style="left:50%;width:${w}%;${nz?'opacity:.45':''}"></div>`:`<div class="bar neg" style="right:50%;width:${w}%;${nz?'opacity:.45':''}"></div>`}</div><div class="bv ${nz?'neu':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</div></div>`}).join('');
+    return `<div class="brow sebrow"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos${nz?' nzb':''}" style="left:50%;width:${w}%;"></div>`:`<div class="bar neg${nz?' nzb':''}" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${nz?'nz':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</div></div>`}).join('');
   if(c.ci.tot!=null){
+    s+='<div class="sgkey"><i class="p"></i>gained<i class="n"></i>lost<i class="z"></i>too close to call (inside its ±)</div>';
     // Best vs worst skill component, with its own range (a gap needs its own ±; two separate ranges can't settle it).
     const sk=items.filter(i=>['ott','app','arg','putt','lay'].includes(i[2])).sort((a,b)=>b[1]-a[1]),hi=sk[0],lo=sk[sk.length-1],ge=sk.length>1?c.ciGap(hi[2],lo[2]):null,gv=sk.length>1?hi[1]-lo[1]:0;
-    s+=`<div class="sub">Total: ${sg(c.sg.tot,1)} ±${c.ci.tot.toFixed(1)}.${ge!=null?` Gap, ${hi[0].toLowerCase()} over ${lo[0].toLowerCase()}: ${sg(gv,1)} ±${ge.toFixed(1)}${gv>ge?', a real difference':', not yet a clear difference'}.`:''}</div><details class="how"><summary>How this works</summary><div class="sub">± = 95% range from ${c.n} holes in ${c.rn} round${c.rn===1?'':'s'}${c.clus?', clustered by round':''}; faded bars are within that range of zero, so not yet distinguishable from the benchmark. ${howPm()}</div></details>`}
+    s+=`<div class="sub">Total: ${sg(c.sg.tot,1)} ±${c.ci.tot.toFixed(1)}.${ge!=null?` Gap, ${hi[0].toLowerCase()} over ${lo[0].toLowerCase()}: ${sg(gv,1)} ±${ge.toFixed(1)}${gv>ge?', a real difference':', not yet a clear difference'}.`:''}</div><details class="how"><summary>How this works</summary><div class="sub">± = 95% range from ${c.n} holes in ${c.rn} round${c.rn===1?'':'s'}${c.clus?', clustered by round':''}; grey numbers and hollow bars have a range that includes zero, so they are too close to call: not yet distinguishable from the benchmark. ${howPm()}</div></details>`}
   const worst=items.filter(x=>!x[0].startsWith('Course vs')).sort((a,b)=>a[1]-b[1])[0];
   if(x.dash){s+=`<div class="sub">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18${noise(worst[1],worst[2])?' (within the noise range)':''}.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`} Method notes: Overview tab.</div>`}else
   s+=`<div class="note">${worst[1]<-0.3?`Largest leak vs ${TL[tier]}: ${worst[0].toLowerCase()}, ${sg(worst[1],1)} per 18${noise(worst[1],worst[2])?' (still within the noise range: log more rounds before acting on it)':''}.`:`No component loses more than 0.3 strokes per 18 vs ${TL[tier]}.`}</div><details class="how"><summary>How this works</summary><div class="sub">The off-tee and approach split covers ${c.split} of ${c.n} holes (approach distance logged; any penalty needs the shot that caused it; par 5s also need tee yardage and yards left after the drive). On par 5s the approach is the 2nd shot if you went for it, otherwise the 3rd (set it on the hole, or the app infers it from yards left vs approach distance); shots in between count as layups. On par 4s the approach is the 2nd shot unless you set it later (punch-out): with yards left after the drive logged, the extra shots count as recovery (${c.recN} hole${c.recN===1?'':'s'}); without it they count with the tee shot. Penalties are charged to the shot you name (${c.penA} of ${c.cnt.pen18[0]} penalty strokes); the expected-strokes baselines already include the benchmark's penalty rate, so the Penalties row only holds penalties with no shot named. Driving is measured against each hole's length (Broadie Table B.1)${cite('broadie2012')} on ${c.ottL} par 4s and ${c.ott5} par 5s with tee yardage and yards left on file; ${c.apX} approaches use exact yardage rather than the distance bucket.${Math.abs(c.sg.crs)>0.05?` Course vs hole length = how much harder (−) or easier (+) your rating- and slope-adjusted par averages were than the length-based baseline; it is kept out of every skill row and still counts in the total.`:''} Around-the-green data covers ${c.argN} of ${c.miss} missed greens; missed greens without it stay in the unsplit row. Putting uses the first-putt distance on ${c.sgn} of ${c.n} holes.${Math.abs(c.adj18)>=0.05?` Baselines include a course-difficulty adjustment of ${sg(c.adj18,1)} expected strokes per 18 from rating and slope.`:''}</div></details>`;
@@ -3288,10 +3305,10 @@ const WR={
   ax.forEach((a,i)=>{const[ex,ey]=pt(i,m);g+=`<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="var(--line)"/>`});
   if(pv)g+=`<polygon points="${poly(pv)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 3"/>`;
   g+=`<polygon class="rdpoly" points="${poly(vals)}" fill="var(--green)" fill-opacity=".22" stroke="var(--green)" stroke-width="2" stroke-linejoin="round"/>`;
-  ax.forEach((a,i)=>{const v=vals[i],e=c.ci[a[1]],nz=e!=null&&Math.abs(v)<e,[px,py]=pt(i,v),col=nz?'var(--muted)':v>=0?'var(--green)':'var(--red)';
+  ax.forEach((a,i)=>{const v=vals[i],e=c.ci[a[1]],nz=e!=null&&Math.abs(v)<e,[px,py]=pt(i,v),col=nz?'var(--nz)':v>=0?'var(--pos)':'var(--neg)';
     g+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="${nz?'var(--bg)':col}" stroke="${col}" stroke-width="2"/>`;
     const lr=R+16,lx=cx+lr*Math.cos(ang(i)),ly=cy+lr*Math.sin(ang(i)),anc=Math.abs(Math.cos(ang(i)))<.1?'middle':Math.cos(ang(i))>0?'start':'end',dy=Math.sin(ang(i))<-.5?-14:Math.sin(ang(i))>.5?4:-5;
-    g+=`<text class="rdlab" x="${lx.toFixed(1)}" y="${(ly+dy).toFixed(1)}" text-anchor="${anc}" font-size="12" font-weight="600" fill="var(--ink)">${a[0]}</text><text x="${lx.toFixed(1)}" y="${(ly+dy+14).toFixed(1)}" text-anchor="${anc}" font-size="12" font-weight="700" fill="${col}" class="rdval">${sg(v,1)}</text>`});
+    g+=`<text class="rdlab" x="${lx.toFixed(1)}" y="${(ly+dy).toFixed(1)}" text-anchor="${anc}" font-size="12" font-weight="600" fill="var(--ink)">${a[0]}</text><text x="${lx.toFixed(1)}" y="${(ly+dy+14).toFixed(1)}" text-anchor="${anc}" font-size="12" font-weight="${nz?400:700}" fill="${col}" class="rdval">${sg(v,1)}</text>`});
   {const d=Math.SQRT1_2;g+=`<text x="${(cx+r0*d+3).toFixed(1)}" y="${(cy-r0*d-3).toFixed(1)}" font-size="9.5" fill="var(--muted)">0</text><text x="${(cx+R*d+3).toFixed(1)}" y="${(cy-R*d-3).toFixed(1)}" font-size="9.5" fill="var(--muted)">+${m.toFixed(1)}</text>`}
   let s=`<h3>Strokes gained profile</h3><svg class="sgradar" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:380px;display:block;margin:0 auto" role="img" aria-label="Strokes gained radar per 18 vs ${TL[tier]}">${g}</svg>`;
   s+=`<div class="sub" style="text-align:center">Per 18 vs ${TL[tier]}. Dashed ring = 0; outside gains, inside loses.${pv?' Dotted outline = your earlier rounds.':''}</div>`;
@@ -3389,7 +3406,7 @@ function whsMini(){
 }
 function statTile(id,x){
   const{c,tier,B}=x,[k,f]=id.split('.');let v='–',sub='',cl='neu';
-  if(k==='sg'){const val=c.sg[f],e=c.ci[f];v=sg(val,1);cl=e!=null&&Math.abs(val)<e?'neu':cls(val);sub=`per 18 vs ${TL[tier]}${e!=null?' · ±'+e.toFixed(1):''}`}
+  if(k==='sg'){const val=c.sg[f],e=c.ci[f];v=sg(val,1);cl=clsE(val,e);sub=`per 18 vs ${TL[tier]}${e!=null?' · ±'+e.toFixed(1):''}`}
   else if(k==='m'){const m=MET.find(q=>q.id===f),val=c.m[f],b=B[f];
     if(val!=null){v=val.toFixed(m.dec)+m.u;const e=m.d==='hi'?val-b:b-val;if(+e.toFixed(m.dec)!==0)cl=e>0?'good':'bad';sub=`${TL[tier]} ${b==null?'–':b.toFixed(m.dec)+m.u} · ${sg(e,m.dec)+m.u}`}
     const cn=c.cnt[f];if(cn&&cn[1])sub+=`<br>${cn[0]} ${CNTL[f][1]} ${cn[1]}`}
@@ -3442,7 +3459,7 @@ function viewSummary(){
   // 9-hole and unfinished rounds don't drag it down). Totals stay one tap away.
   const all18=rs.every(r=>r.nHoles===18&&doneCount(r)===18),aSc=c.sc*18/c.n,aRel=c.rel*18/c.n,rel1=v=>Math.abs(v)<0.05?'E':(v>0?'+':'−')+Math.abs(v).toFixed(1);
   s+=`<div class="head"><div><div class="sub">${single?esc(single.course)+' · '+single.date+' · '+c.n+' holes':rs.length+' rounds · '+c.n+' holes · avg per '+(all18?'round':'18')}</div><div class="score">${single?c.sc:aSc.toFixed(1)}<small>${single?relStr(c.rel):rel1(aRel)}${c.n<18&&single?' thru '+c.n:''}</small></div></div>
-  <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18 ${cite('broadie2012')}</div><b class="${cls(c.sg.tot)}">${sg(c.sg.tot,1)}</b></div></div>
+  <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18 ${cite('broadie2012')}</div><b class="${clsE(c.sg.tot,c.ci.tot)}">${sg(c.sg.tot,1)}${c.ci.tot!=null?`<span class="cn">±${c.ci.tot.toFixed(1)}</span>`:''}</b></div></div>
   <div class="hxr">${single?'<span></span>':`<details class="tots"><summary>Totals</summary>${c.sc} strokes, ${relStr(c.rel)} to par, over ${c.n} holes in ${rs.length} rounds</details>`}${sub==='break'?togBtn:''}<details class="how"><summary>How this works</summary><div class="sub">Green + = gained vs benchmark, red − = strokes lost.${hasP?' Pers = your rounds before this one.':''}</div></details></div>`;
   const x={c,rs,tier,B,T,single,P,hasP,togBtn};
   if(sub==='dash')s+=dashView(x);
@@ -3625,7 +3642,7 @@ function viewStats(){
   return `<h1 style="font-size:26px;margin:4px 0 4px">Reading the ± ranges</h1><div class="sub">Why strokes gained here comes with a range, and how to use it.</div>
   <h3>Why a range at all</h3><div class="lg sub">
   <p>Strokes gained as published for Tour players (and in most trackers) is a single average. Tour samples are thousands of shots a season, so the noise is small enough to leave out. A few amateur rounds are not: one blow-up hole can swing a component by a stroke or more per 18, and a −1.0 from five rounds can easily be luck.</p>
-  <p>Every strokes-gained figure in Analysis therefore shows <b>±</b>, about a 95% range for your true average at your current sample. If the range includes zero, the number is greyed or the bar faded: it is not yet distinguishable from the benchmark.</p></div>
+  <p>Every strokes-gained figure in Analysis therefore shows <b>±</b>, about a 95% range for your true average at your current sample. If the range includes zero, the number is grey and its bar hollow: too close to call, not yet distinguishable from the benchmark.</p></div>
   <h3>How to use it</h3><div class="lg sub">
   <p><b>Grey = keep logging, don't act yet.</b> Coloured = the gap to the benchmark is larger than the noise.</p>
   <p><b>The range narrows with the square root of the sample.</b> Four times the rounds roughly halves it. Club, strike and putt-reason rows are per shot and narrow fastest with many shots; per-18 figures need rounds.</p>

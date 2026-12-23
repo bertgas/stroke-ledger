@@ -166,7 +166,14 @@ with sync_playwright() as pw:
       s.rounds.push(old); s.map.cone = null; T.render() })()""")
     pg.select_option('select[data-hmc]', '8i'); t = pg.inner_text('.hmpanel'); cz = pg.evaluate('window.__SL_TEST.state.map.cone')
     t = pg.text_content('.hmpanel')
-    check('8 logged 8-iron shots: zone uses them (size from your spread, offset by your average miss)', 'From your 8 logged shots' in t and '6 yds right' in t and abs(cz['bx'] - 6) < 0.01 and abs(cz['by'] + 4) < 0.01 and cz['w'] == 10 and cz['d'] == 5, (t[-400:], cz))
+    check('8 logged 8-iron shots: zone uses them, centered on the aim; average miss in words', 'From your 8 logged shots' in t and 'average miss is 6 yds right, 4 yds short' in t and 'aim 6 yds left' in t and cz['w'] == 10 and cz['d'] == 5, (t[-400:], cz))
+    # Every club in the bag, with a strong left miss logged for each: the zone's center is the aim point on screen
+    pg.evaluate("""(() => { const T = window.__SL_TEST, s = T.state, ks = [...document.querySelectorAll('select[data-hmc] option')].map(o => o.value).filter(Boolean);
+      ks.forEach((k, j) => s.rounds.push({ id: 'z' + j, date: '2026-11-02', course: 'Z', nHoles: 18, cur: 0, finished: true, holes: Array.from({ length: 18 }, (_, i) => Object.assign(T.newHole(4), i < 9 ? (j < 3 ? { done: true, tc: k, xT: -20 + i % 3 * 5 } : { done: true, ac: k, xA: -20 + i % 3 * 5, yA: -9 }) : {})) })) })()""")
+    off = pg.evaluate("""(() => { const sel = () => document.querySelector('select[data-hmc]'), out = []; [...sel().options].map(o => o.value).filter(Boolean).forEach(k => { const s = sel(); s.value = k; s.dispatchEvent(new Event('change', { bubbles: true }));
+      const c = q => { const b = document.querySelector(q).getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2] }, z = c('.hm-z2'), a = c('.hm-aimpt'); out.push([k, Math.hypot(z[0] - a[0], z[1] - a[1])]) }); return out })()""")
+    check('Every club: zone centered on the aim point', len(off) >= 10 and all(d < 0.6 for _, d in off), off)
+    pg.evaluate("window.__SL_TEST.state.rounds = window.__SL_TEST.state.rounds.filter(r => !/^z/.test(r.id))"); pg.select_option('select[data-hmc]', '8i')
     check('Map is full screen: fixed overlay covering the viewport, page scroll locked', pg.evaluate("(() => { const e = document.querySelector('.hmfull'), b = e && e.getBoundingClientRect(); return !!e && getComputedStyle(e).position === 'fixed' && b.top <= 0 && b.height >= innerHeight - 1 && document.body.classList.contains('hmlock') })()"))
     pg.click('button[data-a=hmhole][data-v="1"]')
     check('Next-hole arrow in the map moves to hole 2 and keeps the map open', pg.evaluate("window.__SL_TEST.state.rounds.find(r => r.id === window.__SL_TEST.state.activeId).cur") == 1 and 'Hole 2' in pg.inner_text('.hmtop') and pg.locator('svg.hmap').count() == 1)
