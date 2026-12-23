@@ -57,6 +57,10 @@ with sync_playwright() as pw:
         w = T("""() => { const L = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(Number).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }, bg = L(getComputedStyle(document.body).backgroundColor);
           return ['good', 'bad', 'nz'].map(k => { const e = document.createElement('span'); e.className = k; document.querySelector('main').append(e); const s = getComputedStyle(e), l = L(s.color), fw = +s.fontWeight; e.remove(); return [(Math.max(l, bg) + .05) / (Math.min(l, bg) + .05), fw] }) }""")
         check(f'{th}: all readable (4.5:1+), green and red bold, grey light', all(x[0] >= 4.5 for x in w) and w[0][1] >= 700 and w[1][1] >= 700 and w[2][1] == 400, w)
+    pg.emulate_media(color_scheme='light'); T("() => { const T = window.__SL_TEST; T.state.sub = 'break'; T.render() }")
+    tint = lambda: T("['good', 'bad', 'nz'].map(k => { const e = document.querySelector('main td.' + k); return e && getComputedStyle(e).backgroundColor })")
+    l = tint(); pg.emulate_media(color_scheme='dark'); d = tint()
+    check('Light mode tints green and red cells differently, grey none; dark mode has no tint', l[0] == 'rgb(227, 246, 234)' and l[1] == 'rgb(253, 233, 233)' and l[2] == 'rgba(0, 0, 0, 0)' and set(d) == {'rgba(0, 0, 0, 0)'}, (l, d))
     check('No page errors', not errs, errs)
     br.close()
 srv.terminate()
