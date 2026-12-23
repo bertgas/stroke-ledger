@@ -3586,7 +3586,8 @@ function backupHelp(){
 }
 
 function ssOut(){
-  const q=state.shot,r=ssCalc(q);
+  const q=state.shot,nd=ssNeed(q);if(nd.length)return `<div class="sub" style="padding:8px 0">Still needed: ${nd.map(x=>x[1]).join(', ')}.</div>`;
+  const r=ssCalc(q);
   if(r.err)return`<div class="sub" style="padding:10px 0">${esc(r.err)}</div>`;
   const f=v=>v.toFixed(2);
   let s=`<div class="head" style="margin:10px 0 4px"><div><div class="sub">Strokes gained vs Tour</div><div class="score ${cls(r.sg,0.02)}" style="font-size:44px">${sg(r.sg,2)}</div></div></div>`;
@@ -3599,17 +3600,24 @@ function ssOut(){
   if(r.est.length)s+=`<div class="flag">${badge('E')} Estimate, not in the source table: ${r.est.map(esc).join('; ')}.</div>`;
   return s;
 }
-const ssDefault=()=>({sl:'T',sd:'',el:'F',ed:'',pen:0});
+// Nothing selected: no lie, no finish, penalty null (counts as none until tapped).
+const ssDefault=()=>({sl:null,sd:'',el:null,ed:'',pen:null});
+// What the result still needs, in order: [selector of the control, words].
+const ssNeed=q=>[!q.sl&&['.ss-sl .seg','start lie'],!(parseFloat(q.sd)>0)&&['#f-ssd','start distance'],!q.el&&['.ss-el .seg','where it finished'],q.el!=='H'&&!(parseFloat(q.ed)>0)&&['#f-sed','distance after']].filter(Boolean);
+// Outline the first open field, as in hole entry and the Caddy (same switch); then penalty strokes, which are optional.
+function ssNext(){
+  if(state.view!=='shot'||!state.shot)return;document.querySelectorAll('#app .nextq').forEach(e=>e.classList.remove('nextq'));if(!autoNextOn())return;
+  const n=ssNeed(state.shot)[0],e=document.querySelector(n?n[0]:state.shot.pen==null?'.ss-pen .seg':'#none');if(e)e.classList.add('nextq');
+}
 function viewShot(){
   const q=state.shot||(state.shot=ssDefault());
-  let s='<div class="calcbar">🧮 Calculator only · separate from your round · nothing here is saved</div><div class="freeze tfz"><div class="ssbar"><h1 style="font-size:21px;margin:0">Single-shot strokes gained</h1><button class="ghost" data-a="ssreset" aria-label="Clear all fields on this screen" style="flex:none">Clear all</button></div></div><div class="sub">Where the shot started, where it finished, and what that shot was worth against the PGA TOUR average.</div><div class="panel calc" style="margin-top:10px">';
-  s+=`<div class="field"><label>Start lie</label>${seg(SSL,q.sl,'ssl','tight')}</div>`;
-  s+=`<div class="field"><label for="f-ssd">Start distance to hole <em>${ssUnit(q.sl)}</em></label><input id="f-ssd" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.sd)}" placeholder="${q.sl==='G'?'feet':'yards'}"></div>`;
-  s+=`<div class="field"><label>Finished</label>${seg(SSL.concat([['H','Holed']]),q.el,'sel','tight')}</div>`;
-  if(q.el!=='H')s+=`<div class="field"><label for="f-sed">Distance to hole after <em>${ssUnit(q.el)}</em></label><input id="f-sed" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.ed)}" placeholder="${q.el==='G'?'feet':'yards'}"></div>`;
-  s+=`<div class="field"><label>Penalty strokes <em>water, OB, unplayable</em></label>${seg([[0,'0'],[1,'1'],[2,'2']],q.pen,'spen','sm')}</div>`;
+  let s='<div class="calcbar">🧮 Calculator only · separate from your round · nothing here is saved</div><div class="freeze tfz"><div class="ssbar"><h1 style="font-size:21px;margin:0">Single-shot strokes gained</h1><button class="ghost" data-a="ssreset" aria-label="Clear all fields on this screen" style="flex:none">Clear all</button></div></div><div class="hx" style="margin:4px 0 6px"><span class="sub">What one shot was worth against the PGA TOUR average.</span>'+cdExpl('Single-shot strokes gained','How this works',`<b>How it works.</b> Strokes gained = Tour expected strokes from the start − Tour expected strokes from where it finished − 1 − penalty strokes${cite('broadie2012')}. Positive = better than the Tour average for that shot. Off-green values come from Broadie's Table B.1 (Tour, 10–600 yds by lie)${cite('broadie2012')}; green values from the PGA TOUR 2010 putting baseline (1–100 ft)${cite('pgaputt')}. Distances in between are interpolated linearly. Tour only: the app's handicap-tier baselines are bucketed estimates, so they are not used for single shots.<br><br><b>Lies.</b> Recovery = the path to the hole is blocked (trees, punch-out). Fringe: use Fairway in yards, or Green in feet if you putted. Out of bounds or lost ball (stroke and distance): finish = the spot you replay from, penalty 1, e.g. tee to tee = −2.00. Water or unplayable: finish = where you drop, plus the penalty.`)+'</div><div class="panel calc" style="margin-top:0">';
+  s+=`<div class="field ss-sl"><label>Start lie</label>${seg(SSL,q.sl,'ssl','tight')}</div>`;
+  s+=`<div class="field"><label for="f-ssd">Start distance to hole <em>${q.sl?ssUnit(q.sl):''}</em></label><input id="f-ssd" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.sd)}" placeholder="${!q.sl?'yards, or feet on the green':q.sl==='G'?'feet':'yards'}"></div>`;
+  s+=`<div class="field ss-el"><label>Finished</label>${seg(SSL.concat([['H','Holed']]),q.el,'sel','tight')}</div>`;
+  if(q.el!=='H')s+=`<div class="field"><label for="f-sed">Distance to hole after <em>${q.el?ssUnit(q.el):''}</em></label><input id="f-sed" type="number" inputmode="decimal" min="0" step="any" value="${esc(q.ed)}" placeholder="${!q.el?'yards, or feet on the green':q.el==='G'?'feet':'yards'}"></div>`;
+  s+=`<div class="field ss-pen"><label>Penalty strokes <em>water, OB, unplayable · blank = none</em></label>${seg([[0,'0'],[1,'1'],[2,'2']],q.pen,'spen','sm')}</div>`;
   s+=`<div id="ssout">${ssOut()}</div></div>`;
-  s+=`<div class="note"><b>How it works.</b> Strokes gained = Tour expected strokes from the start − Tour expected strokes from where it finished − 1 − penalty strokes${cite('broadie2012')}. Positive = better than the Tour average for that shot. Off-green values come from Broadie's Table B.1 (Tour, 10–600 yds by lie)${cite('broadie2012')}; green values from the PGA TOUR 2010 putting baseline (1–100 ft)${cite('pgaputt')}. Distances in between are interpolated linearly. Tour only: the app's handicap-tier baselines are bucketed estimates, so they are not used for single shots.<br><b>Lies.</b> Recovery = the path to the hole is blocked (trees, punch-out). Fringe: use Fairway in yards, or Green in feet if you putted. Out of bounds or lost ball (stroke and distance): finish = the spot you replay from, penalty 1, e.g. tee to tee = −2.00. Water or unplayable: finish = where you drop, plus the penalty.</div>`;
   return s;
 }
 // Reference → Reading ±: why every strokes-gained number carries a range, and how it is worked out.
@@ -4343,7 +4351,7 @@ function render(){
   app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
   requestAnimationFrame(pinLayout);
   app.innerHTML=finishSheet()+sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
-  tidyAnalysis();hlNext();cdNext();packDash();
+  tidyAnalysis();hlNext();cdNext();ssNext();packDash();
   document.body.classList.toggle('hmlock',!!app.querySelector('.hmfull'));
   app.style.minHeight='';
   const nv={quick:'play',about:'bench',stats:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
@@ -4435,7 +4443,7 @@ if(hasClaude){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.cs){const q=cdSit(),f=t.dataset.cs;if(f.startsWith('av:')){const k=f.slice(3);q.av[k]=Object.assign({k:'ok'},q.av[k]||{},{y:t.value})}else q[f]=t.value;saveLocal();const o=document.getElementById('cdout');if(o)o.innerHTML=cdOut();const w=document.getElementById('cdwt');if(w)w.textContent=cdWindTxt(q);return}if(t.id==='f-ssd'||t.id==='f-sed'){state.shot[t.id==='f-ssd'?'sd':'ed']=t.value;const o=document.getElementById('ssout');if(o)o.innerHTML=ssOut();return}if(t.dataset&&t.dataset.hf==='dd'){const o=document.getElementById('ddv');if(o)o.textContent=+t.value>0?t.value+' yds':'not set'}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.cs){const q=cdSit(),f=t.dataset.cs;if(f.startsWith('av:')){const k=f.slice(3);q.av[k]=Object.assign({k:'ok'},q.av[k]||{},{y:t.value})}else q[f]=t.value;saveLocal();const o=document.getElementById('cdout');if(o)o.innerHTML=cdOut();const w=document.getElementById('cdwt');if(w)w.textContent=cdWindTxt(q);return}if(t.id==='f-ssd'||t.id==='f-sed'){state.shot[t.id==='f-ssd'?'sd':'ed']=t.value;const o=document.getElementById('ssout');if(o)o.innerHTML=ssOut();ssNext();return}if(t.dataset&&t.dataset.hf==='dd'){const o=document.getElementById('ddv');if(o)o.textContent=+t.value>0?t.value+' yds':'not set'}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='f-scq'&&!state.scSearchBusy){e.preventDefault();act('ogsearch')}});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.wo)(state.woOpen=state.woOpen||{})[t.dataset.wo]=t.open},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushAll();else checkUpdate()});
