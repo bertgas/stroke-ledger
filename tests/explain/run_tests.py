@@ -58,7 +58,7 @@ with sync_playwright() as pw:
           return ['good', 'bad', 'nz'].map(k => { const e = document.createElement('span'); e.className = k; document.querySelector('main').append(e); const s = getComputedStyle(e), l = L(s.color), fw = +s.fontWeight; e.remove(); return [(Math.max(l, bg) + .05) / (Math.min(l, bg) + .05), fw] }) }""")
         check(f'{th}: all readable (4.5:1+), green and red bold, grey light', all(x[0] >= 4.5 for x in w) and w[0][1] >= 700 and w[1][1] >= 700 and w[2][1] == 400, w)
     # ---------- Row tint = direction, any sample ----------
-    ROWS = """() => { const N = s => parseFloat(s.replace('−', '-').replace('+', '')), out = []; const lab = {'rgb(220, 244, 229)': 'up', 'rgb(253, 227, 227)': 'dn', 'rgb(11, 51, 32)': 'up', 'rgb(67, 21, 23)': 'dn', 'rgba(0, 0, 0, 0)': ''};
+    ROWS = """() => { const N = s => parseFloat(s.replace('−', '-').replace('+', '')), out = []; const lab = {'rgb(169, 229, 192)': 'up', 'rgb(255, 189, 189)': 'dn', 'rgb(15, 94, 56)': 'up', 'rgb(126, 32, 38)': 'dn', 'rgba(0, 0, 0, 0)': ''};
       document.querySelectorAll('.wcell table:not(.shm) tbody tr').forEach(r => { if (!r.offsetHeight || r.cells.length < 3 || ['disp', 'puttwhy', 'miss', 'holes', 'focus', 'trend', 'drive', 'query'].includes(r.closest('[data-wid]').dataset.wid)) return;
         const V = [...r.cells].filter(c => /good|bad|nz|neu/.test(c.className) && !/^–?$/.test(c.textContent.trim())); if (!V.length) return; const c = V.at(-1), v = N(c.textContent);
         out.push([v, lab[getComputedStyle(r.cells[0]).backgroundColor] ?? 'odd', r.closest('[data-wid]').dataset.wid + ' ' + r.textContent]) }); return out }"""
@@ -70,9 +70,11 @@ with sync_playwright() as pw:
         return bad, seen
     for th in ('light', 'dark'):
         pg.emulate_media(color_scheme=th); bad, seen = rows_ok(); check(f'{th}: every compared row tinted by its sign, none in line', not bad and seen >= {'up', 'dn'}, (bad[:4], seen))
-        w = T("""() => { const L = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(Number).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }; let m = 99, w = '';
-          document.querySelectorAll('tr.rup td, tr.rdn td, tr.rup td b, tr.rdn td b, tr.rup .cn, tr.rdn .cn').forEach(e => { if (!e.offsetHeight || !e.textContent.trim()) return; const a = L(getComputedStyle(e).color), b = L(getComputedStyle(e.closest('td')).backgroundColor), c = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); if (c < m) { m = c; w = e.textContent } }); return [m, w] }""")
-        check(f'{th}: all text on tinted rows readable (4.5:1+)', w[0] >= 4.45, w)
+        for sub in ('dash', 'work', 'over', 'break'):
+            T(f"() => {{ const T = window.__SL_TEST; T.state.sub = '{sub}'; T.render() }}")
+            w = T("""() => { const L = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(Number).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }; let m = 99, w = '';
+          document.querySelectorAll('tr.rup td, tr.rdn td, tr.rup td b, tr.rdn td b, tr.rup .cn, tr.rdn .cn, .brow.rup .bv, .brow.rdn .bv, .brow.rup .cn, .brow.rdn .cn, .brow.rup > div:first-child, .dstat.rup *, .dstat.rdn *, .hrow.rdn .sub, .hrow.rdn .bad, details.rup > summary span, details.rdn > summary span').forEach(e => { if (!e.offsetHeight || !e.textContent.trim()) return; const a = L(getComputedStyle(e).color), b = L(getComputedStyle(e.closest('td') || e.closest('.rup,.rdn')).backgroundColor), c = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); if (c < m) { m = c; w = e.textContent } }); return [m, w] }""")
+            check(f'{th} {sub}: all text on tinted rows readable (4.5:1+)', w[0] >= 4.45, w)
     # ---------- Under 5 shots: never green or red (as in a 3-hole round) ----------
     T("""() => { const T = window.__SL_TEST, s = T.state, h = (o) => Object.assign(T.newHole(4), {done: true, fw: 'H', lie: 'F', lt: 1, at: 1, putts: 2, pt: 1, pd: ['d', 'a'], tc: 'D', ac: '7i', sT: 'S', sA: 'S', dl: 150, score: 4, gir: 'Y'}, o);
       s.rounds = [{id: 'x', date: '2026-12-01', course: 'C', nHoles: 18, yds: Array(18).fill(400), cur: 3, finished: false, holes: [h({ap: 'b', gir: 'S', gd: 'b', gl: 'R', score: 6}), h({ap: 'c', lie: 'R', fw: 'L', score: 3, putts: 1, pd: ['d']}), h({ap: 'd'})].concat(Array.from({length: 15}, () => T.newHole(4)))}]; s.scope = 'all'; s.tier = 'tour' }""")
