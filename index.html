@@ -685,10 +685,12 @@ const DEF={
   gir:[66,56,44,35,25,20,16], // scratch informed by golf.com/Sherman: 0-index misses ~8 GIR per 18
   scr:[58,50,41,33,27,21,16],
   pen18:[0.3,0.4,0.7,1.0,1.5,2.0,2.6],
-  putts18:[28.95,30.6,31.6,32.8,34.0,35.2,36.4],
+  // Handicap putts18 and three = Shot Scope as published (via MyGolfSpy, Golf Monthly). one follows from them: putts per hole = 2 - one-putt rate
+  // + three-putt rate; scratch and 5 are averaged (5 read slightly better); 25 = published. Check: published scratch 34-37%, 25 hcp 25-26%.
+  putts18:[28.95,29.9,30.3,31.2,32.1,33.4,34.3],
   ppg:[1.78,1.85,1.90,1.96,2.03,2.10,2.18],
-  one:[40,30,26,22,18,14,11],
-  three:[2.8,3,5.9,8.5,11,13,16],
+  one:[40,37.3,37.3,33.7,32.7,27.4,25],
+  three:[2.8,3,6,7,11,13,13],
   bird:[20,11,6,3,1.5,0.7,0.3],
   pars:[68,58,48,36,25,16,9],
   bog:[10.5,26,36,42,43,38,31],
@@ -778,7 +780,7 @@ const SOURCES=[
  {id:'sherman',t:'GOLF.com. “5 key stats about scratch golfers,” citing Jon Sherman (Practical Golf).',u:'https://golf.com/instruction/5-key-stats-scratch-golfers-manage-expectations/',use:'Scratch golfers miss about 8 greens per 18, used for the Scratch GIR tier.',kind:'Secondary'},
  {id:'arccos50',t:'Arccos Golf. “From this distance you have a 50% chance of hitting the green.”',u:'https://www.arccosgolf.com/blogs/community/from-this-distance-you-have-a-50-chance-of-hitting-the-green',use:'Distances at which each handicap hits 50% of greens (e.g. scratch 165, 15 hcp 110, 20 hcp 92 yds), used to shape approach GIR by tier.',kind:'Primary (vendor data)'},
  {id:'arccosgir',t:'Golf Monthly. “How Many Greens In Regulation Does An Average Golfer Hit?” (Arccos data).',u:'https://golfmonthly.com/features/how-many-greens-in-regulation-does-an-average-golfer-hit',use:'GIR % by handicap (Tour 67%, scratch 56% …), used to inform GIR tiers.',kind:'Secondary (Arccos data)'},
- {id:'shotscope',t:'MyGolfSpy. “Shot Scope Case Study – Three-Putting Stats By Handicap.”',u:'https://mygolfspy.com/shot-scope-case-study/',use:'3-putt rates by handicap, used to inform the putting tiers.',kind:'Secondary (Shot Scope data)'},
+ {id:'shotscope',t:'MyGolfSpy. “Shot Scope Case Study – Three-Putting Stats By Handicap.”',u:'https://mygolfspy.com/shot-scope-case-study/',use:'One-putt rate at scratch and 25 handicap, used to set and check the one-putt benchmarks.',kind:'Secondary (Shot Scope data)'},
  {id:'usgaroh',t:'USGA / The R&A. Rules of Handicapping (World Handicap System™): Rule 5.2 and Definitions.',u:'https://www.usga.org/handicapping/roh/Content/rules/Definitions.htm',u2:'https://www.randa.org/roh/the-rules-of-handicapping/rule-1',use:'Score Differential™ formula and the lowest-N-of-20 averaging used for the unofficial handicap estimate.',kind:'Primary'},
  {id:'usgatm',t:'USGA. Rules of Handicapping, Rule 1.2 — Authorization to Use the World Handicap System (trademark list).',u:'https://www.usga.org/handicapping/roh/Content/rules/1%202%20Authorization%20to%20Use%20the%20World%20Handicap.htm',use:'Trademark notice below; only authorized golf associations may issue a Handicap Index® or a Course Rating™ and Slope Rating™.',kind:'Primary'},
  {id:'decade',t:'DECADE Golf (Scott Fawcett). Course-management system; “Five Stats Every Golfer Should Be Tracking (But Probably Don’t)” handout, which calls these the “Tiger 5.”',u:'https://mygolfspy.com/news-opinion/cracking-the-course-management-code-with-decade/',use:'Definitions of the five costly mistakes and the six-per-tournament goal. The handout itself has no public link on file; the link is a third-party profile of DECADE.',kind:'Vendor material'},
@@ -803,6 +805,8 @@ const SOURCES=[
  {id:'ssmake',t:'MyGolfSpy. “Putting Make Percentage By Handicap (Full Chart). Are You Above Or Below Average?” (Shot Scope data).',u:'https://mygolfspy.com/news-opinion/putting-make-percentage-by-handicap-full-chart-are-you-above-or-below-average/',use:'Make % by putt distance for the Scratch to 25 handicap benchmarks. Refitted to this app’s distance ranges. The page gives no sample size or period.',kind:'Secondary (Shot Scope data)'},
  {id:'arccos3p',t:'Arccos Golf. “Pros vs Joes: Analyzing 3-Putts.”',u:'https://uk.arccosgolf.com/blogs/community/pros-vs-joes-analyzing-3-putts',use:'Three-putt rates from 20–25 ft by handicap bracket, used for expected putts at the handicap levels.',kind:'Primary (vendor data)'},
  {id:'gm3p',t:'Golf Monthly. “Data Reveals How Many 3-Putts Amateur Golfers Make Per Round” (Arccos data), as syndicated on inkl.',u:'https://inkl.com/news/data-reveals-how-many-3-putts-amateur-golfers-make-per-round',use:'Three-putt rates from 25–39 ft and 40+ ft, scratch to 20 handicap, used for expected putts at the handicap levels. No sample size given.',kind:'Secondary (Arccos data)'},
+ {id:'ssputts',t:'MyGolfSpy. “How Many Putts Should You Have Per Round (Based On Your Handicap)” (Shot Scope data).',u:'https://mygolfspy.com/news-opinion/instruction/how-many-putts-should-you-have-per-round-based-on-your-handicap/',use:'Putts per round, scratch to 25 handicap. No sample size given.',kind:'Secondary (Shot Scope data)'},
+ {id:'gm3rate',t:'Golf Monthly. “Data Reveals How Many 3-Putts Amateur Golfers Make Per Round” (Shot Scope data).',u:'https://www.golfmonthly.com/features/data-reveals-how-many-3-putts-amateur-golfers-make-per-round',use:'Three-putt rate per hole, scratch to 25 handicap. Lower than Arccos reports; no sample size given.',kind:'Secondary (Shot Scope data)'},
 ];
 const SRC_N=Object.fromEntries(SOURCES.map((x,i)=>[x.id,i+1]));
 // Inline citation marker(s): cite('broadie2012') or cite('a','b') -> [1][4], each a link to that entry on the Sources tab.
@@ -813,6 +817,8 @@ function srcOf(t,k){
   if(/^mk[dei]$/.test(k))return 'S';
   if(/^mk[a-i]$/.test(k))return 'D';
   if(/^ep[a-i]$/.test(k))return 'I';
+  if(k==='putts18'||k==='three'||(k==='one'&&t==='25'))return 'S';
+  if(k==='one')return 'D';
   return SRC_I.has(k)?'I':'E';
 }
 const badge=c=>`<span class="src s-${c}" title="${SRC_L[c]}">${c}</span>`;
@@ -3708,7 +3714,7 @@ function compareTable(){
   return s;
 }
 function citations(){
-  return `<h3>Sources</h3><details class="how"><summary>Sources</summary><div class="sub">Benchmarks draw on: strokes-gained method ${cite('broadie2012','broadie2008')}; Tour putting and around-the-green tables ${cite('broadie2014')}; Tour putts and 3-putts ${cite('pgatour','gmputts')}; scratch GIR ${cite('sherman')}; approach GIR by handicap ${cite('arccos50','arccosgir')}; putting by handicap ${cite('shotscope','ssmake','arccos3p','gm3p')}. Values marked E are this app's own unverified estimates. Full list, links and legal notices on the <button class="cite" style="font-size:12px;vertical-align:baseline" data-a="nav" data-v="about">Reference → Sources</button>.</div></details>`;
+  return `<h3>Sources</h3><details class="how"><summary>Sources</summary><div class="sub">Benchmarks draw on: strokes-gained method ${cite('broadie2012','broadie2008')}; Tour putting and around-the-green tables ${cite('broadie2014')}; Tour putts and 3-putts ${cite('pgatour','gmputts')}; scratch GIR ${cite('sherman')}; approach GIR by handicap ${cite('arccos50','arccosgir')}; putting by handicap ${cite('shotscope','ssmake','arccos3p','gm3p','ssputts','gm3rate')}. Values marked E are this app's own unverified estimates. Full list, links and legal notices on the <button class="cite" style="font-size:12px;vertical-align:baseline" data-a="nav" data-v="about">Reference → Sources</button>.</div></details>`;
 }
 function viewBench(){
   const t=state.benchTier,B=bench(t),T=bench('tour'),ov=state.bench[t]||{},isT=t==='tour';

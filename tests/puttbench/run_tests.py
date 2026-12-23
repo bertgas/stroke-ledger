@@ -23,6 +23,9 @@ with sync_playwright() as pw:
     check('Expected putts rise with distance and with handicap', all(E[i][t] < E[i + 1][t] for i in range(8) for t in range(7)) and all(r[t] <= r[t + 1] for r in E for t in range(6)), E)
     check('Three-putt rates near the published ones (22-30 ft, 10 handicap 14-18%; 30+ ft 18-32%)', 14 <= tp[7][3] <= 18 and 18 <= tp[8][3] <= 32 and all(tp[i][t] < 10 for i in range(5) for t in range(1, 6)), (tp[7], tp[8]))
     check('Tour row untouched (Broadie)', [r[0] for r in E] == [1.003, 1.055, 1.233, 1.457, 1.624, 1.744, 1.85, 1.936, 2.079])
+    Q, O, W = (pg.evaluate(f"__SL_TEST.DEF.{k}") for k in ('putts18', 'one', 'three'))
+    check('Putts per round, one-putt and three-putt benchmarks agree with each other (within 0.6 a round)', all(abs(18 * (2 - O[t] / 100 + W[t] / 100) - Q[t]) <= .6 for t in range(1, 7)), [round(18 * (2 - O[t] / 100 + W[t] / 100), 1) for t in range(7)])
+    check('...and never improve with a higher handicap', all(Q[t] < Q[t + 1] and O[t] >= O[t + 1] and W[t] <= W[t + 1] for t in range(6)), (Q, O, W))
     # 85 of 100 from 2-4 ft is level with a 10 handicap (84.5%): not green, not red
     pg.evaluate("""() => { const T = __SL_TEST, s = T.state; s.rounds = Array.from({length: 6}, (_, k) => ({id: 'p' + k, date: '2026-10-0' + (k + 1), course: 'C', nHoles: 18, cur: 0, finished: true, yds: Array(18).fill(400), holes: Array.from({length: 18}, (_, i) => { const miss = i % 7 === 0; return Object.assign(T.newHole(4), {fw: 'H', lie: 'F', lt: 1, ap: 'c', at: 1, gir: 'Y', putts: miss ? 2 : 1, pt: 1, pd: miss ? ['b', 'a'] : ['b'], score: miss ? 4 : 3, done: true}) })}));
       s.view = 'summary'; s.scope = 'all'; s.tier = '10'; s.sub = 'break'; T.render() }""")
