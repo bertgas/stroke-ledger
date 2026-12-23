@@ -23,7 +23,7 @@ with sync_playwright() as pw:
 
     pg.click('button[data-a=nav][data-v=play]')
     check('New round: Hole entry panel lists the nine optional groups; all but Shot shape, Dispersion and Mental game shown by default',
-          pg.locator('button[data-a=opthide]').count() == 11 and pg.locator('.optg .tog.on').count() == 6 and pg.locator('.optg .tog:not(.on)[data-v=mental]').count() == 1 and pg.locator('.optg .tog:not(.on)[data-v=shape]').count() == 1 and pg.locator('.optg .tog:not(.on)[data-v=disp]').count() == 1)
+          pg.locator('button[data-a=opthide]').count() == 11 and pg.locator('.optg .tog[data-a=opthide].on').count() == 6 and pg.locator('.optg .tog[data-a=opthide]:not(.on)[data-v=mental]').count() == 1 and pg.locator('.optg .tog[data-a=opthide]:not(.on)[data-v=shape]').count() == 1 and pg.locator('.optg .tog[data-a=opthide]:not(.on)[data-v=disp]').count() == 1)
     pg.click('button[data-a=start]'); setup_hole()
     v = visible(); full = height()
     check('Default: every optional control is on the hole; the bar lists the 6 shown (Shot shape, Dispersion, Mental game off by default)', all(v.values()) and pg.locator('.optbar').count() == 1
@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     # Essentials only
     pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.rounds.find(x => x.id === s.activeId).finished = true; s.activeId = null; T.act('nav', 'play') }")
     pg.click('button[data-a=opthide][data-v="*min"]')
-    check('"Essentials only" collapses all six', pg.locator('.optg .tog.on').count() == 0 and sorted(pg.evaluate("window.__SL_TEST.state.entryHide")) == ['clubs', 'drive', 'pdx', 'ss', 'strike', 'why'])
+    check('"Essentials only" collapses all six', pg.locator('.optg .tog[data-a=opthide].on').count() == 0 and sorted(pg.evaluate("window.__SL_TEST.state.entryHide")) == ['clubs', 'drive', 'pdx', 'ss', 'strike', 'why'])
     pg.click('button[data-a=start]'); setup_hole()
     v = visible(); short = height()
     check('Essentials: none of the optional controls are on the hole', not any(v.values()), v)
@@ -57,7 +57,7 @@ with sync_playwright() as pw:
 
     # Pick and choose; remembered; synced/exported
     pg.evaluate("() => { const T = window.__SL_TEST, s = T.state; s.rounds.find(x => x.id === s.activeId).finished = true; s.activeId = null; T.act('nav', 'play') }")
-    check('Choice is remembered on the next New round', pg.locator('.optg .tog.on').count() == 0)
+    check('Choice is remembered on the next New round', pg.locator('.optg .tog[data-a=opthide].on').count() == 0)
     pg.click('button[data-a=opthide][data-v="*all"]'); pg.click('button[data-a=opthide][data-v=strike]'); pg.click('button[data-a=opthide][data-v=why]')
     pg.click('button[data-a=start]'); setup_hole(); v = visible()
     check('Collapse just Strike and Putt miss reasons: only those are hidden',
