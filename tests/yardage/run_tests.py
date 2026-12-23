@@ -3,7 +3,7 @@ Needs: pip install playwright && playwright install chromium. Usage from the rep
 import subprocess, sys, time, pathlib, json, math
 from playwright.sync_api import sync_playwright
 REPO = pathlib.Path(sys.argv[1]).resolve()
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8751', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8809', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 results = []
 def check(name, ok, detail=''):
@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     J = lambda route, body: route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})
     pg.route('https://overpass-api.de/**', lambda r: J(r, FIX))
     pg.route('https://nominatim.openstreetmap.org/**', lambda r: J(r, [{'lat': str(LAT0 + 0.001), 'lon': str(LON0), 'category': 'leisure', 'type': 'golf_course', 'display_name': 'Test GC, Davie, Florida'}]))
-    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8751/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8809/'); pg.evaluate('localStorage.clear()'); pg.reload()
     def pos(n_m, e_m=0.0): a, b = at(n_m, e_m); ctx.set_geolocation({'latitude': a, 'longitude': b, 'accuracy': 3})
     S = lambda js: pg.evaluate("(() => { const s = window.__SL_TEST.state, r = s.rounds.find(r => r.id === s.activeId); return " + js + " })()")
     pg.click('button[data-a=nav][data-v=play]'); pg.fill('#f-course', 'Test GC'); pg.click('button[data-a=start]')

@@ -4,7 +4,7 @@ Needs: pip install playwright && playwright install chromium. Usage from the rep
 import subprocess, sys, time, pathlib
 from playwright.sync_api import sync_playwright
 REPO = pathlib.Path(sys.argv[1]).resolve()
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8741', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8802', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 results = []
 def check(name, ok, detail=''):
@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     br = pw.chromium.launch(); errs = []
     ctx = br.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8741/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8802/'); pg.evaluate('localStorage.clear()'); pg.reload()
     pg.click('button[data-a=nav][data-v=shot]')
     check('phone: tab bar shown before typing', pg.evaluate(navvis))
     pg.focus('#f-ssd'); pg.wait_for_timeout(50)
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     check('phone: tab bar back when a render removes the focused field (no focusout)', pg.evaluate(navvis) and not pg.evaluate("document.documentElement.classList.contains('kb')"))
     pg.close(); ctx.close()
     pg = br.new_page(viewport={'width': 1440, 'height': 900}); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8741/'); pg.click('button[data-a=nav][data-v=shot]')
+    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8802/'); pg.click('button[data-a=nav][data-v=shot]')
     pg.focus('#f-ssd'); pg.wait_for_timeout(50)
     check('desktop: sidebar stays while typing', pg.evaluate(navvis))
     check('no uncaught errors', not errs, '; '.join(errs))

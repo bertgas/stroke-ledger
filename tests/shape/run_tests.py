@@ -3,7 +3,7 @@ Needs: pip install playwright && playwright install chromium. Usage from the rep
 import subprocess, sys, time, pathlib
 from playwright.sync_api import sync_playwright
 REPO = pathlib.Path(sys.argv[1]).resolve()
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8731', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8807', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 results = []
 def check(name, ok, detail=''):
@@ -20,7 +20,7 @@ SETUP = """() => { const T = window.__SL_TEST, s = T.state;
   s.activeId = null; s.viewId = 'c'; s.view = 'summary'; s.scope = 'all'; s.tier = 'tour'; s.sub = 'break'; T.render(); }"""
 with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8731/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8807/'); pg.evaluate('localStorage.clear()'); pg.reload()
     T = lambda js: pg.evaluate(js)
     # ---------- Classification ----------
     r = T("() => { const f = window.__SL_TEST.shRes; return [f('dr','dr'), f('dr','hk'), f('dr','st'), f('dr','fd'), f('dr','sl'), f('fd','hk'), f('st','sl'), f('st','st'), f(null,'dr'), f('dr',null)] }")

@@ -3,7 +3,7 @@ Needs: pip install playwright && playwright install chromium. Usage from the rep
 import subprocess, sys, time, pathlib, json, math
 from playwright.sync_api import sync_playwright
 REPO = pathlib.Path(sys.argv[1]).resolve()
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8741', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8806', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 results = []
 def check(name, ok, detail=''):
@@ -42,7 +42,7 @@ def run(key, sess_status=200):
     pg.route('https://tile.googleapis.com/v1/createSession**', cs)
     pg.route('https://tile.googleapis.com/tile/v1/viewport**', lambda r: (vps.append(r.request.url), J(r, {'copyright': 'Imagery ©2026 TestSat', 'maxZoomRects': [{'maxZoom': 18, 'north': 90, 'south': -90, 'east': 180, 'west': -180}]})))
     pg.route('https://tile.googleapis.com/v1/2dtiles/**', lambda r: (tiles.append(r.request.url), r.fulfill(status=200, content_type='image/png', body=PNG)))
-    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8741/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8806/'); pg.evaluate('localStorage.clear()'); pg.reload()
     pg.click('button[data-a=nav][data-v=play]'); pg.fill('#f-course', 'Test GC'); pg.click('button[data-a=start]')
     pg.click('button[data-a=hmap]'); pg.wait_for_selector('svg.hmap', timeout=10000); pg.wait_for_timeout(600)
     return ctx, pg, errs, tiles, sess, vps

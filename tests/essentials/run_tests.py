@@ -4,7 +4,7 @@ Usage from the repo root: python3 tests/essentials/run_tests.py ."""
 import subprocess, sys, time, pathlib
 from playwright.sync_api import sync_playwright
 REPO = pathlib.Path(sys.argv[1]).resolve()
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8741', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8801', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 results = []
 def check(name, ok, detail=''):
@@ -12,7 +12,7 @@ def check(name, ok, detail=''):
 with sync_playwright() as pw:
     br = pw.chromium.launch(); errs = []
     pg = br.new_page(viewport={'width': 390, 'height': 844}); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8741/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_TEST=true;window.__SL_SECS_OPEN=true'); pg.goto('http://127.0.0.1:8801/'); pg.evaluate('localStorage.clear()'); pg.reload()
     def hole(par, yds, mode, extra='{}'):
         pg.evaluate(f"""() => {{ const T = window.__SL_TEST, s = T.state, h = Object.assign(T.newHole({par}), {extra});
           s.rounds = [{{id: 'q', date: '2026-12-07', course: 'Q', nHoles: 18, holes: [h].concat(Array.from({{length: 17}}, () => T.newHole(4))), cur: 0, finished: false, yds: {yds}}}];

@@ -4,7 +4,7 @@ Usage from the repo root: python3 tests/entrylayout/run_tests.py ."""
 import subprocess, sys, time, pathlib
 from playwright.sync_api import sync_playwright
 REPO = pathlib.Path(sys.argv[1]).resolve()
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8733', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8800', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 results = []
 OPEN_ALL = "() => document.querySelectorAll('.hsec.shut .sech').forEach(b => b.click())"
@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     br = pw.chromium.launch(); errs = []
     for W, H in [(390, 844), (1440, 900)]:
         pg = br.new_page(viewport={'width': W, 'height': H}); pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8733/'); pg.evaluate('localStorage.clear()'); pg.reload()
+        pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8800/'); pg.evaluate('localStorage.clear()'); pg.reload()
         pg.evaluate(START); pg.evaluate("() => window.__SL_TEST.act('opthide', '*all')"); open_all(pg)  # show everything so the hole is long
         pg.click('button[data-a=fw][data-v=H]'); pg.click('button[data-a=gir][data-v=L]')
         fr = lambda: pg.evaluate("(() => { const r = document.querySelector('.freeze').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)] })()")

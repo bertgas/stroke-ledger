@@ -5,7 +5,7 @@ import subprocess, sys, time, pathlib
 from playwright.sync_api import sync_playwright
 REPO = pathlib.Path(sys.argv[1]).resolve()
 OUT = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else None
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8733', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8805', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 results = []
 def check(name, ok, detail=''):
@@ -13,7 +13,7 @@ def check(name, ok, detail=''):
 with sync_playwright() as pw:
     br = pw.chromium.launch(); errs = []
     pg = br.new_page(viewport={'width': 390, 'height': 844}, color_scheme='dark'); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8733/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8805/'); pg.evaluate('localStorage.clear()'); pg.reload()
     pg.click('button[data-a=nav][data-v=play]'); pg.click('button[data-a=start]'); pg.wait_for_timeout(100)
     pg.evaluate("() => { const T = window.__SL_TEST, r = T.state.rounds.find(x => x.id === T.state.activeId); r.holes[0].par = 4; T.state.entryMode = 'guided'; T.render() }")
     cls = lambda k: pg.evaluate(f"(document.querySelector('.hsec[data-sec={k}]')||{{}}).className||''")
