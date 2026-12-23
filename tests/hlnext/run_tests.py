@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     tap('stk', 'T:S'); check('Shape: carried-over intent skipped, start line next', nx() == 'shp:T:l', nx())
     tap('shp', 'T:l:O'); check('Then curve', nx() == 'shp:T:o', nx()); tap('shp', T("document.querySelector('.hsec button[data-a=shp][data-v^=\"T:o:\"]').dataset.v"))
     check('Then dispersion', nx() == 'dsd:T:x', nx()); tap('dsd', 'T:x:L'); check('Side picked: its yards next', nx() == 'dst:T:x', nx())
-    tap('dst', 'T:x:5'); check('Then mental game', nx() == 'mental', nx()); tap('mg', 'T::*:'); check('Then yards left', nx() == 'dl', nx())
+    tap('dst', 'T:x:5'); check('Then yards left', nx() == 'dl', nx()); pg.fill('.hsec [data-hf=dl]', '150'); pg.keyboard.press('Tab'); check('Mental game last', nx() == 'mental', nx())
     # ---------- Other pars ----------
     hole(3, 160); check('Par 3 starts on Approach', nx() == 'sec:app', nx())
     hole(5, 520); sec('drv'); tap('fw', 'H'); check('Par 5: yards left, keyboard not opened', nx() == 'dl' and T('document.activeElement.tagName') != 'INPUT', nx())

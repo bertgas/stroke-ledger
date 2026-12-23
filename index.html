@@ -2488,10 +2488,10 @@ function holeParts(r,h){
   p.PEN=`<div class="field"><label>Penalty strokes</label>${rcSecs(h).includes('pen')?`<div class="flag rcf" id="rc-pen"><span>Score changed from <b>${h.rc.from}</b> to <b>${h.score}</b>: was it a penalty?</span><button class="rcb" data-a="rcok" data-v="pen">✓ No change</button></div>`:''}${p.penSeg}${h.pen>0?`<div class="pdl"><b>Which shot caused it?</b> · ${h.ps?'charged to that shot in strokes gained':'<span style="color:var(--amber)">not set: stays in the Penalties row</span>'}</div>${p.psSeg}`:''}</div>`;
   {const{lo,hi}=puttsBounds(h),opts=[];for(let x=lo;x<=hi;x++)opts.push(x);
    p.pLo=lo;p.pHi=hi;p.puttEm=lo===hi?'must be '+lo:lo+'–'+hi+' possible';p.pDed=!h.done&&!h.pt;p.puttSeg=seg(opts.map(v=>[v,v]),h.putts,'putts','',p.pDed)+(p.pDed?ded(lo===hi?'your score (the only possible count)':'your score'):'')}
-  p.pblk=(k,req)=>{const hd=`<div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${k===0&&need.includes('first putt distance')?' · <span style="color:var(--amber)">needed for short game</span>':''}</div>`,dist=`<div class="pk">Distance (ft)</div>`+seg(PK.map((x,i)=>[k+':'+x,PS[i]]),k+':'+h.pd[k],'pd','tight');
+  p.pblk=(k,req,bare)=>{const hd=`<div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${k===0&&need.includes('first putt distance')?' · <span style="color:var(--amber)">needed for short game</span>':''}</div>`,dist=`<div class="pk">Distance (ft)</div>`+seg(PK.map((x,i)=>[k+':'+x,PS[i]]),k+':'+h.pd[k],'pd','tight');
     if(req)return k===0?`<div class="pblk">${hd}${dist}</div>`:'';
     const o=(k>0&&optOn('pdx')?dist:'')+(optOn('strike')?'<div class="pk">Strike (optional)</div>'+seg(STK.map(([x,l])=>[k+':'+x,l]),k+':'+stv((h.pk||[])[k]),'pk','tight'):'')+(k<h.putts-1?whyUI(h,k):'')+(optOn('mental')?'<div class="pk">Mental game (optional)</div>'+mentalUI(h,'P',k,false):'');
-    return o?`<div class="pblk">${hd}${o}</div>`:''};
+    return bare?o:o?`<div class="pblk">${hd}${o}</div>`:''}; // bare: no box or heading (the guided card has its own)
   p.pdSeg=seg(PK.map((x,i)=>['0:'+x,PS[i]]),'0:'+h.pd[0],'pd','tight');
   p.stepper=`<div class="stepper"><button data-a="step" data-v="-1" aria-label="Decrease score">−</button><div class="big"><div class="rn ${scSym(h.score-h.par,h.score)}">${resName(h.score-h.par,h.score)}</div><span class="num ${scSym(h.score-h.par,h.score)}" aria-label="${h.score}, ${resName(h.score-h.par,h.score)}">${h.score}</span></div><button data-a="step" data-v="1" aria-label="Increase score">+</button></div>`;
   return p;
@@ -2584,32 +2584,28 @@ function gQs(r,h,p){
   // penalties sit on the sections screen, as in All at once.
   sec='put';
   // Putts and the first putt's distance share one card.
-  q('putts',(h.pt||h.done||p.pLo===p.pHi)&&(h.putts===0||(h.pd||[])[0]));px('P');
+  q('putts',(h.pt||h.done||p.pLo===p.pHi)&&(h.putts===0||(h.pd||[])[0]));
+  // Then one card per later putt with everything asked about that putt. Putt 1's details sit on the first card with its distance.
+  for(let k=1;k<h.putts;k++)if(p.pblk(k,false))q('xP.'+k,0,1);
   return Q;
 }
-// Optional details after each section, one card per detail: every detail switched on (New round or Optional details ·
+// Optional details after each section, one card per detail, mental game always last (putting: one card per putt instead, mental
+// game last on each): every detail switched on (New round or Optional details ·
 // Choose) that applies to this hole, opened as its card comes up. Card id 'x' + section + '.' + detail, e.g. xT.clubs.
 // Switching one off mid-round removes its card.
-const GXG={T:['clubs','strike','shape','disp','mental','drive'],A:['clubs','strike','shape','disp','mental'],G:['ss','strike','mental'],P:['strike','mental','pdx','why']};
+const GXG={T:['clubs','strike','shape','disp','drive','mental'],A:['clubs','strike','shape','disp','mental'],G:['ss','strike','mental']};
 function gxGroups(h,u){
-  const ok=u==='T'?h.par>=4:u==='A'?h.fw!=='G':u==='G'?!!(h.gir&&h.gir!=='Y'):h.putts>=1;
-  return ok?GXG[u].filter(g=>optOn(g)&&(u!=='P'||g==='strike'||g==='mental'||h.putts>1)):[];
+  const ok=u==='T'?h.par>=4:u==='A'?h.fw!=='G':!!(h.gir&&h.gir!=='Y');
+  return ok?GXG[u].filter(g=>optOn(g)):[];
 }
 const GXT={T:{clubs:'Tee club',strike:'Tee shot strike',shape:'Tee shot shape',disp:'Tee shot dispersion',drive:'Drive distance',mental:'Tee shot mental game'},
-  A:{clubs:'Approach club',strike:'Approach strike',shape:'Approach shape',disp:'Approach dispersion',mental:'Approach mental game'},G:{ss:'Short-sided?',strike:'Chip strike',mental:'Chip mental game'},
-  P:{strike:'Putt strike',mental:'Putting mental game',pdx:'Later putt distances',why:'Putt miss reasons'}};
-const gTitle=id=>id[0]==='x'&&id[2]==='.'?GXT[id[1]][id.slice(3)]:GQT[id];
+  A:{clubs:'Approach club',strike:'Approach strike',shape:'Approach shape',disp:'Approach dispersion',mental:'Approach mental game'},G:{ss:'Short-sided?',strike:'Chip strike',mental:'Chip mental game'}};
+const gTitle=id=>id.startsWith('xP.')?'Putt '+(+id.slice(3)+1):id[0]==='x'&&id[2]==='.'?GXT[id[1]][id.slice(3)]:GQT[id];
 function gxOne(r,h,p,u,g){
   if(u==='T')return {clubs:p.tc,strike:strikeUI(h,'T',false),shape:shapeUI(h,'T'),disp:dispUI(h,'T'),mental:mentalUI(h,'T',0,false),drive:(p.hlNeed?'':p.HL)+(p.dlNeed?'':p.DL)+p.dd}[g]||'';
   if(u==='A')return {clubs:p.ac+p.acBag,strike:strikeUI(h,'A',false),shape:shapeUI(h,'A'),disp:dispUI(h,'A'),mental:mentalUI(h,'A',0,false)}[g]||'';
   if(u==='G')return {ss:p.ss,strike:strikeUI(h,'G',false),mental:mentalUI(h,'G',0,false)}[g]||'';
-  let b='';for(let k=0;k<h.putts;k++){let x='';
-    if(g==='pdx'&&k>0)x=seg(PK.map((y,i)=>[k+':'+y,PS[i]]),k+':'+h.pd[k],'pd','tight');
-    if(g==='strike')x=seg(STK.map(([y,l])=>[k+':'+y,l]),k+':'+stv((h.pk||[])[k]),'pk','tight');
-    if(g==='why'&&k<h.putts-1)x=whyUI(h,k);
-    if(g==='mental')x=mentalUI(h,'P',k,false);
-    if(x)b+=`<div class="pblk"><div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${g==='pdx'?' · ft':''}</div>${x}</div>`}
-  return b;
+  return p.pblk(+g,false,true); // P: g is the putt number, from 0
 }
 // The card on screen: state.gPos = {key: round:hole, sec, id}; id null = the sections. Landing on a hole shows the sections.
 function gCur(r,h,Q){
@@ -2660,7 +2656,7 @@ function viewPlay(){
   let D='',A='',G='',P='';
   // Required inputs first; everything optional in a section sits in one block after them, blurred until tapped (optBlk).
   if(h.par>=4)D+=`${p.hlNeed?p.HL:''}<div class="field"><label id="need-fw">${p.fwLab}</label>${p.fwSeg}${conflictUI(h,'T')}</div>${p.dlNeed?p.DL:''}`+
-    optBlk(r,'drv',`${p.hlNeed?'':p.HL}${p.tc}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}${mentalUI(h,'T',0,'Tee shot mental game')}${p.dlNeed?'':p.DL}${p.dd}`);
+    optBlk(r,'drv',`${p.hlNeed?'':p.HL}${p.tc}${strikeUI(h,'T','Tee shot strike')}${shapeUI(h,'T')}${dispUI(h,'T')}${p.dlNeed?'':p.DL}${p.dd}${mentalUI(h,'T',0,'Tee shot mental game')}`);
   A+=p.an;
   if(h.fw!=='G')A+=`<div class="field"><label>Approach distance <em>yds, shot at the green</em></label>${p.apSeg}
   <div class="pdl"><b>Lie</b></div>${p.lieSeg}</div>`;
@@ -2717,7 +2713,7 @@ function viewPlay(){
 function gCard(r,h,p){
   const Q=gQs(r,h,p),id=gCur(r,h,Q),it=Q.find(x=>x.id===id),S=Q.filter(x=>x.sec===it.sec),i=S.indexOf(it),last=i===S.length-1;
   let lab=gTitle(id),sub='',body='';
-  if(id[0]==='x'&&id[2]==='.'){sub='Optional';body=gxOne(r,h,p,id[1],id.slice(3));if((id[1]==='T'||id[1]==='A')&&['shape','disp'].includes(id.slice(3)))body+=conflictUI(h,id[1])}
+  if(id[0]==='x'&&id[2]==='.'){sub=id[1]==='P'?(+id.slice(3)===h.putts-1?'Holed':'Missed')+' · optional':'Optional';body=gxOne(r,h,p,id[1],id.slice(3));if((id[1]==='T'||id[1]==='A')&&['shape','disp'].includes(id.slice(3)))body+=conflictUI(h,id[1])}
   switch(id){
     case 'fw':sub=h.par===4?'Fairway result · Green = drove it on':'Fairway result';body=p.fwSeg+conflictUI(h,'T');break;
     case 'hl':lab='';body=p.HL;break;
@@ -2727,7 +2723,7 @@ function gCard(r,h,p){
     case 'gir':sub='Where the approach finished';body=p.girSeg+conflictUI(h,'A');break;
     case 'gd':sub='yds to the hole · first shot off the green';body=p.gdSeg;break;
     case 'gl':sub='Lie for the first shot off the green';body=p.glSeg;break;
-    case 'putts':sub=p.puttEm;body=p.puttSeg+(h.putts>=1?`<div class="pdl"><b>First putt</b> · ft · drives putting strokes gained</div>`+p.pdSeg:'')+(p.miss?p.gc:'');break;
+    case 'putts':sub=p.puttEm;body=p.puttSeg+(p.miss?p.gc:'')+(h.putts>=1?`<div class="pblk"><div class="pdl"><b>Putt 1</b>${h.putts===1?' · holed':' · missed'}</div><div class="pk">Distance (ft) · drives putting strokes gained</div>`+p.pdSeg+p.pblk(0,false,true)+'</div>':'');break;
   }
   const req=S.filter(x=>!x.opt).every(x=>x.done),rcf=rcSecs(h).includes(it.sec)?`<div class="flag">Score changed from ${h.rc.from} to ${h.score}: check this section still matches, then Done.</div>`:'';
   const dots=S.map((x,j)=>`<button class="gdot${x.done?' done':''}${x.opt?' opt':''}${j===i?' cur':''}" data-a="gto" data-v="${x.id}" aria-label="${esc(gTitle(x.id))}${x.done?', answered':''}" title="${esc(gTitle(x.id))}"></button>`).join('');

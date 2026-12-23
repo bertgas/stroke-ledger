@@ -38,8 +38,10 @@ with sync_playwright() as pw:
     pg.evaluate("() => { const T = window.__SL_TEST; T.state.entryMode = 'guided' }")
     qs = pg.evaluate("(() => { const s = window.__SL_TEST.state, r = s.rounds.find(x => x.id === s.activeId); return window.__SL_TEST.gQs ? window.__SL_TEST.gQs(r, r.holes[r.cur]).map(q => q.id) : null })()")
     if qs is not None:
-        check('Guided: a mental card after each section', all(x in qs for x in ['xT.mental', 'xA.mental', 'xG.mental', 'xP.mental']), qs)
-    pg.evaluate("() => { window.__SL_TEST.state.entryMode = 'all' }")
+        check('Guided: a mental card after each section', all(x in qs for x in ['xT.mental', 'xA.mental', 'xG.mental']), qs)
+    pg.evaluate("() => { window.__SL_TEST.state.entryMode = 'all'; window.__SL_TEST.render() }")
+    last = pg.evaluate("[...document.querySelectorAll('.hsec')].map(s => { const b = [...s.querySelectorAll('.optf button[data-a],.optf input,.optf select')].filter(e => !['opthide2', 'optrev'].includes(e.dataset.a)); return !b.length || b[b.length - 1].dataset.a === 'mg' })")
+    check('All at once: mental game is the last optional detail in every section', len(last) == 4 and all(last), last)
     # Breakdown with synthetic history: full-process shots gain, lapses lose
     pg.evaluate("""() => { const T = window.__SL_TEST, s = T.state, r = s.rounds.find(x => x.id === s.activeId);
       r.holes.forEach((h, i) => { Object.assign(h, {fw:'H', ap:'c', lie:'F', gir: i % 2 ? 'Y' : 'L', gd:'b', gl:'R', gc:1, score: i % 2 ? 4 : 5, putts:2, pd:['d','a'], done:true,
