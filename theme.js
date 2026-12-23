@@ -17,9 +17,11 @@
   // iOS 26+ ignores theme-color and tints the strip behind the clock and battery by sampling the page (its background, or whatever is
   // fixed at the top), but may not sample again when only colors change, leaving the old theme's strip (WebKit bug 301108). A layout
   // change and a scroll make it look again: for a moment, put a thin fixed strip in the new color at the top and scroll by 1px and back.
+  var strip = null;
   function resample() {
     if (!document.body) return;
-    var s = document.createElement('div'), y = window.scrollY, d = y > 0 ? -1 : 1;
+    if (strip) strip.remove();
+    var s = strip = document.createElement('div'), y = window.scrollY, d = y > 0 ? -1 : 1;
     s.setAttribute('aria-hidden', 'true');
     s.style.cssText = 'position:fixed;top:0;left:0;right:0;height:6px;z-index:4;background-color:' + BG[current()];
     document.body.appendChild(s); window.scrollTo(0, y + d);

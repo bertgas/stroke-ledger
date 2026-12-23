@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     br = pw.chromium.launch(); cx = br.new_context(viewport={'width': 390, 'height': 844}, color_scheme='light'); pg = cx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     U = 'http://127.0.0.1:8772/'; pg.add_init_script('window.__SL_TEST=true'); pg.goto(U)
     bg = lambda p=None: (p or pg).evaluate("getComputedStyle(document.body).backgroundColor"); W, B = 'rgb(255, 255, 255)', 'rgb(0, 0, 0)'
-    check('Starts with the device: light', bg() == W); pg.emulate_media(color_scheme='dark'); check('Follows the device to dark', bg() == B); pg.emulate_media(color_scheme='light')
+    check('Starts with the device: light', bg() == W); pg.emulate_media(color_scheme='dark'); pg.wait_for_timeout(100); check('Follows the device to dark', bg() == B); pg.emulate_media(color_scheme='light')
     pg.click('nav [data-theme-toggle]'); check('Toggle: dark, browser bar color too', bg() == B and pg.evaluate("[...document.querySelectorAll('meta[name=theme-color]')].every(m => m.content === '#000000')"))
     check('Page and root carry the plain color iOS samples', pg.evaluate("[document.documentElement, document.body].every(e => e.style.backgroundColor === 'rgb(0, 0, 0)')"))
     n = pg.evaluate("[...document.body.children].filter(e => e.style.position === 'fixed' && e.style.height === '6px').map(e => e.style.backgroundColor)")

@@ -556,6 +556,9 @@ main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
    dispersion yards read as a number on an underline next to its side, not as another button. */
 .gmx{gap:3px}.gmc{border:0!important;border-radius:3px;box-shadow:none}.gmc.hit{border:0!important;box-shadow:inset 0 -3px 0 var(--green)}
 input.dval{border:0!important;border-bottom:2px solid var(--ink)!important;border-radius:0!important;background:transparent!important;font:600 22px/1.2 "Geist",sans-serif;font-variant-numeric:tabular-nums;padding:2px 0;min-height:40px;box-shadow:none}
+/* Score changed after the hole was entered: a boxed question with a solid red button, so it reads as something to tap. */
+.flag.rcf{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 8px 8px 12px;border:1.5px solid var(--neg);border-radius:12px;background:var(--red-soft);color:var(--ink);font-size:13.5px;line-height:1.3}.rcf span{flex:1;min-width:0}
+.rcb{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--neg);color:var(--bg);font-size:14.5px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.22)}.rcb:active{transform:scale(.97);filter:brightness(.88)}
 /* Explainer popup: above the full-screen map (80). Its opener is a green button, the app's color for things to tap. */
 details.how:not([id]):not([data-inline])>summary,details[data-pop]>summary{list-style:none;position:relative;display:inline-flex!important;align-items:center;gap:5px;width:max-content;max-width:100%;min-height:0!important;height:24px;box-sizing:border-box;padding:0 9px 0 5px;border:1px solid var(--green);border-radius:999px;background:var(--green-soft);color:var(--green)!important;font:600 12px/1.2 "Geist",system-ui,sans-serif;letter-spacing:0;cursor:pointer}
 details.how:not([id]):not([data-inline])>summary::-webkit-details-marker,details[data-pop]>summary::-webkit-details-marker{display:none}
@@ -2449,7 +2452,7 @@ function holeParts(r,h){
   p.gc=`<div class="pdl"><b>Shots before first putt</b> · ${h.gct?'set by you':'auto from score − putts'} · chip in = 1 and no putts</div>${seg([1,2,3].map(v=>[v,v]),h.gc,'gc','tight',gcDed)}${gcDed?ded('score − putts'):''}`;
   p.penSeg=seg([0,1,2,3].map(v=>[v,v]),h.pen,'pen');
   p.psSeg=seg((h.par===3?[['T','Tee shot']]:[['T','Tee shot'],['A','Approach / layup']]).concat([['O','Other']]),h.ps,'ps','tight');
-  p.PEN=`<div class="field"><label>Penalty strokes</label>${rcSecs(h).includes('pen')?`<div class="flag" id="rc-pen">Score changed from ${h.rc.from} to ${h.score}: was it a penalty? <button class="ghost" data-a="rcok" data-v="pen">No change ✓</button></div>`:''}${p.penSeg}${h.pen>0?`<div class="pdl"><b>Which shot caused it?</b> · ${h.ps?'charged to that shot in strokes gained':'<span style="color:var(--amber)">not set: stays in the Penalties row</span>'}</div>${p.psSeg}`:''}</div>`;
+  p.PEN=`<div class="field"><label>Penalty strokes</label>${rcSecs(h).includes('pen')?`<div class="flag rcf" id="rc-pen"><span>Score changed from <b>${h.rc.from}</b> to <b>${h.score}</b>: was it a penalty?</span><button class="rcb" data-a="rcok" data-v="pen">✓ No change</button></div>`:''}${p.penSeg}${h.pen>0?`<div class="pdl"><b>Which shot caused it?</b> · ${h.ps?'charged to that shot in strokes gained':'<span style="color:var(--amber)">not set: stays in the Penalties row</span>'}</div>${p.psSeg}`:''}</div>`;
   {const{lo,hi}=puttsBounds(h),opts=[];for(let x=lo;x<=hi;x++)opts.push(x);
    p.pLo=lo;p.pHi=hi;p.puttEm=lo===hi?'must be '+lo:lo+'–'+hi+' possible';p.pDed=!h.done&&!h.pt;p.puttSeg=seg(opts.map(v=>[v,v]),h.putts,'putts','',p.pDed)+(p.pDed?ded(lo===hi?'your score (the only possible count)':'your score'):'')}
   p.pblk=(k,req)=>{const hd=`<div class="pdl"><b>Putt ${k+1}</b>${k===h.putts-1?' · holed':' · missed'}${k===0&&need.includes('first putt distance')?' · <span style="color:var(--amber)">needed for short game</span>':''}</div>`,dist=`<div class="pk">Distance (ft)</div>`+seg(PK.map((x,i)=>[k+':'+x,PS[i]]),k+':'+h.pd[k],'pd','tight');
@@ -2658,7 +2661,7 @@ function viewPlay(){
    const RCS=rcSecs(h),go=k=>{const S=GQ.filter(x=>x.sec===k&&!x.opt);if(RCS.includes(k))return 'Check';if(!GQ.some(x=>x.sec===k))return '';const d=S.filter(x=>x.done).length;return d===0?'Start':d===S.length?'Edit':'Continue'};
    const CF={drv:h.par>=4?shotConflicts(h,'T').length:0,app:shotConflicts(h,'A').length},firstReq=['drv','app','atg','put'].find(k=>(k!=='drv'||h.par>=4)&&(nd(k)||CF[k]));
    const sec=(k,t,body)=>{const o=secIsOpen(r,k),n=nd(k)||(CF[k]?'a check (shape or dispersion vs result)':''),su=sm[k].filter(Boolean).join(' · '),gl=go(k),bt=!gl?'':G1?gl+' ›':o?'Close ▴':gl+' ▾';
-     const rcb=RCS.includes(k)?`<div class="flag" id="rc-${k}">Score changed from ${h.rc.from} to ${h.score}: check ${RC_LAB[k].toLowerCase()} still matches. <button class="ghost" data-a="rcok" data-v="${k}">Looks right ✓</button></div>`:'';
+     const rcb=RCS.includes(k)?`<div class="flag rcf" id="rc-${k}"><span>Score changed from <b>${h.rc.from}</b> to <b>${h.score}</b>: does ${RC_LAB[k].toLowerCase()} still match?</span><button class="rcb" data-a="rcok" data-v="${k}">✓ No change</button></div>`:'';
      // State: sreq = Save is blocked here (the strongest look; the first one also glows), sdone = all its questions answered,
      // sna = nothing to ask on this hole (around the green after hitting the green). Plain = still has unanswered optional-for-save questions.
      const st=n?' sreq'+(k===firstReq?' snext':''):gl==='Edit'?' sdone':!gl?' sna':'';
