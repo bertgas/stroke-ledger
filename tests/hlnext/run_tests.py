@@ -1,0 +1,73 @@
+"""Highlight next in All at once: the next open field, required or optional, is outlined; the page never moves.
+Needs: pip install playwright && playwright install chromium. Usage from the repo root: python3 tests/hlnext/run_tests.py ."""
+import subprocess, sys, time, pathlib
+from playwright.sync_api import sync_playwright
+REPO = pathlib.Path(sys.argv[1]).resolve()
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8771', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1)
+results = []
+def check(name, ok, detail=''):
+    results.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if not ok else ''))
+with sync_playwright() as pw:
+    br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}, has_touch=True); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8771/'); pg.evaluate('localStorage.clear()'); pg.reload()
+    T = lambda js: pg.evaluate(js)
+    def hole(par, yds=400, extra=''):
+        T("""([par, yds]) => { const T = window.__SL_TEST, s = T.state; s.view = 'play'; s.entryMode = 'all'; s.entryHide = null; s.optPanel = false; s.secOpen = null; s.secHole = null;
+          s.rounds = [{id: 'r' + Math.random(), date: '2026-12-23', course: 'C', nHoles: 18, yds: Array(18).fill(yds), holes: Array.from({length: 18}, () => T.newHole(par)), cur: 0, finished: false}];
+          s.activeId = s.rounds[0].id; T.render(); window.scrollTo(0, 0) }""" .replace('([par, yds]) =>', f'() => {{ const [par, yds] = [{par}, {yds}]; return (() =>') + ')() }')
+    ys = []
+    def tap(a, v):
+        b = pg.locator(f'.hsec button[data-a={a}][data-v="{v}"]'); b.scroll_into_view_if_needed(); y = T('scrollY'); b.evaluate('e => e.click()'); pg.wait_for_timeout(450); ys.append(T('scrollY') - y)
+    # What is outlined: a section header, an optional block's cover, or a control (by action / field)
+    def nx(): return T("""() => { const L = [...document.querySelectorAll('.nextq')]; if (L.length !== 1) return L.length; const e = L[0];
+        if (e.matches('.hsec')) return 'sec:' + e.dataset.sec; if (e.matches('.optf')) return 'opt:' + e.dataset.opt; if (e.matches('.mgw')) return 'mental';
+        const c = e.matches('select,input') ? e : e.querySelector('button[data-a],input'), d = c.dataset;
+        return d.sel || d.hf || (d.hl && 'hl') || d.a + (/^(pd|stk|shp|dsd|dst|pk)$/.test(d.a) ? ':' + d.v.replace(/:[^:]*$/, '') : '') }""")
+    opened = lambda: T("[...document.querySelectorAll('.hsec:not(.shut)')].map(e => e.dataset.sec)")
+    sec = lambda k: pg.locator(f'.hsec[data-sec={k}] .sech').evaluate('e => e.click()')
+    shot = lambda n: len(sys.argv) > 2 and pg.screenshot(path=f'{sys.argv[2]}/hl{n}.png')
+    # ---------- Par 4, default optional details ----------
+    hole(4); check('New hole: Driving outlined, nothing opened', nx() == 'sec:drv' and opened() == [], (nx(), opened()))
+    sec('drv'); check('Driving opened: fairway', nx() == 'fw', nx())
+    tap('fw', 'L'); check('Fairway → the optional block; Approach stays folded', nx() == 'opt:drv' and opened() == ['drv'], (nx(), opened())); shot(1)
+    pg.locator('.optfo[data-v=drv]').evaluate('e => e.click()'); check('Optional details opened: strike is next (tee club is prefilled)', nx() == 'stk:T', nx()); shot(2)
+    tap('stk', 'T:S'); check('Strike → yards left', nx() == 'dl', nx())
+    pg.fill('input[data-hf=dl]', '145'); pg.locator('input[data-hf=dl]').dispatch_event('change'); pg.wait_for_timeout(100)
+    check('Yards left typed: drive distance is worked out, on to Approach', nx() == 'sec:app', nx())
+    sec('app'); check('Approach: distance already set, lie needs confirming', nx() == 'lie', nx())
+    tap('lie', 'R'); check('Lie → result', nx() == 'gir', nx()); tap('gir', 'S'); check('Result → optional block', nx() == 'opt:app', nx())
+    sec('atg'); check('Skipping optional details: opening the next section moves on', nx() == 'gd', nx())
+    tap('gd', 'b'); check('Chip distance → chip lie', nx() == 'gl', nx()); tap('gl', 'R'); check('Chip lie → optional block', nx() == 'opt:atg', nx())
+    sec('put'); check('Putting opened: putts', nx() == 'putts', nx()); tap('putts', 1); check('Putts → first putt distance', nx() == 'pd:0', nx()); shot(3)
+    tap('pd', '0:c'); check('First putt distance → optional block', nx() == 'opt:put', nx())
+    pg.locator('.optfo[data-v=put]').evaluate('e => e.click()'); tap('pk', '0:S'); check('Nothing open after it and nothing required left: no outline', nx() == 0, nx())
+    tap('gir', 'S'); check('Tapping an earlier answer: outline follows from there', nx() == 'opt:app', nx())
+    # ---------- Required left behind ----------
+    hole(4); sec('put'); tap('putts', 2); tap('pd', '0:c'); pg.locator('.optfo[data-v=put]').evaluate('e => e.click()')
+    for _ in range(12):
+        n = nx()
+        if not isinstance(n, str) or n.startswith('sec:'): break
+        T("document.querySelector('.nextq button').click()")
+    check('Past the end: back to the first required one', nx() == 'sec:drv', nx())
+    # ---------- Every optional on ----------
+    hole(4); T("() => window.__SL_TEST.act('opthide', '*all')"); sec('drv'); tap('fw', 'H'); pg.locator('.optfo[data-v=drv]').evaluate('e => e.click()')
+    tap('stk', 'T:S'); check('Shape: carried-over intent skipped, start line next', nx() == 'shp:T:l', nx())
+    tap('shp', 'T:l:O'); check('Then curve', nx() == 'shp:T:o', nx()); tap('shp', T("document.querySelector('.hsec button[data-a=shp][data-v^=\"T:o:\"]').dataset.v"))
+    check('Then dispersion', nx() == 'dsd:T:x', nx()); tap('dsd', 'T:x:L'); check('Side picked: its yards next', nx() == 'dst:T:x', nx())
+    tap('dst', 'T:x:5'); check('Then mental game', nx() == 'mental', nx()); tap('mg', 'T::*:'); check('Then yards left', nx() == 'dl', nx())
+    # ---------- Other pars ----------
+    hole(3, 160); check('Par 3 starts on Approach', nx() == 'sec:app', nx())
+    hole(5, 520); sec('drv'); tap('fw', 'H'); check('Par 5: yards left, keyboard not opened', nx() == 'dl' and T('document.activeElement.tagName') != 'INPUT', nx())
+    check('No tap ever scrolled the page', not any(ys), ys)
+    # ---------- Off, guided ----------
+    hole(4); pg.click('button[data-a=optpanel]'); pg.click('button[data-a=autonext]'); pg.click('.optdone')
+    check('Switched off: no outline', nx() == 0 and T('window.__SL_TEST.state.autoNext') is False)
+    check('Backup carries the switch', '"autoNext":false' in T('window.__SL_TEST.exportText()'))
+    pg.reload(); check('Remembered after reopening', T('window.__SL_TEST.state.autoNext') is False)
+    T("() => { const T = window.__SL_TEST; T.state.autoNext = true; T.act('emode', 'guided'); T.act('optpanel') }")
+    check('Guided: no outline, no switch', nx() == 0 and pg.locator('button[data-a=autonext]').count() == 0)
+    check('No page errors', not errs, errs)
+    br.close()
+srv.terminate()
+print(f'\n{sum(results)}/{len(results)} passed'); sys.exit(0 if all(results) else 1)
