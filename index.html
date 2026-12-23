@@ -549,6 +549,15 @@ main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
    dispersion yards read as a number on an underline next to its side, not as another button. */
 .gmx{gap:3px}.gmc{border:0!important;border-radius:3px;box-shadow:none}.gmc.hit{border:0!important;box-shadow:inset 0 -3px 0 var(--green)}
 input.dval{border:0!important;border-bottom:2px solid var(--ink)!important;border-radius:0!important;background:transparent!important;font:600 22px/1.2 "Geist",sans-serif;font-variant-numeric:tabular-nums;padding:2px 0;min-height:40px;box-shadow:none}
+/* Explainer popup: above the full-screen map (80). */
+details.how:not([id]):not([data-inline])>summary,details[data-pop]>summary{list-style:none}details.how:not([id]):not([data-inline])>summary::-webkit-details-marker,details[data-pop]>summary::-webkit-details-marker{display:none}
+details.how:not([id]):not([data-inline])>summary::before,details[data-pop]>summary::before{content:"ⓘ";margin-right:6px}
+.pop{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.popbg{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 45%,rgba(0,0,0,.4));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fadein .15s ease-out}
+.popbox{position:relative;width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--edge);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.3);animation:fadein .15s ease-out}
+.poph{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 12px 10px 18px}.poph b{display:block;font-size:19px;line-height:1.2;letter-spacing:-.02em;padding-top:6px}.poph span{font-size:12.5px;color:var(--muted)}.popx{flex:none;min-width:44px;min-height:44px;padding:0;font-size:17px}
+.popb{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 18px 18px;font-size:14px;line-height:1.5}.popb .sub{font-size:14px;color:var(--ink);margin:0}
+body.poplock{overflow:hidden}
 /* Light / dark toggle: in the tab bar on every screen, and in the full-screen map's top bar (which covers the tab bar). */
 .thm{display:inline-flex;align-items:center;justify-content:center;gap:8px}.thm svg{flex:none}
 @media (max-width:1099px){nav .thm{flex:0 0 44px;color:var(--ink);padding:0;border-left:1px solid var(--line)}nav .thm span{display:none}nav button{letter-spacing:0;padding:0 1px;min-width:0;font-size:clamp(8.5px,2.5vw,10px)}}
@@ -3509,7 +3518,7 @@ function histTable(list){
 function backupHelp(){
   const cloud=!!FB_CFG,share=!!navigator.share;
   const li=a=>a.filter(Boolean).map(x=>`<li>${x}</li>`).join('');
-  let s='<details class="sub" style="margin:14px 0 4px"><summary><b>How backups work, and how to recover your data</b></summary><div style="margin-top:8px">';
+  let s='<details class="sub" data-pop style="margin:14px 0 4px"><summary><b>How backups work, and how to recover your data</b></summary><div style="margin-top:8px">';
   s+='<h3 style="font-size:15px;margin:10px 0 4px">Where your data is kept</h3><ol style="padding-left:18px;margin:0">'+li([
     '<b>On this device.</b> Every hole you save is written at once to this browser\'s storage for this site, so the app works with no signal. This copy is lost if you clear website data in your browser settings, use Private Browsing, or remove the app (deleting the Home Screen icon can erase it).',
     cloud&&'<b>In your account, when signed in.</b> A moment after each save, the round is copied to your account in Google Firebase (Cloud Firestore). Each round is stored on its own; your settings (courses, bag, benchmark edits and the list of rounds you deleted) are stored together. Only your signed-in account can read or change them.',
@@ -3831,7 +3840,7 @@ function cdOut(){
   if(!top.length)return A.feel?s:s+'<div class="flag">No club and shot in your bag finishes near this distance. Check your carries under My bag.</div>';
   s+=top.map((o,i)=>cdOpt(o,i+(A.feel?1:0))).join('');
   const more=A.list.filter(o=>!top.includes(o)).slice(0,6);
-  if(more.length)s+=`<details class="how"><summary>More options</summary><div class="sub">${more.map(o=>`${esc(o.club)} · ${esc(o.s.n)}: finishes ${cdSide(o.mu,'short','long')}, aim ${Math.round(o.aim)===0?'at target':cdYd(o.aim)+(o.aim<0?' L':' R')}`).join('<br>')}</div></details>`;
+  if(more.length)s+=`<details class="how" data-inline><summary>More options</summary><div class="sub">${more.map(o=>`${esc(o.club)} · ${esc(o.s.n)}: finishes ${cdSide(o.mu,'short','long')}, aim ${Math.round(o.aim)===0?'at target':cdYd(o.aim)+(o.aim<0?' L':' R')}`).join('<br>')}</div></details>`;
   return s;
 }
 function viewCaddy(){
@@ -4209,17 +4218,18 @@ function act(a,v){
 /* ---------- Render ---------- */
 // Dashboard on wide screens: pack cells like masonry. The grid has 4px rows; each cell spans enough rows for its own height,
 // so short stat tiles tuck under each other next to tall sections instead of stretching to their height. No effect on phones.
-// Dashboard layout module: a number tile is 112px tall plus an 8px gap = 120px. Every section is grown to a whole number of
-// modules (k x 120 - 8), so a stack of k tiles beside it starts at its top edge and ends exactly at its bottom edge. The grid
-// has 4px rows (one module = 30 rows) and packs densely, on phones and desktop alike.
+// Number tiles are 112px + an 8px gap = 120px, so they line up with each other. Sections take exactly the height of their content
+// (no rounding up: that left empty space at the bottom of the box). The grid has 4px rows and packs densely, on phones and desktop.
 const DMOD=120,DGAP=8;
 function packDash(){
   const g=document.querySelector('.dgrid');if(!g)return;
   const cs=[...g.querySelectorAll('.dcell')];
   cs.forEach(c=>{c.style.gridRowEnd='';c.style.minHeight=''});
   const hs=cs.map(c=>c.getBoundingClientRect().height); // measure all first: one layout pass
-  cs.forEach((c,i)=>{const k=Math.max(1,Math.ceil((hs[i]+DGAP)/DMOD));if(!c.classList.contains('dstat'))c.style.minHeight=(k*DMOD-DGAP)+'px';c.style.gridRowEnd='span '+(k*DMOD/4)});
+  cs.forEach((c,i)=>{c.style.gridRowEnd='span '+(c.classList.contains('dstat')?DMOD/4:Math.ceil((hs[i]+DGAP)/4))});
 }
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>packDash()); // text heights change when the web font arrives
+document.addEventListener('toggle',e=>{if(e.target.closest&&e.target.closest('.dgrid'))packDash()},true); // Totals and other inline folds: refit the box
 window.addEventListener('resize',()=>{clearTimeout(packDash.t);packDash.t=setTimeout(packDash,120)});
 function render(){
   const app=document.getElementById('app');if(!app)return;
@@ -4236,7 +4246,27 @@ function render(){
   const nv={quick:'play',about:'bench',stats:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
 }
 document.addEventListener('click',e=>{const sb=e.target.closest('.cdsb');if(sb){cdStep(sb);return}if(e.target.closest('svg.hmap'))return;const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.finishAsk)act('finishx')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.finishAsk&&!popEl)act('finishx')});
+// Explainers (How this works, Definitions, Sources, ...) open in a popup over a blurred page instead of expanding in place. Every
+// details.how is one unless it holds inputs (has an id) or is marked data-inline (results, not an explanation); data-pop opts others
+// in. The popup lives outside #app, so a render behind it (cloud sync, GPS) leaves it open.
+const POPS='details.how:not([id]):not([data-inline]),details[data-pop]';
+let popEl=null,popFrom=null;
+function popClose(){if(!popEl)return;popEl.remove();popEl=null;document.body.classList.remove('poplock');if(popFrom&&popFrom.isConnected)popFrom.focus({preventScroll:true});popFrom=null}
+function popOpen(d){
+  popClose();const sm=d.querySelector('summary'),txt=e=>{const c=e.cloneNode(true);c.querySelectorAll('button').forEach(x=>x.remove());return c.textContent.trim()};
+  const st=txt(sm),gen=/^How this works/.test(st),hs=gen?[...document.querySelectorAll('#app h2,#app h3')].filter(h=>h.compareDocumentPosition(d)&4):[],hd=hs.length?txt(hs[hs.length-1]):'';
+  popEl=document.createElement('div');popEl.className='pop';
+  popEl.innerHTML=`<div class="popbg"></div><div class="popbox" role="dialog" aria-modal="true" aria-labelledby="pop-h"><div class="poph"><div><b id="pop-h">${esc(hd||st)}</b>${hd?`<span>${esc(st)}</span>`:''}</div><button class="tog popx" aria-label="Close">✕</button></div><div class="popb"></div></div>`;
+  const b=popEl.querySelector('.popb');[...d.childNodes].forEach(n=>{if(n!==sm)b.appendChild(n.cloneNode(true))});b.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+  document.body.appendChild(popEl);document.body.classList.add('poplock');popFrom=sm;popEl.querySelector('.popx').focus({preventScroll:true});
+}
+document.addEventListener('click',e=>{
+  if(popEl){if(e.target.closest('.popbg,.popx')){e.stopPropagation();popClose()}else if(e.target.closest('.pop [data-a]'))popClose();return} // a source link inside closes it, then goes there
+  const sm=e.target.closest('summary');if(sm&&sm.parentElement.matches(POPS)){e.preventDefault();popOpen(sm.parentElement)}
+},true);
+document.addEventListener('keydown',e=>{if(!popEl)return;if(e.key==='Escape'){e.stopPropagation();popClose()}
+  else if(e.key==='Tab'){const f=[...popEl.querySelectorAll('button,a[href]')],i=f.indexOf(document.activeElement),n=e.shiftKey?i-1:i+1;if(n<0||n>=f.length){e.preventDefault();f[n<0?f.length-1:0].focus()}}},true);
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.bk){

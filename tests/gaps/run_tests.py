@@ -170,8 +170,8 @@ with sync_playwright() as pw:
     check('Overview: method notes collapsed, takeaways visible', '95% range' not in body and 'split covers' not in body and 'Why a range at all' not in body
           and pg.locator('details.how').count() > 0 and pg.locator('details.how[open]').count() == 0)
     pg.locator('details.how', has_text='95% range').first.locator('summary').click()
-    check('Opening How this works reveals the method', '95% range' in pg.inner_text('body'))
-    pg.locator('details[open] button[data-v="stats"]').first.click()
+    check('Opening How this works reveals the method', '95% range' in pg.inner_text('.popb') and pg.locator('details.how[open]').count() == 0)
+    pg.locator('.pop button[data-v="stats"]').first.click()
     body = pg.inner_text('body')
     check('How to read ± opens Reference → Reading ±', 'Reading the ± ranges' in body and 'clustered by round' in body and 'Benchmarks' in body)
     check('Reference nav stays highlighted', pg.locator('nav button.on').get_attribute('data-v') == 'bench')

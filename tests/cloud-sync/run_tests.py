@@ -108,7 +108,7 @@ with sync_playwright() as pw:
     # Backup before deleting, via the Export button (also checks the in-app help renders).
     pg.click('button[data-a=export]'); backup = pg.input_value('#io')
     check('backup: export contains both rounds', '"id":"r1"' in backup and '"id":"r2"' in backup)
-    pg.click('details summary'); body = pg.inner_text('body')
+    pg.click('details summary'); body = pg.inner_text('body'); pg.keyboard.press('Escape')
     check('help: explanation and steps shown in History', all(t in body for t in ['Where your data is kept', 'Back up manually', 'Recover your data', 'Deleting syncs too', 'Import from file']))
     pathlib.Path('/tmp/sltest/backup.json').write_text(backup)
     # Delete a round here: removed from the cloud and recorded in settings.

@@ -1,0 +1,42 @@
+"""Explainers (How this works, Definitions, Sources, ...) open in a popup over a blurred page on every screen, never in place.
+Needs: pip install playwright && playwright install chromium. Usage from the repo root: python3 tests/explain/run_tests.py ."""
+import re, subprocess, sys, time, pathlib
+from playwright.sync_api import sync_playwright
+REPO = pathlib.Path(sys.argv[1]).resolve()
+SETUP = re.search(r'SETUP = """(.*?)"""', (REPO / 'tests/slices/run_tests.py').read_text(), re.S).group(1)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8773', '--bind', '127.0.0.1', '-d', str(REPO)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1)
+results = []
+def check(name, ok, detail=''):
+    results.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if not ok else ''))
+with sync_playwright() as pw:
+    br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8773/'); pg.evaluate(SETUP); T = lambda js: pg.evaluate(js)
+    subs = T("[...document.querySelectorAll('.atabs button[data-a=sub]')].map(b => b.dataset.v)"); total = 0
+    for view, sub in [('summary', x) for x in subs] + [('caddy', None), ('hist', None), ('bench', None), ('stats', None), ('about', None), ('shot', None)]:
+        T(f"() => {{ const T = window.__SL_TEST; T.state.view = '{view}'; {f'T.state.sub = {sub!r};' if sub else ''} T.render() }}")
+        r = T("""() => { const bad = [], D = [...document.querySelectorAll('details.how:not([id]):not([data-inline]),details[data-pop]')];
+          for (const d of D) { const n = d.querySelector('summary').textContent, h = document.body.scrollHeight; d.querySelector('summary').click(); const p = document.querySelectorAll('.pop');
+            const b = p[0] && p[0].querySelector('.popbox').getBoundingClientRect();
+            if (p.length !== 1 || d.open || !p[0].querySelector('.popb').textContent.trim() || b.top < 0 || b.bottom > innerHeight || b.right > innerWidth || document.body.scrollHeight !== h) bad.push(n);
+            document.querySelector('.popx') && document.querySelector('.popx').click(); if (document.querySelector('.pop')) bad.push('stays open: ' + n) }
+          return [D.length, bad, [...document.querySelectorAll('details')].filter(d => /how (this|it|the|backups)|method|definition/i.test(d.querySelector('summary').textContent) && !D.includes(d)).length] }""")
+        total += r[0]; check(f'{view} {sub or ""}: {r[0]} explainers, all as popups', not r[1] and r[2] == 0, r)
+    check('Explainers were found', total > 20, total)
+    T("() => { const T = window.__SL_TEST; T.state.view = 'summary'; T.state.sub = 'dash'; T.render() }")
+    s = pg.locator('.dcell details.how summary').first; s.click()
+    check('Background blurred, page behind cannot scroll', 'blur' in T("(() => { const c = getComputedStyle(document.querySelector('.popbg')); return c.backdropFilter || c.webkitBackdropFilter })()") and T("getComputedStyle(document.body).overflow") == 'hidden')
+    check('Titled with its section', pg.inner_text('#pop-h') not in ('', 'How this works'), pg.inner_text('#pop-h'))
+    T("window.__SL_TEST.render()"); check('A redraw behind it leaves it open', pg.locator('.pop').count() == 1)
+    pg.mouse.click(195, 20); check('Tap outside closes', pg.locator('.pop').count() == 0 and T("getComputedStyle(document.body).overflow") != 'hidden')
+    s.click(); pg.keyboard.press('Escape'); check('Escape closes', pg.locator('.pop').count() == 0)
+    s.focus(); pg.keyboard.press('Enter'); check('Opens from the keyboard', pg.locator('.pop').count() == 1); pg.click('.popx')
+    T("() => { const T = window.__SL_TEST; T.state.sub = 'break'; T.render() }")
+    i = T("[...document.querySelectorAll('details.how')].findIndex(d => d.querySelector('[data-a=src]'))")
+    if i >= 0:
+        pg.locator('details.how').nth(i).locator('summary').click(); pg.locator('.pop [data-a=src]').first.click()
+        check('A source link inside closes it and goes to the source', pg.locator('.pop').count() == 0 and T("window.__SL_TEST.state.view") == 'about')
+    check('No page errors', not errs, errs)
+    br.close()
+srv.terminate()
+print(f'\n{sum(results)}/{len(results)} passed'); sys.exit(0 if all(results) else 1)

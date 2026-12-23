@@ -161,7 +161,7 @@ with sync_playwright() as pw:
     check('Sources list the caddy references', all(x in ab for x in ['PGA TOUR Averages', 'R22-01', 'Bearman & Harvey', 'Lyu, Kensrud', 'Rules of Equipment, Part 4', 'Normalization feature', 'Foresight', 'Golf Australia', 'Rice', 'CaddieHQ']))
     check('Own-methods note covers the caddy', 'in the Caddy' in ab)
     pg.click('nav button[data-v=caddy]'); pg.click('button[data-a=cdsub][data-v=shot]'); pg.click('summary:has-text("How the caddy works")')
-    pg.locator('#cdout ~ details button.cite').first.click()
+    pg.locator('.pop button.cite').first.click()
     check('Caddy citation jumps to Sources', T("window.__SL_TEST.state.view") == 'about' and T("window.__SL_TEST.state.srcHl") == 'cdtour')
     # ---------- − / + steppers ----------
     T("() => { const T = window.__SL_TEST; T.state.caddy = null; T.state.cdSit = null; T.state.view = 'caddy'; T.state.cdSub = 'shot'; T.render() }")

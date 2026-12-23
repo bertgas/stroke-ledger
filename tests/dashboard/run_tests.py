@@ -116,8 +116,10 @@ with sync_playwright() as pw:
         check(f'{W}px: all number tiles identical in size (incl. one set to full width, one with no value)', len(set(sz)) == 1 and len(sz) == 6, sz)
         cells = pg.evaluate("""() => { const g = document.querySelector('.dgrid').getBoundingClientRect().top;
             return [...document.querySelectorAll('.dgrid .dcell')].map(c => { const b = c.getBoundingClientRect(); return [Math.round(b.top - g), Math.round(b.height)] }) }""")
-        check(f'{W}px: every tile and section starts on the 120px module and is a whole number of modules tall (stacks align top and bottom)',
-              all(t % 120 == 0 and (h + 8) % 120 == 0 for t, h in cells), cells)
+        check(f'{W}px: boxes fit their content: no dead space at the bottom, nothing overlaps',
+              pg.evaluate("""() => { const C = [...document.querySelectorAll('.dgrid .dcell')], R = C.map(c => c.getBoundingClientRect());
+                return C.every((c, i) => c.classList.contains('dstat') || R[i].bottom - Math.max(...[...c.children].map(x => x.getBoundingClientRect().bottom)) <= 20)
+                  && R.every((a, i) => R.every((b, j) => i >= j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)) }"""), cells)
         if W == 390:
             rows = pg.evaluate("[...document.querySelectorAll('.dgrid .dcell')].map(c => [c.classList.contains('dstat') ? 't' : 's', Math.round(c.getBoundingClientRect().top)])")
             singles = [y for k, y in rows if k == 't' and sum(1 for k2, y2 in rows if k2 == 't' and y2 == y) == 1]
