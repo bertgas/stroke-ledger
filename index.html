@@ -586,7 +586,7 @@ main[data-view=caddy] .panel,#bagsheet .panel{padding:5px 10px;margin-bottom:5px
 /* Analysis: dense layout */
 .hx{display:flex;align-items:center;gap:8px}.hx>details{margin:0 0 0 auto!important;flex:none}
 .hxr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;margin:2px 0 6px}.hxr details{margin:0!important}
-tr[hidden]{display:none!important}
+main[data-view=summary] [hidden]{display:none!important}.ascope{display:flex;align-items:center;gap:5px}.chip.solid{margin-left:auto;flex:none;white-space:nowrap;padding:0 9px!important;font-size:12.5px;border-style:dashed}@media (max-width:1099px){.tfz .ascope .chip:not(.solid){padding:0 10px;font-size:13px}}.tooe{display:block;margin-top:6px}.chip.solid.on{border-style:solid;background:var(--green-soft);border-color:var(--green);color:var(--green)}.solidn{margin-top:10px!important}
 .dstat .dtv{font-size:26px;line-height:1.1;margin:1px 0}.dstat .dsub{font-size:11.5px;line-height:1.2}.dstat .dlab{line-height:1.25}
 main[data-view=summary] .sebrow{grid-template-columns:134px 1fr 68px;font-size:12px}main[data-view=summary] .brow{padding:1px 0}
 main[data-view=summary] table:not(.dense) td{padding-top:1px;padding-bottom:1px}main[data-view=summary] table tr.grp td{padding-top:4px}main[data-view=summary] .wcell>:last-child,main[data-view=summary] .dcell>:last-child,main[data-view=summary] .cardg{margin-bottom:0}
@@ -1131,7 +1131,7 @@ function save(){saveLocal();schedPush()}
 let db=null,ready=false,syncedSig={},pushT=null,pushing=false,again=false,retryT=null,syncGen=0,unsubSnap=null,queuedW=0;
 const rsig=r=>JSON.stringify(r,(k,v)=>k==='u'?undefined:v);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const metaOf=()=>({entryHide:Array.isArray(state.entryHide)?state.entryHide:null,entryMode:state.entryMode||null,autoNext:typeof state.autoNext==='boolean'?state.autoNext:null,bag:state.bag||null,bagV:2,abag:null,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[],caddy:state.caddy||null,woMental:!!state.woMental});
+const metaOf=()=>({entryHide:Array.isArray(state.entryHide)?state.entryHide:null,entryMode:state.entryMode||null,autoNext:typeof state.autoNext==='boolean'?state.autoNext:null,bag:state.bag||null,bagV:2,abag:null,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[],caddy:state.caddy||null,solid:!!state.solid,woMental:!!state.woMental});
 function setSync(st,msg){
   const el=document.getElementById('sync');if(!el)return;
   const T={off:'',busy:'Syncing…',ok:'Synced',queued:'Saved on this device; will sync when back online',err:'Not synced yet: saved on this device, retrying'};
@@ -1180,6 +1180,7 @@ function mergeMeta(m){
   if(!(state.focus&&state.focus.length)&&Array.isArray(m.focus))state.focus=m.focus;
   if(!state.bagHide&&m.bagHide&&typeof m.bagHide==='object')state.bagHide=m.bagHide;
   if(!Array.isArray(state.entryHide)&&Array.isArray(m.entryHide))state.entryHide=m.entryHide;
+  if(state.solid==null&&typeof m.solid==='boolean')state.solid=m.solid;
   if(state.woMental==null&&typeof m.woMental==='boolean')state.woMental=m.woMental;
   if(!state.entryMode&&(m.entryMode==='all'||m.entryMode==='guided'))state.entryMode=m.entryMode;
   if(typeof state.autoNext!=='boolean'&&typeof m.autoNext==='boolean')state.autoNext=m.autoNext;
@@ -1386,16 +1387,18 @@ const sg=(v,dec)=>{const r=+v.toFixed(dec);return (r>0?'+':r<0?'−':'')+Math.ab
 // are too few to have one; undefined = a figure with no ± by design (mental game gaps), colored by sign. n = shots behind it.
 // Totals and per-18 figures use the same shots as their per-shot average, so they take the same verdict.
 const CLR_N=5;
-const clsE=(v,e,t,n)=>v==null?'':(n!=null&&n<CLR_N)||e===null||e===0||(e!==undefined&&Math.abs(v)<e)?'nz':cls(v,t);
+// 'few' on top of 'nz' = the ± is also too wide to say "about level", so the Enough data filter hides it. lim = the widest useful ±.
+const LIM={shot:.15,p18:1.5,hole:.2,pct:15}; // strokes per shot, per 18, per hole; percentage points (this app's own cutoffs)
+const clsE=(v,e,t,n,lim)=>v==null?'':(n!=null&&n<CLR_N)||e===null||e===0||(e!==undefined&&Math.abs(v)<e)?'nz'+(!e||(n!=null&&n<CLR_N)||e>(lim??(t===.02?LIM.shot:LIM.p18))?' few':''):cls(v,t);
 // Same rule for a percentage: k of n against benchmark b (%), using the 95% Wilson range. d 'lo' = lower is better.
 const wilson=(k,n)=>{const z=1.96,p=k/n,q=z*z/n,m=(p+q/2)/(1+q),h=z*Math.sqrt(p*(1-p)/n+q/(4*n))/(1+q);return[(m-h)*100,(m+h)*100]};
-const clsP=(k,n,b,d)=>{if(!n||b==null)return 'neu';if(n<CLR_N)return 'nz';const[lo,hi]=wilson(k,n);return b>=lo&&b<=hi?'nz':(b<lo)===(d!=='lo')?'good':'bad'};
+const clsP=(k,n,b,d)=>{if(!n||b==null)return 'neu';if(n<CLR_N)return 'nz few';const[lo,hi]=wilson(k,n);return b>=lo&&b<=hi?'nz'+((hi-lo)/2>LIM.pct?' few':''):(b<lo)===(d!=='lo')?'good':'bad'};
 // Comparison table and dashboard tiles. Averages (putts, penalties, score by par) take their ± from the holes behind them.
 function metCls(c,m,b){
-  const v=c.m[m.id],[k,n]=c.cnt[m.id]||[0,0];if(v==null||b==null||+(v-b).toFixed(m.dec)===0)return 'neu';
-  if(m.u==='%')return clsP(k,n,b,m.d);
+  const v=c.m[m.id],[k,n]=c.cnt[m.id]||[0,0];if(v==null||b==null)return 'neu';const same=x=>+(v-b).toFixed(m.dec)===0&&!/few/.test(x)?'nz':x; // shown as 0: about level
+  if(m.u==='%')return same(clsP(k,n,b,m.d));
   const H=c.hs.map(x=>x.r.holes[x.i]),a=m.id==='ppg'?H.filter(girReg).map(h=>h.putts):m.id==='putts18'?H.map(h=>h.putts*18):m.id==='pen18'?H.map(h=>(h.pen||0)*18):H.filter(h=>h.par===+m.id[1]).map(h=>h.score);
-  return clsE(m.d==='lo'?b-v:v-b,sgPm(a),0,a.length);
+  return same(clsE(m.d==='lo'?b-v:v-b,sgPm(a),0,a.length,{putts18:1.5,pen18:.75,ppg:.15}[m.id]||.25));
 }
 const cls=(v,t)=>v>(t===undefined?0.05:t)?'good':v<-(t===undefined?0.05:t)?'bad':'neu';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -2757,7 +2760,7 @@ function trend(tier){
 function proxTable(c,title,rows,nLab,hasP){
   let s=`<h3>${title}</h3><table class="dense"><thead><tr><th>Bucket</th><th>${nLab}</th><th>You</th>${hasP?'<th>Pers</th>':''}<th>Base</th><th>Tour</th><th>vs Base</th></tr></thead><tbody>`;
   rows.forEach(r=>{
-    const cl=r.you==null?'neu':clsE(r.base-r.you,sgPm(r.v),0,r.n),d=r.you==null?null:r.base-r.you;
+    const cl=r.you==null?'neu':clsE(r.base-r.you,sgPm(r.v),0,r.n,r.base*.2),d=r.you==null?null:r.base-r.you;
     s+=`<tr class="${r.n?'':'dim'}"><td>${r.l}</td><td>${r.n}</td><td class="${cl}"><b>${r.you==null?'–':r.you.toFixed(1)+"'"}</b></td>${hasP?`<td>${r.pers==null?'–':r.pers.toFixed(1)+"'"}</td>`:''}<td>${r.base.toFixed(1)}'</td><td>${r.tour.toFixed(1)}'</td><td class="${cl}">${r.n?sg(d,1)+"'":'–'}</td></tr>`;
   });
   return s+'</tbody></table>';
@@ -2782,7 +2785,7 @@ function distTable(c,tier,title,rows,nLab,youLab,hasP){
   let s=`<h3>${title}</h3><table class="dense"><thead><tr><th>Bucket</th><th>${nLab}</th><th>${youLab}</th>${hasP?'<th>Pers</th>':''}<th>${isT?'Tour':TS[tier]}</th>${isT?'':'<th>Tour</th>'}<th>SG /18</th></tr></thead><tbody>`;
   rows.forEach(r=>{
     const cl=r.you==null?'neu':clsP(r.k,r.n,r.base),e=sgPm(r.v),e18=e==null?null:e*r.v.length*c.k;
-    s+=`<tr class="${r.n?'':'dim'}"><td>${r.l}</td><td>${r.n}</td><td class="${cl}"><b>${r.you==null?'–':r.you.toFixed(0)+'%'}</b>${state.showCnt&&r.n?`<span class="cn">${r.k}/${r.n}</span>`:''}</td>${hasP?`<td>${r.pers==null?'–':r.pers.toFixed(0)+'%'}</td>`:''}<td>${r.base.toFixed(0)}%</td>${isT?'':`<td>${r.tour.toFixed(0)}%</td>`}<td class="${r.v.length?clsE(r.sg*c.k,e18,undefined,r.v.length):'neu'}">${r.v.length?sg(r.sg*c.k,1):'–'}${e18!=null&&r.v.length>=CLR_N?`<span class="cn">±${e18.toFixed(1)}</span>`:''}</td></tr>`;
+    s+=`<tr class="${r.n?'':'dim'}"><td>${r.l}</td><td>${r.n}</td><td class="${cl}"><b>${r.you==null?'–':r.you.toFixed(0)+'%'}</b>${state.showCnt&&r.n?`<span class="cn">${r.k}/${r.n}</span>`:''}</td>${hasP?`<td>${r.pers==null?'–':r.pers.toFixed(0)+'%'}</td>`:''}<td>${r.base.toFixed(0)}%</td>${isT?'':`<td>${r.tour.toFixed(0)}%</td>`}<td class="${r.v.length?clsE(r.sg*c.k,e18,undefined,r.v.length,e!=null&&e<=LIM.shot?1e9:0):'neu'}">${r.v.length?sg(r.sg*c.k,1):'–'}${e18!=null&&r.v.length>=CLR_N?`<span class="cn">±${e18.toFixed(1)}</span>`:''}</td></tr>`;
   });
   return s+'</tbody></table>';
 }
@@ -2813,14 +2816,14 @@ const expSc=t=>{const B=bench(t);return 4*B.s3+10*B.s4+4*B.s5};
 function lvPanel(rs){
   const cs=TIERS.map(t=>calc(rs,t));if(!cs[0])return '';
   const E=TIERS.map(expSc);
-  const cats=[['Overall',c=>c.sg.tot],['Off the tee',c=>c.sg.ott],['Approach*',c=>c.sg.app+c.sg.appArg],['Around the green',c=>c.sg.arg],['Putting',c=>c.sg.putt]];
+  const cats=[['Overall',c=>c.sg.tot,'tot'],['Off the tee',c=>c.sg.ott,'ott'],['Approach*',c=>c.sg.app+c.sg.appArg,'app'],['Around the green',c=>c.sg.arg,'arg'],['Putting',c=>c.sg.putt,'putt']];
   let s='<h3>Plays like (handicap level by area)</h3><table class="dense"><thead><tr><th>Area</th><th>Level</th><th>≈ Score</th></tr></thead><tbody>';
-  cats.forEach(([l,f])=>{const v=cs.map(f);let lv,sc=null;
+  cats.forEach(([l,f,ck])=>{const v=cs.map(f),ce=cs[0].ci[ck];let lv,sc=null;
     if(v.every(x=>Math.abs(x)<1e-9))lv='No data';
     else{const i=v.findIndex(x=>x>=0);
       if(i===0){lv='Tour';sc=E[0]}else if(i===1){lv='Better than scratch';sc=E[1]}else if(i<0)lv='25+';
       else{const fr=-v[i-1]/(v[i]-v[i-1]);lv=(HCP[i-1]+fr*(HCP[i]-HCP[i-1])).toFixed(1);sc=E[i-1]+fr*(E[i]-E[i-1])}}
-    s+=`<tr><td>${l}</td><td><b>${lv}</b></td><td>${sc==null?'–':sc.toFixed(0)}</td></tr>`});
+    s+=`<tr data-few="${cs[0].n<SOLID_C||ce==null||ce>2*LIM.p18?1:0}"><td>${l}</td><td><b>${lv}</b></td><td>${sc==null?'–':sc.toFixed(0)}</td></tr>`});
   return s+'</tbody></table><details class="how"><summary>How this works · ⚠ estimates</summary><div class="sub">Level = the handicap tier where your strokes gained in that area crosses zero, interpolated between tiers. ≈ Score = expected 18-hole score at that level (rating 72, slope 113), from the par 3/4/5 averages. *Approach includes unsplit short game. <b>⚠ Unverified:</b> the handicap-tier baselines behind this are mostly estimates (E/I in Benchmarks), so levels and scores are directional only.</div></details>';
 }
 const T5L={p5:'Bogey+ on a par 5',dbl:'Double bogey or worse',three:'3-putt or worse',b150:'Bogey+ inside 150 yds (9-iron or less)',ud:'Blown easy save (2+ chips)'};
@@ -2863,12 +2866,12 @@ function acTable(c){
   let t='<h3>Approach by club</h3><table class="dense"><thead><tr><th>Club</th><th>Shots</th><th>Avg yds</th><th>GIR</th><th>Prox</th><th>Miss</th><th>SG/shot</th></tr></thead><tbody>';
   const G2=clubSg(c);
   ks.forEach(k=>{const q=c.acl[k],miss=['L','R','S','O'].filter(x=>q[x]).sort((a,b)=>q[b]-q[a])[0];
-    t+=`<tr class="${q.n<5?'dim':''}"><td>${esc(clubName(k))}</td><td>${q.n}</td><td>${q.yx<q.n?'≈':''}${Math.round(q.ysum/q.n)}</td><td>${Math.round(q.gir/q.n*100)}%<span class="cn">${q.gir}/${q.n}</span></td><td>${q.pn?Math.round(q.psum/q.pn)+' ft':'–'}</td><td>${miss?{L:'Left',R:'Right',S:'Short',O:'Long'}[miss]+' '+q[miss]:'–'}</td><td class="${q.sgn?clsE(q.sg/q.sgn,sgPm((G2[k]||{a:[]}).a)):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${q.sgn&&q.sgn<q.n?`<span class="cn">n${q.sgn}</span>`:''}</td></tr>`});
+    t+=`<tr class="${q.n<5?'dim':''}"><td>${esc(clubName(k))}</td><td>${q.n}</td><td>${q.yx<q.n?'≈':''}${Math.round(q.ysum/q.n)}</td><td>${Math.round(q.gir/q.n*100)}%<span class="cn">${q.gir}/${q.n}</span></td><td>${q.pn?Math.round(q.psum/q.pn)+' ft':'–'}</td><td>${miss?{L:'Left',R:'Right',S:'Short',O:'Long'}[miss]+' '+q[miss]:'–'}</td><td class="${q.sgn?clsE(q.sg/q.sgn,sgPm((G2[k]||{a:[]}).a),undefined,undefined,LIM.shot):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${q.sgn&&q.sgn<q.n?`<span class="cn">n${q.sgn}</span>`:''}</td></tr>`});
   return t+'</tbody></table><details class="how"><summary>How this works</summary><div class="sub">Avg yds uses the exact yardage when known (par 3 tee yardage, or yards left when the approach was the 2nd shot); ≈ = some shots counted at their distance-bucket midpoint. Prox = first-putt distance on greens hit (bucket midpoint). Miss = most common miss direction. SG/shot is approach strokes gained where the hole could be split. Rows under 5 shots are dimmed.</div></details>';
 }
 function ssTable(c){
   const a=c.ssd[1],b=c.ssd[0];if(!a.n&&!b.n)return '';
-  const row=(l,q,z)=>`<tr class="${q.n<5?'dim':''}"><td>${l}</td><td>${q.n}</td><td>${q.n?Math.round(q.ud/q.n*100)+'%':'–'}</td><td>${q.sgn?Math.round(q.exp/q.sgn)+'%':'–'}</td>${(e=>`<td class="${q.sgn?clsE(q.sg/q.sgn,e):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`)(sgPm(c.sh.filter(x=>x.c==='arg'&&x.sg!=null&&x.ss!=null&&!!x.ss===z).map(x=>x.sg)))}</tr>`;
+  const row=(l,q,z)=>`<tr class="${q.n<5?'dim':''}"><td>${l}</td><td>${q.n}</td><td>${q.n?Math.round(q.ud/q.n*100)+'%':'–'}</td><td>${q.sgn?Math.round(q.exp/q.sgn)+'%':'–'}</td>${(e=>`<td class="${q.sgn?clsE(q.sg/q.sgn,e,undefined,undefined,LIM.shot):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`)(sgPm(c.sh.filter(x=>x.c==='arg'&&x.sg!=null&&x.ss!=null&&!!x.ss===z).map(x=>x.sg)))}</tr>`;
   return '<h3>Around the green: short-sided</h3><table class="dense"><thead><tr><th></th><th>Shots</th><th>U&D</th><th>Baseline U&D</th><th>SG/shot</th></tr></thead><tbody>'+row('Short-sided',a,true)+row('Not short-sided',b,false)+'</tbody></table><details class="how"><summary>How this works</summary><div class="sub">Only missed greens where you answered Short-sided. The baseline (distance × lie) does not know about short-siding, so short-sided chips will read worse than they are: the gap between the two rows is the cost of the miss location, which belongs to the approach, not the chip.</div></details>';
 }
 // Strokes gained by club: tee shots (by tee club, par 4/5) and approaches (by approach club, incl. par 3 tee shots), from the shot log.
@@ -2876,7 +2879,7 @@ function ssTable(c){
 // Strokes gained by strike quality, per category, plus mishit types. From the shot log; SG/shot ± 95% range; per 18 = total scaled to 18 holes.
 const SCAT=[['ott','Driving','T'],['app','Approach','A'],['arg','Around the green','G'],['putt','Putting',null]];
 function sgRow(l,a0,k,cls0){const a=a0.filter(x=>x.sg!=null).map(x=>x.sg),m=sgPer(a),e=sgPm(a),t=a.reduce((p,x)=>p+x,0);
-  return `<tr class="${cls0||''}${a0.length<5?' dim':''}"><td>${l}</td><td>${a0.length}</td><td class="${clsE(m,e,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td><td class="${a.length?clsE(t*k,e==null?null:e*a.length*k):''}">${a.length?sg(t*k,2):'–'}</td></tr>`}
+  return `<tr class="${cls0||''}${a0.length<5?' dim':''}"><td>${l}</td><td>${a0.length}</td><td class="${clsE(m,e,0.02)}">${m==null?'–':sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td><td class="${a.length?clsE(t*k,e==null?null:e*a.length*k,undefined,undefined,0):''}">${a.length?sg(t*k,2):'–'}</td></tr>`}
 // Shot shape: intent vs outcome for drives and approaches, from the shot log. Execution classes need start line, intent and curve.
 function shapeTable(c){
   const cats=[['ott','Driving'],['app','Approach']].filter(([k])=>c.sh.some(x=>x.c===k&&x.sp));
@@ -3012,7 +3015,7 @@ function clubSgTable(c){
   let tot=0;
   const all=[],e18=a=>{const e=sgPm(a);return e==null?null:e*a.length*c.k};
   ks.forEach(k=>{const q=g[k];all.push(...q.t,...q.a);const sum=q.t.concat(q.a).reduce((x,y)=>x+y,0),p18=sum*c.k;tot+=p18;const n=q.t.length+q.a.length;
-    t+=`<tr class="${n<5?'dim':''}"><td>${esc(clubName(k))}</td>${cell(q.t,q.tn)}${cell(q.a,q.an)}<td class="${n?clsE(p18,e18(q.t.concat(q.a))):''}"><b>${n?sg(p18,2):'–'}</b></td></tr>`});
+    t+=`<tr class="${n<5?'dim':''}"><td>${esc(clubName(k))}</td>${cell(q.t,q.tn)}${cell(q.a,q.an)}<td class="${n?clsE(p18,e18(q.t.concat(q.a)),undefined,undefined,0):''}"><b>${n?sg(p18,2):'–'}</b></td></tr>`});
   t+=`</tbody><tfoot><tr><td>All clubs</td><td colspan="4"></td><td class="${clsE(tot,e18(all))}"><b>${sg(tot,2)}</b></td></tr></tfoot></table></div>`;
   return t+'<details class="how"><summary>How this works</summary><div class="sub">Tee = par 4 and 5 tee shots by tee club; Appr. = shots at the green by approach club (par 3 tee shots count here). SG/shot = average strokes gained per shot with a ± 95% range (grey = within that range of zero; '+howPm()+'); "sg n" = shots with enough data for strokes gained when fewer than all. Per 18 = what the club adds or costs per 18 holes at your current usage, so it reflects how often you hit it as well as how well. Shots with no club logged are not shown, so the All clubs total will not match the off-the-tee plus approach totals unless every shot has a club. Rows under 5 shots are dimmed.</div></details>';
 }
@@ -3080,7 +3083,7 @@ function workPanel(c,tier){
   if(!T.length)s+='<div class="note">No area loses more than 0.05 strokes per 18 after allowing for sample size.</div>';
   else{const tot=T.slice(0,3).reduce((a,x)=>a-x.adj,0);
     s+=`<div class="note">Playing ${T.length===1?'this area':'your top '+Math.min(3,T.length)} at ${TL[tier]} level${T.some(x=>x.mental)?' (mental lines: at your own full-process level)':''} is worth about <b>${sg(tot,1)} strokes per 18</b>, sample-adjusted. ${T.some(x=>x.mental)?'No line shares most of its shots with one above it.':'Each line counts different shots.'}</div>`;
-    T.forEach((x,r)=>{s+=`<div class="hrow"><div><b>${r+1}. ${x.label}</b><div class="sub">${x.cat==='pen'?x.n+' penalty stroke'+(x.n===1?'':'s'):x.mental?x.n+' lapse shots · '+sg(x.per,2)+' per shot vs your '+x.nG+' '+MWD.find(w=>w[0]===x.f)[3]+' shots':x.n+' shots · '+(x.n*c.k).toFixed(1)+' per 18 · '+sg(x.per,2)+' per shot'}${x.n<5?' · small sample':''}</div></div><div class="r"><div class="bad">${sg(x.p18,1)} /18</div><div class="sub">fix ≈ ${sg(-x.adj,1)}</div></div><div class="acts wtk"><button data-a="focus" data-v="${esc(x.key)}|${esc(x.label)}" aria-label="Track ${esc(x.label)}">Track</button></div></div>`});}
+    T.forEach((x,r)=>{s+=`<div class="hrow${(x.mental||x.e===undefined?x.n<20:x.e===null||(Math.abs(x.per)<x.e&&x.e>LIM.shot))?' fewr':''}"><div><b>${r+1}. ${x.label}</b><div class="sub">${x.cat==='pen'?x.n+' penalty stroke'+(x.n===1?'':'s'):x.mental?x.n+' lapse shots · '+sg(x.per,2)+' per shot vs your '+x.nG+' '+MWD.find(w=>w[0]===x.f)[3]+' shots':x.n+' shots · '+(x.n*c.k).toFixed(1)+' per 18 · '+sg(x.per,2)+' per shot'}${x.n<5?' · small sample':''}</div></div><div class="r"><div class="bad">${sg(x.p18,1)} /18</div><div class="sub">fix ≈ ${sg(-x.adj,1)}</div></div><div class="acts wtk"><button data-a="focus" data-v="${esc(x.key)}|${esc(x.label)}" aria-label="Track ${esc(x.label)}">Track</button></div></div>`});}
   // Every slice, grouped by category then dimension. Worst row in each dimension is bolded.
   const cov=cat=>{const a=c.sh.filter(x=>x.c===cat);return[a.filter(x=>x.sg!=null).length,a.length]};
   const catV={};Object.keys(WD).forEach(cat=>{catV[cat]=c.sh.reduce((a,x)=>a+(x.c===cat&&x.sg!=null?x.sg:0),0)*c.k});
@@ -3095,7 +3098,7 @@ function workPanel(c,tier){
   return s+`<details class="how"><summary>How this works</summary><div class="sub">Ranking: strokes lost per 18, shrunk toward the benchmark by ${WK} average shots so small samples rank lower (this app's own method). Rows under 5 shots are dimmed. Each category total here is the sum of its shot-level rows, so it can differ from the component chart above, which also counts holes that can't be split shot by shot (and treats par 5 approaches at hole level). <b>Mental game</b> (when on): lines compare your lapse shots with your own shots that had the good answer (target focus, routine kept, committed, or all three), not with the benchmark, since lapse shots also carry the skill gap; fix = playing those shots at your full-process level, shrunk the same way. Ratings made after seeing the result overstate these. A line is skipped when most of its shots are already in a line above it. Tap <b>Track</b> to follow a line in Practice tracking.</div></details>`;
 }
 function sliceTbl(dim,R){const w=R.slice().sort((a,b)=>a.adj-b.adj)[0];
-      return `<table class="dense" style="width:100%;margin-top:6px;table-layout:fixed"><colgroup><col style="width:46%"><col><col><col></colgroup><thead><tr><th>${dim}</th><th>n</th><th>/shot</th><th>/18</th></tr></thead><tbody>`+R.map(x=>`<tr class="${x.n<5?'dim':''}"><td>${x===w&&x.adj<-0.05?'<b>'+x.label.split(' · ')[1]+'</b>':x.label.split(' · ')[1]}</td><td>${x.n}</td><td class="${clsE(x.per,x.e,0.02)}">${sg(x.per,2)}</td><td class="${clsE(x.p18,x.e18)}">${sg(x.p18,1)}</td></tr>`).join('')+'</tbody></table>'}
+      return `<table class="dense" style="width:100%;margin-top:6px;table-layout:fixed"><colgroup><col style="width:46%"><col><col><col></colgroup><thead><tr><th>${dim}</th><th>n</th><th>/shot</th><th>/18</th></tr></thead><tbody>`+R.map(x=>`<tr class="${x.n<5?'dim':''}"><td>${x===w&&x.adj<-0.05?'<b>'+x.label.split(' · ')[1]+'</b>':x.label.split(' · ')[1]}</td><td>${x.n}</td><td class="${clsE(x.per,x.e,0.02)}">${sg(x.per,2)}</td><td class="${clsE(x.p18,x.e18,undefined,undefined,0)}">${sg(x.p18,1)}</td></tr>`).join('')+'</tbody></table>'}
 function fm(c,key){if(!c)return null;
   if(key==='pen')return{v:c.sg.pen,n:c.cnt.pen18[1]};
   if(key.startsWith('m:')){const[,cat,f]=key.split(':'),r=mentalGap(c,cat,f);return r?{v:r.gap*r.B.length*c.k,n:r.B.length}:null}
@@ -3114,7 +3117,7 @@ function patternPanel(c,rs){
   const hs=c.hs,mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
   const row=(l,a)=>{if(!a.length)return `<tr class="dim"><td>${l}</td><td>0</td><td>–</td><td>–</td></tr>`;
     const m=mean(a.map(x=>x.sg)),e=ciMean(a.map(x=>x.sg),a.map(x=>x.r.id)),tp=mean(a.map(x=>x.score-x.par));
-    return `<tr class="${a.length<9?'dim':''}"><td>${l}</td><td>${a.length}</td><td>${(tp>=0?'+':'−')+Math.abs(tp).toFixed(2)}</td><td class="${clsE(m,e,0.05)}">${sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td></tr>`};
+    return `<tr class="${a.length<9?'dim':''}"><td>${l}</td><td>${a.length}</td><td>${(tp>=0?'+':'−')+Math.abs(tp).toFixed(2)}</td><td class="${clsE(m,e,0.05,undefined,LIM.hole)}">${sg(m,2)}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td></tr>`};
   const by=new Map();hs.forEach(x=>{by.set(x.r.id+':'+x.i,x)});
   const prev=x=>by.get(x.r.id+':'+(x.i-1));
   const afterBad=hs.filter(x=>{const p=prev(x);return p&&p.score-p.par>=1}),afterGood=hs.filter(x=>{const p=prev(x);return p&&p.score-p.par<=0});
@@ -3296,9 +3299,9 @@ const WR={
   if(Math.abs(c.sg.other)>0.05)items.push(['Unallocated full shots',c.sg.other,'other']);
   if(Math.abs(c.sg.crs)>0.05)items.push(['Course vs hole length (not a skill)',c.sg.crs,'crs']);
   const mx=Math.max(.5,...items.map(i=>Math.abs(i[1])));
-  const noise=(v,key)=>{const e=c.ci[key];return e==null||Math.abs(v)<e};
+  const noise=(v,key)=>{const e=c.ci[key];return c.n<CLR_N||e==null||Math.abs(v)<e};
   s+='<h3>Strokes gained by component</h3>'+items.map(([l,v,key])=>{const w=Math.abs(v)/mx*50,e=c.ci[key],nz=noise(v,key);
-    return `<div class="brow sebrow"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos${nz?' nzb':''}" style="left:50%;width:${w}%;"></div>`:`<div class="bar neg${nz?' nzb':''}" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${nz?'nz':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</div></div>`}).join('');
+    return `<div class="brow sebrow${c.n<SOLID_C||(nz&&!(e<=LIM.p18))?' fewr':''}"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos${nz?' nzb':''}" style="left:50%;width:${w}%;"></div>`:`<div class="bar neg${nz?' nzb':''}" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${nz?'nz':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</div></div>`}).join('');
   if(c.ci.tot!=null){
     s+='<div class="sgkey"><i class="p"></i>gained<i class="n"></i>lost<i class="z"></i>too close to call (inside its ±)</div>';
     // Best vs worst skill component, with its own range (a gap needs its own ±; two separate ranges can't settle it).
@@ -3324,12 +3327,12 @@ const WR={
   ax.forEach((a,i)=>{const[ex,ey]=pt(i,m);g+=`<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="var(--line)"/>`});
   if(pv)g+=`<polygon points="${poly(pv)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 3"/>`;
   g+=`<polygon class="rdpoly" points="${poly(vals)}" fill="var(--green)" fill-opacity=".22" stroke="var(--green)" stroke-width="2" stroke-linejoin="round"/>`;
-  ax.forEach((a,i)=>{const v=vals[i],e=c.ci[a[1]],nz=e==null||Math.abs(v)<e,[px,py]=pt(i,v),col=nz?'var(--nz)':v>=0?'var(--pos)':'var(--neg)';
+  ax.forEach((a,i)=>{const v=vals[i],e=c.ci[a[1]],nz=c.n<CLR_N||e==null||Math.abs(v)<e,[px,py]=pt(i,v),col=nz?'var(--nz)':v>=0?'var(--pos)':'var(--neg)';
     g+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="${nz?'var(--bg)':col}" stroke="${col}" stroke-width="2"/>`;
     const lr=R+16,lx=cx+lr*Math.cos(ang(i)),ly=cy+lr*Math.sin(ang(i)),anc=Math.abs(Math.cos(ang(i)))<.1?'middle':Math.cos(ang(i))>0?'start':'end',dy=Math.sin(ang(i))<-.5?-14:Math.sin(ang(i))>.5?4:-5;
     g+=`<text class="rdlab" x="${lx.toFixed(1)}" y="${(ly+dy).toFixed(1)}" text-anchor="${anc}" font-size="12" font-weight="600" fill="var(--ink)">${a[0]}</text><text x="${lx.toFixed(1)}" y="${(ly+dy+14).toFixed(1)}" text-anchor="${anc}" font-size="12" font-weight="${nz?400:700}" fill="${col}" class="rdval">${sg(v,1)}</text>`});
   {const d=Math.SQRT1_2;g+=`<text x="${(cx+r0*d+3).toFixed(1)}" y="${(cy-r0*d-3).toFixed(1)}" font-size="9.5" fill="var(--muted)">0</text><text x="${(cx+R*d+3).toFixed(1)}" y="${(cy-R*d-3).toFixed(1)}" font-size="9.5" fill="var(--muted)">+${m.toFixed(1)}</text>`}
-  let s=`<h3>Strokes gained profile</h3><svg class="sgradar" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:380px;display:block;margin:0 auto" role="img" aria-label="Strokes gained radar per 18 vs ${TL[tier]}">${g}</svg>`;
+  let s=`<h3>Strokes gained profile</h3><svg class="sgradar${ax.some(a=>{const e=c.ci[a[1]];return c.n<SOLID_C||e==null||(Math.abs(c.sg[a[1]])<e&&e>LIM.p18)})?' fewr':''}" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:380px;display:block;margin:0 auto" role="img" aria-label="Strokes gained radar per 18 vs ${TL[tier]}">${g}</svg>`;
   s+=`<div class="sub" style="text-align:center">Per 18 vs ${TL[tier]}. Dashed ring = 0; outside gains, inside loses.${pv?' Dotted outline = your earlier rounds.':''}</div>`;
   s+=`<details class="how"><summary>How this works</summary><div class="sub">Same four skill numbers as Strokes gained by component. Scale runs −${m.toFixed(1)} (centre) to +${m.toFixed(1)} (outer ring), widening in 0.5 steps to fit the largest value up to ±3; anything further out is pinned to the edge, and its label shows the true number. Hollow points are within the ± noise range. Penalties without a shot, unallocated shots and course length are left off. Off the tee is not split into distance and accuracy: that split needs a model this app does not have.</div></details>`;
   return s},
@@ -3363,8 +3366,8 @@ const WR={
   const hdr='<thead><tr><th>Metric</th><th>You</th>'+(hasP?'<th>Pers</th>':'')+(isT?'<th>Tour</th>':`<th>${TS[tier]}</th>`)+'<th>Edge</th>'+(isT?'':'<th>Tour</th>')+'</tr></thead>';
   const rowOf=m=>{
     const v=c.m[m.id],b=B[m.id],pv=P&&P.m[m.id],f=x=>x==null?'–':x.toFixed(m.dec)+m.u;
-    let dl='–',cl='neu';
-    if(v!=null){const e=m.d==='hi'?v-b:b-v,r=+e.toFixed(m.dec);dl=sg(e,m.dec)+m.u;if(r!==0)cl=metCls(c,m,b)}
+    let dl='–',cl='nz few';
+    if(v!=null){const e=m.d==='hi'?v-b:b-v,r=+e.toFixed(m.dec);dl=sg(e,m.dec)+m.u;cl=metCls(c,m,b)}
     // With counts on, every metric gets exactly one count line (an empty-state line when there is nothing to count yet),
     // so the grouped tables on wide screens keep matching row heights.
     const cn=state.showCnt?(c.cnt[m.id]||[0,0]):null;
@@ -3425,7 +3428,7 @@ function whsMini(){
 }
 function statTile(id,x){
   const{c,tier,B}=x,[k,f]=id.split('.');let v='–',sub='',cl='neu';
-  if(k==='sg'){const val=c.sg[f],e=c.ci[f];v=sg(val,1);cl=clsE(val,e);sub=`per 18 vs ${TL[tier]}${e!=null?' · ±'+e.toFixed(1):''}`}
+  if(k==='sg'){const val=c.sg[f],e=c.ci[f];v=sg(val,1);cl=clsE(val,e,undefined,c.n)+(c.n<SOLID_C?' few':'');sub=`per 18 vs ${TL[tier]}${e!=null?' · ±'+e.toFixed(1):''}`}
   else if(k==='m'){const m=MET.find(q=>q.id===f),val=c.m[f],b=B[f];
     if(val!=null){v=val.toFixed(m.dec)+m.u;const e=m.d==='hi'?val-b:b-val;cl=metCls(c,m,b);sub=`${TL[tier]} ${b==null?'–':b.toFixed(m.dec)+m.u} · ${sg(e,m.dec)+m.u}`}
     const cn=c.cnt[f];if(cn&&cn[1])sub+=`<br>${cn[0]} ${CNTL[f][1]} ${cn[1]}`}
@@ -3454,7 +3457,7 @@ function dashView(x){
   }
   if(!L.length)return s+'<div class="empty">Your dashboard is empty. Tap <b>Edit dashboard</b> to pick what to track.</div>';
   s+='<div class="dgrid">'+L.map(d=>{const isStat=/^(sg|m|x)\./.test(d.id);let h;try{h=isStat?statTile(d.id,x):WR[d.id](x)}catch(e){h='<div class="flag">Could not draw '+esc(DTITLE[d.id])+'.</div>'}
-    return `<div class="dcell ${d.w==='h'?'dh':'df'}${isStat?' dstat':''}${WIDE.has(d.id)?' dwide':''}">${h||`<div class="sub">${DTITLE[d.id]}: nothing to show for this selection.</div>`}</div>`}).join('')+'</div>';
+    return `<div class="dcell ${d.w==='h'?'dh':'df'}${isStat?' dstat':''}${WIDE.has(d.id)?' dwide':''}" data-wid="${d.id}">${h||`<div class="sub">${DTITLE[d.id]}: nothing to show for this selection.</div>`}</div>`}).join('')+'</div>';
   return s;
 }
 // Sections that need the full width on wide screens (many columns or a chart with its controls).
@@ -3466,11 +3469,12 @@ function viewSummary(){
   const sub=state.sub||'dash';
   // .ahead / .ascope / .atier are plain blocks on phones; on wide screens they line up as one bar (see the desktop CSS).
   // Frozen: the view tabs, rounds and benchmark stay pinned while the analysis scrolls. On phones each is one sideways-scrolling row.
-  let s='<h1 class="ah1">Analysis</h1><div class="freeze tfz"><div class="ahead"><div class="atabs">'+seg(SUBS,sub,'sub','tight sub5')+'</div><div class="aparams"><div class="ascope">'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope')+'</div>';
+  let s='<h1 class="ah1">Analysis</h1><div class="freeze tfz"><div class="ahead"><div class="atabs">'+seg(SUBS,sub,'sub','tight sub5')+'</div><div class="aparams"><div class="ascope">'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope')+(sub==='expl'||sub==='holes'?'':`<button class="chip solid${state.solid?' on':''}" data-a="solid" aria-pressed="${!!state.solid}" aria-label="Show only numbers with enough data behind them">${state.solid?'✓ ':''}Enough data</button>`)+'</div>';
   s+='<div class="atier"><div class="sub"><span class="lgl">Compare against</span><span class="sml">vs</span></div>'+chips(TIERS.map(t=>[t,TS[t]]),tier,'tier')+'</div></div></div></div>';
   const togBtn=`<button class="tog" data-a="cnt" aria-expanded="${!!state.showCnt}">${state.showCnt?'Hide counts ▾':'Show counts ▸'}</button>`;
   const c=rs.length?calc(rs,tier):null;
   if(!c)return s+'<div class="empty">Save at least one hole to see your comparison.</div>';
+  anC={n:c.n,rn:rs.length,fw:c.cnt.fir[1],ap:c.sh.filter(x=>x.c==='app').length,dd:c.dd.n};
   const B=bench(tier),T=bench('tour');
   const single=rs.length===1?rs[0]:null;
   const P=personalStats(rs,tier),hasP=!!P;
@@ -3478,12 +3482,12 @@ function viewSummary(){
   // 9-hole and unfinished rounds don't drag it down). Totals stay one tap away.
   const all18=rs.every(r=>r.nHoles===18&&doneCount(r)===18),aSc=c.sc*18/c.n,aRel=c.rel*18/c.n,rel1=v=>Math.abs(v)<0.05?'E':(v>0?'+':'−')+Math.abs(v).toFixed(1);
   s+=`<div class="head"><div><div class="sub">${single?esc(single.course)+' · '+single.date+' · '+c.n+' holes':rs.length+' rounds · '+c.n+' holes · avg per '+(all18?'round':'18')}</div><div class="score">${single?c.sc:aSc.toFixed(1)}<small>${single?relStr(c.rel):rel1(aRel)}${c.n<18&&single?' thru '+c.n:''}</small></div></div>
-  <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18 ${cite('broadie2012')}</div><b class="${clsE(c.sg.tot,c.ci.tot)}">${sg(c.sg.tot,1)}${c.ci.tot!=null?`<span class="cn">±${c.ci.tot.toFixed(1)}</span>`:''}</b></div></div>
+  <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18 ${cite('broadie2012')}</div>${(k=>state.solid&&sub!=='expl'&&sub!=='holes'&&(/few/.test(k)||c.n<SOLID_C)?`<span class="sub tooe">not enough data yet${c.ci.tot!=null?' (±'+c.ci.tot.toFixed(1)+')':''}</span>`:`<b class="${k}">${sg(c.sg.tot,1)}${c.ci.tot!=null?`<span class="cn">±${c.ci.tot.toFixed(1)}</span>`:''}</b>`)(clsE(c.sg.tot,c.ci.tot,undefined,c.n))}</div></div>
   <div class="hxr">${single?'<span></span>':`<details class="tots"><summary>Totals</summary>${c.sc} strokes, ${relStr(c.rel)} to par, over ${c.n} holes in ${rs.length} rounds</details>`}${sub==='break'?togBtn:''}<details class="how"><summary>How this works</summary><div class="sub">Green + = gained vs benchmark, red − = strokes lost.${hasP?' Pers = your rounds before this one.':''}</div></details></div>`;
   const x={c,rs,tier,B,T,single,P,hasP,togBtn};
   if(sub==='dash')s+=dashView(x);
   // Each section in its own cell: invisible on phones (plain blocks), flowed into columns on wide screens.
-  else s+='<div class="wgrid wg-'+sub+'">'+TABW[sub].filter(id=>id!=='whs'||state.scope==='round').map(id=>{const h=WR[id](x);return h?`<div class="wcell w-${id}${WIDE.has(id)?' wwide':''}">${h}</div>`:''}).join('')+'</div>';
+  else s+='<div class="wgrid wg-'+sub+'">'+TABW[sub].filter(id=>id!=='whs'||state.scope==='round').map(id=>{const h=WR[id](x);return h?`<div class="wcell w-${id}${WIDE.has(id)?' wwide':''}" data-wid="${id}">${h}</div>`:''}).join('')+'</div>';
   if(sub==='break')s+='<details class="how"><summary>How this works · ⚠ approximation</summary><div class="sub">Bucket-based strokes gained is an approximation: distances are ranges and green speed is not captured. Baselines are estimates; edit them in Reference → Benchmarks.</div></details>';
   return s;
 }
@@ -3664,6 +3668,7 @@ function viewStats(){
   <p>Every strokes-gained figure in Analysis therefore shows <b>±</b>, about a 95% range for your true average at your current sample. If the range includes zero, the number is grey and its bar hollow: too close to call, not yet distinguishable from the benchmark. The same goes for anything with fewer than 5 shots or holes behind it. Percentages (fairways, greens, up-and-downs, putts made) follow the same rule, using the 95% Wilson range for a share.</p></div>
   <h3>How to use it</h3><div class="lg sub">
   <p><b>Grey = keep logging, don't act yet.</b> Coloured = the gap to the benchmark is larger than the noise.</p>
+  <p><b>Enough data</b> (the switch at the top of Analysis) hides what is too uncertain to use either way. It keeps a number when its gap is clear, or when its ± is narrow enough to say you are about level: ±${LIM.shot} strokes per shot, ±${LIM.p18} per 18, ±${LIM.pct} percentage points. Rows without a benchmark need ${SOLID_N} shots, strokes gained totals at least ${SOLID_C} holes, and scoring patterns ${SOLID_H}. These cutoffs are this app's own. It means the number describes your recent golf reliably, not that it forecasts your next round.</p>
   <p><b>The range narrows with the square root of the sample.</b> Four times the rounds roughly halves it. Club, strike and putt-reason rows are per shot and narrow fastest with many shots; per-18 figures need rounds.</p>
   <p><b>Compare components with the Gap line, not by eye.</b> Under Strokes gained by component, the gap between your best and worst skill has its own ±. Two ranges that overlap don't prove there is no difference, and two that don't overlap overstate it; the gap's own range settles it.</p></div>
   <h3>How it is worked out</h3><div class="lg sub">
@@ -4200,6 +4205,7 @@ function act(a,v){
         if(f==='o'){const on=shOut(h,u)===x;h['o'+u]=on?null:x;h['c'+u]=null}else{const k=f+u;h[k]=h[k]===x?null:x}}}break;
     case 'stk':if(h){const[u,x]=v.split(':');h['s'+u]=stv(h['s'+u])===x?null:x;if(h['s'+u]!=='M')h['m'+u]=null}break;
     case 'mg':if(h){const[u,k,f,x]=v.split(':');mgSet(h,u,+k||0,f,x)}break;
+    case 'solid':state.solid=!state.solid;break;
     case 'womental':state.woMental=!state.woMental;break;
     case 'mty':if(h){const[u,x]=v.split(':');h['m'+u]=h['m'+u]===x?null:x}break;
     case 'pk':if(h){const[k,x]=v.split(':');h.pk=h.pk||[];h.pk[+k]=stv(h.pk[+k])===x?null:x}break;
@@ -4352,7 +4358,7 @@ function act(a,v){
 const DMOD=96,DGAP=8;
 function packDash(){
   const g=document.querySelector('.dgrid');if(!g)return;
-  const cs=[...g.querySelectorAll('.dcell')];
+  const cs=[...g.querySelectorAll('.dcell:not([hidden])')];
   cs.forEach(c=>{c.style.gridRowEnd='';c.style.minHeight=''});
   const hs=cs.map(c=>c.getBoundingClientRect().height); // measure all first: one layout pass
   cs.forEach((c,i)=>{c.style.gridRowEnd='span '+(c.classList.contains('dstat')?DMOD/4:Math.ceil((hs[i]+DGAP)/4))});
@@ -4384,6 +4390,48 @@ function tidyAnalysis(){
   const q=app.querySelector('.qwrap>div');if(q)q.querySelectorAll('.chips').forEach(c=>{
     const l=c.previousElementSibling,w=document.createElement('div');w.className='frow';c.before(w);if(l&&l.classList.contains('sub'))w.append(l);w.append(c)});
 }
+// Enough data (state.solid, synced; Dashboard, Work on, Overview, Breakdown): hides every row, tile and section whose numbers are too
+// uncertain to use. Kept: a clear gap from the benchmark (green / red), or a ± narrow enough to say "about level" (LIM). Rows with no
+// benchmark need 20 shots. What went is named at the end, so nothing disappears silently. Explorer and Holes always show everything.
+let anC={n:0,rn:0,fw:0,ap:0,dd:0};const SOLID_N=20,SOLID_H=54,SOLID_C=18; // shots per row; holes for scoring patterns; holes before any strokes gained total
+function solidFilter(){
+  if(state.view!=='summary'||!state.solid||['expl','holes'].includes(state.sub)||state.dashEdit)return;
+  const app=document.getElementById('app'),hide=e=>{if(e)e.hidden=true},title=e=>{const c=e.cloneNode(true);c.querySelectorAll('button,details,.cite').forEach(x=>x.remove());return c.textContent.trim()};
+  const gone=[];let part=0;
+  app.querySelectorAll('.wcell,.dcell').forEach(cell=>{
+    const own=cell.dataset.wid||'';if(own==='focus'||own==='whs')return;
+    if(cell.classList.contains('dstat')){if(cell.querySelector('.dtv.few')){gone.push(title(cell.querySelector('.dlab')));hide(cell)}return}
+    if(own==='drive'&&anC.dd<SOLID_N){gone.push('Driving distance');hide(cell);return}
+    const t0=[...cell.querySelectorAll('h3')].map(title);
+    cell.querySelectorAll('.fewr').forEach(e=>{hide(e);if(!e.matches('svg'))part++});
+    if(anC.n<SOLID_H){cell.querySelectorAll('.tiles3').forEach(hide);if(own==='t5'||own==='patterns')cell.querySelectorAll('table').forEach(hide)}
+    if(own==='miss'){if(anC.fw<SOLID_N)cell.querySelectorAll('.stack,.legend').forEach(hide);if(anC.ap<SOLID_N)cell.querySelectorAll('.gmx').forEach(hide)}
+    cell.querySelectorAll('table').forEach(tb=>{
+      if(tb.hidden||own==='t5')return;const R=[...tb.querySelectorAll('tbody tr')],D=R.filter(r=>r.cells.length>2),h=(tb.tHead&&tb.tHead.rows[0].cells[1]||{}).textContent||'',byN=own==='drive'||own==='appclub';
+      D.forEach(r=>{if(r.hidden)return;let ok;const V=[...r.querySelectorAll('td.good,td.bad,td.nz')];
+        if(r.dataset.few)ok=r.dataset.few==='0';
+        else if(V.length&&!byN)ok=V.some(e=>!e.classList.contains('few'));
+        else ok=!/^(n|Shots|Holes|Putts|Misses|Rounds)$/i.test(h.trim())||parseInt(r.cells[1].textContent)>=SOLID_N;
+        if(!ok){hide(r);part++}});
+      R.forEach((r,i)=>{if(r.classList.contains('cntr')){if(R[i-1]&&R[i-1].hidden)hide(r);return}if(!r.classList.contains('grp'))return;let any=false;for(let n=i+1;n<R.length&&!R[n].classList.contains('grp');n++)if(!R[n].hidden)any=true;if(!any)hide(r)});
+      if(D.length&&D.every(r=>r.hidden)){hide(tb);const w=tb.closest('.cardg');if(w&&![...w.querySelectorAll('table')].some(t=>!t.hidden))hide(w);}
+    });
+    cell.querySelectorAll('details.panel').forEach(d=>{if(d.querySelector('summary .few')&&[...d.querySelectorAll('table')].every(t=>t.hidden))hide(d)});
+    // A heading goes only when nothing shown is left under it.
+    const liveSel='table,.brow,svg,.hrow,.tiles3,.stack,.gmx,.score,details.panel',isLive=e=>!e.hidden&&!e.closest('[hidden]');
+    cell.querySelectorAll('h3').forEach(h=>{let any=false;for(let q=h.nextElementSibling;q&&!q.matches('h3');q=q.nextElementSibling)if([q,...q.querySelectorAll('*')].some(e=>e.matches(liveSel)&&isLive(e)))any=true;if(!any)hide(h)});
+    // The "top 3 is worth" line counts fixes that may just have been hidden.
+    if(own==='work'&&[...cell.querySelectorAll('.hrow')].slice(0,3).some(e=>e.hidden))cell.querySelectorAll('.note').forEach(e=>{if(/top \d at|this area at/.test(e.textContent))hide(e)});
+    cell.querySelectorAll('.note,.sub').forEach(e=>{if(/not yet a clear|within the noise range/.test(e.textContent)&&!e.closest('details'))hide(e)});
+    if(own==='disp'&&![...cell.querySelectorAll('table')].some(t=>!t.hidden))cell.querySelectorAll('.dscw').forEach(hide);
+    const live=[...cell.querySelectorAll(liveSel)].some(e=>isLive(e)&&!(own==='trend'&&anC.rn<5));
+    if(!live){t0.forEach(t=>gone.push(t));hide(cell)}
+  });
+  const g=app.querySelector('.wgrid,.dgrid');if(!g)return;
+  const left=[...g.children].some(e=>!e.hidden),d=document.createElement('div');d.className='note solidn';
+  d.innerHTML=(left?'':'<b>Nothing here has enough data yet.</b> Log more holes, or turn off Enough data to see the early numbers. ')+(gone.length?`<b>Hidden until there is more data:</b> ${[...new Set(gone)].map(esc).join(' · ')}.`:'')+(part?` ${part} row${part===1?'':'s'} hidden${gone.length?' in all':' above'}.`:'')||'Everything here has enough data behind it.';
+  g.after(d);
+}
 function render(){
   const app=document.getElementById('app');if(!app)return;
   const hgt=app.offsetHeight;app.style.minHeight=hgt+'px';
@@ -4393,7 +4441,7 @@ function render(){
   app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
   requestAnimationFrame(pinLayout);
   app.innerHTML=finishSheet()+sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
-  tidyAnalysis();hlNext();cdNext();ssNext();packDash();
+  tidyAnalysis();solidFilter();hlNext();cdNext();ssNext();packDash();
   document.body.classList.toggle('hmlock',!!app.querySelector('.hmfull'));
   app.style.minHeight='';
   const nv={quick:'play',about:'bench',stats:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
