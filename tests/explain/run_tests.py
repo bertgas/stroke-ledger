@@ -36,6 +36,13 @@ with sync_playwright() as pw:
     if i >= 0:
         pg.locator('details.how').nth(i).locator('summary').click(); pg.locator('.pop [data-a=src]').first.click()
         check('A source link inside closes it and goes to the source', pg.locator('.pop').count() == 0 and T("window.__SL_TEST.state.view") == 'about')
+    # ---------- Buttons and dense layout ----------
+    for sub in subs:
+        T(f"() => {{ const T = window.__SL_TEST; T.state.scope = 'all'; T.state.view = 'summary'; T.state.sub = '{sub}'; T.render() }}")
+        r = T("""() => { const D = [...document.querySelectorAll('details.how:not([id]):not([data-inline])')], cs = D.map(d => getComputedStyle(d.querySelector('summary')));
+          const empty = [...document.querySelectorAll('.wcell table,.dcell table')].filter(t => { const R = [...t.querySelectorAll('tbody tr')].filter(r => r.cells.length > 2), z = R.filter(r => { const c = [...r.cells].map(x => x.textContent.trim()), e = v => !v || v === '–'; return c[1] === '0' && e(c[2]) && e(c.at(-1)) }); return z.length < R.length && z.some(r => r.offsetHeight) }).length;
+          return [D.every(d => /^Explain/.test(d.querySelector('summary').textContent)), cs.every(c => c.borderTopWidth === '1px' && c.backgroundColor !== 'rgba(0, 0, 0, 0)'), empty, (e => e.scrollWidth - e.clientWidth)(document.querySelector('.atabs .seg')), document.documentElement.scrollWidth <= innerWidth] }""")
+        check(f'{sub}: explainers look like buttons, no zero-shot rows, all tabs fit', r == [True, True, 0, 0, True], r)
     check('No page errors', not errs, errs)
     br.close()
 srv.terminate()

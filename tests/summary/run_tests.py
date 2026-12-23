@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     pg.evaluate(SETUP, False)
     head = pg.inner_text('.head')
     check('Several rounds: average score and average to par lead', '83.0' in pg.inner_text('.head .score') and '+11.0' in pg.inner_text('.head .score'), head)
-    check('Label says per round when every round is a complete 18', '3 rounds · average per round' in head, head)
+    check('Label says per round when every round is a complete 18', '3 rounds · 54 holes · avg per round' in head, head)
     dbg = (pg.locator('details.tots').count(), pg.locator('details.tots').evaluate('d => d.open'), pg.locator('details.tots').evaluate('d => d.textContent'))
     check('Totals are collapsed by default', dbg[0] == 1 and not dbg[1], dbg)
     pg.click('details.tots summary')
@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     pg.evaluate(SETUP, True)
     head = pg.inner_text('.head')
     # 249 + 39 = 288 over 63 holes -> 82.3 per 18; to par 36 over 63 -> +10.3 per 18
-    check('With a 9-hole round: averaged per 18 holes, labelled so', 'average per 18 holes' in head and '82.3' in head and '+10.3' in head, head)
+    check('With a 9-hole round: averaged per 18 holes, labelled so', 'avg per 18' in head and '82.3' in head and '+10.3' in head, head)
     pg.evaluate("() => { const T = window.__SL_TEST; T.state.scope = 'round'; T.state.viewId = 'a'; T.render() }")
     head = pg.inner_text('.head')
     check('One round: score and to par as before, no averages or Totals', '80' in pg.inner_text('.head .score') and '+8' in pg.inner_text('.head .score') and pg.locator('details.tots').count() == 0, head)

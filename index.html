@@ -236,7 +236,7 @@ table.dense th,table.dense td{padding:2px 3px;font-size:11.5px;line-height:1.25}
 /* Number tiles: one fixed size everywhere (title 1 line, detail up to 2 lines), always one grid cell; the grid backfills gaps
    with later tiles (dense), so a full-width section never leaves a hole next to it. */
 .dgrid{grid-auto-flow:row dense;grid-auto-rows:4px;row-gap:0;align-items:start}.dgrid .dcell{margin-bottom:8px}
-.dcell.dstat,.dcell.dstat.df{grid-column:auto;height:112px;overflow:hidden;display:flex;flex-direction:column}
+.dcell.dstat,.dcell.dstat.df{grid-column:auto;height:88px;padding:6px 10px;overflow:hidden;display:flex;flex-direction:column}
 .dstat .dlab{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dstat .dsub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
 .dfix{min-width:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);border-style:dashed}.dtv{display:block;font:700 26px/1.15 "Geist",sans-serif;font-variant-numeric:tabular-nums;margin:2px 0}
@@ -549,9 +549,35 @@ main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
    dispersion yards read as a number on an underline next to its side, not as another button. */
 .gmx{gap:3px}.gmc{border:0!important;border-radius:3px;box-shadow:none}.gmc.hit{border:0!important;box-shadow:inset 0 -3px 0 var(--green)}
 input.dval{border:0!important;border-bottom:2px solid var(--ink)!important;border-radius:0!important;background:transparent!important;font:600 22px/1.2 "Geist",sans-serif;font-variant-numeric:tabular-nums;padding:2px 0;min-height:40px;box-shadow:none}
-/* Explainer popup: above the full-screen map (80). */
-details.how:not([id]):not([data-inline])>summary,details[data-pop]>summary{list-style:none}details.how:not([id]):not([data-inline])>summary::-webkit-details-marker,details[data-pop]>summary::-webkit-details-marker{display:none}
-details.how:not([id]):not([data-inline])>summary::before,details[data-pop]>summary::before{content:"ⓘ";margin-right:6px}
+/* Explainer popup: above the full-screen map (80). Its opener is a green button, the app's color for things to tap. */
+details.how:not([id]):not([data-inline])>summary,details[data-pop]>summary{list-style:none;position:relative;display:inline-flex!important;align-items:center;gap:5px;width:max-content;max-width:100%;min-height:0!important;height:24px;box-sizing:border-box;padding:0 9px 0 5px;border:1px solid var(--green);border-radius:999px;background:var(--green-soft);color:var(--green)!important;font:600 12px/1.2 "Geist",system-ui,sans-serif;letter-spacing:0;cursor:pointer}
+details.how:not([id]):not([data-inline])>summary::-webkit-details-marker,details[data-pop]>summary::-webkit-details-marker{display:none}
+details.how:not([id]):not([data-inline])>summary::before,details[data-pop]>summary::before{content:"i";flex:none;width:15px;height:15px;border-radius:50%;background:var(--green);color:var(--bg);font:700 11px/15px Georgia,serif;text-align:center}
+details.how:not([id]):not([data-inline])>summary::after,details[data-pop]>summary::after{content:"";position:absolute;inset:-9px -4px}
+details.how:not([id]):not([data-inline])>summary:active,details[data-pop]>summary:active{background:var(--green);color:var(--bg)!important}
+.popmore{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.popmore>b{display:block;margin-bottom:4px}
+/* Analysis: dense layout */
+.hx{display:flex;align-items:center;gap:8px}.hx>details{margin:0 0 0 auto!important;flex:none}
+.hxr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;margin:2px 0 6px}.hxr details{margin:0!important}
+tr[hidden]{display:none!important}
+.dstat .dtv{font-size:26px;line-height:1.1;margin:1px 0}.dstat .dsub{font-size:11.5px;line-height:1.2}.dstat .dlab{line-height:1.25}
+main[data-view=summary] .sebrow{grid-template-columns:134px 1fr 68px;font-size:12px}main[data-view=summary] .brow{padding:1px 0}
+main[data-view=summary] table:not(.dense) td{padding-top:1px;padding-bottom:1px}main[data-view=summary] table tr.grp td{padding-top:4px}main[data-view=summary] .wcell>:last-child,main[data-view=summary] .dcell>:last-child,main[data-view=summary] .cardg{margin-bottom:0}
+main[data-view=summary] .note{padding:5px 9px;margin:4px 0;font-size:12.5px;line-height:1.3}
+main[data-view=summary] .hrow{align-items:center;padding:4px 0}.hrow>div:first-child{flex:1;min-width:0}.wtk{margin:0!important}
+main[data-view=summary] .gmc{min-height:50px;padding:3px 6px}main[data-view=summary] .legend{margin:3px 0 4px}
+.frow{display:flex;align-items:center;gap:8px;margin:0 0 4px}.frow .sub{flex:0 0 66px;font-size:11.5px;line-height:1.15;margin:0!important}
+.frow .chips{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;padding:0 18px 0 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}.frow .chips{gap:4px}.frow .chip{flex:none;white-space:nowrap;padding:0 10px}@media (min-width:360px){.head .gap .sub{white-space:nowrap}}
+.ah1{font-size:26px;margin:4px 0 8px}
+@media (max-width:1099px){
+  .ah1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0} /* the tab bar already names the screen */
+  main[data-view=summary]{padding-top:6px}main[data-view=summary] .tfz{padding:4px 0 6px}
+  .tfz .atabs .seg.sub5{gap:2px}.tfz .atabs .seg.sub5 button{flex:1 0 auto;padding:0 3px;font-size:11.5px;letter-spacing:-.01em}
+  main[data-view=summary] .aparams,main[data-view=summary] .aparams .atier{margin-top:4px}main[data-view=summary] .tfz .chip{min-height:32px}
+  main[data-view=summary] .head{margin:0}main[data-view=summary] .head .score{font-size:40px}
+  main[data-view=summary] .wcell+.wcell{border-top:1px solid var(--edge);margin-top:8px;padding-top:7px}
+  main[data-view=summary] h3{margin:9px 0 3px}main[data-view=summary] .wcell>h3:first-child,main[data-view=summary] .dcell>h3:first-child{margin-top:0}
+}
 .pop{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .popbg{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 45%,rgba(0,0,0,.4));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fadein .15s ease-out}
 .popbox{position:relative;width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--edge);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.3);animation:fadein .15s ease-out}
@@ -2320,7 +2346,7 @@ function pinLayout(){
   // which left html.kb set and the tab bar and Score bar hidden on every screen. pinLayout runs after every render and when the keyboard closes.
   if(document.documentElement.classList.contains('kb')&&!kbField(document.activeElement))document.documentElement.classList.remove('kb');
   if(!app)return;app.style.setProperty('--freezeH',f?(f.offsetHeight+8)+'px':'0px');
-  document.querySelectorAll('.tfz .atabs .seg,.tfz .ascope,.tfz .atier').forEach(row=>{if(row.scrollWidth<=row.clientWidth)return;const on=[...row.querySelectorAll('.on')].pop();
+  document.querySelectorAll('.frow .chips,.tfz .atabs .seg,.tfz .ascope,.tfz .atier').forEach(row=>{if(row.scrollWidth<=row.clientWidth)return;const on=[...row.querySelectorAll('.on')].pop();
     if(on){const L=on.offsetLeft-row.offsetLeft,R=L+on.offsetWidth;if(L<row.scrollLeft||R>row.scrollLeft+row.clientWidth)row.scrollLeft=Math.max(0,L-24)}});
   // The tab bar's own height (incl. the home-indicator inset), not window height minus its top: with the iPhone keyboard open the
   // window height shrinks, and a render then (e.g. after typing the hole length) used to park the Score bar mid-screen.
@@ -2998,18 +3024,18 @@ function mentalSlices(c){const S=[];
   return S}
 function workPanel(c,tier){
   const MS=state.woMental?mentalSlices(c):[],S=workSlices(c).filter(x=>WORK_DIMS[x.cat].includes(x.f)).concat(MS),T=workTop(c,S);
-  let s=`<h3>Work on: where the strokes are vs ${TL[tier]}</h3><div class="acts" style="margin:0 0 8px"><button class="tog${state.woMental?' on':''}" data-a="womental" aria-pressed="${!!state.woMental}">${state.woMental?'✓':'+'} Mental game</button></div>`;
+  let s=`<h3 class="hx">Work on: where the strokes are vs ${TL[tier]}<button class="tog${state.woMental?' on':''}" style="margin-left:auto;flex:none" data-a="womental" aria-pressed="${!!state.woMental}">${state.woMental?'✓':'+'} Mental game</button></h3>`;
   if(state.woMental&&!MS.length)s+='<div class="sub">Mental game: no category has lapse shots and 3+ full-process shots with strokes gained yet. Turn on Mental game in hole entry to log it.</div>';
   if(!T.length)s+='<div class="note">No area loses more than 0.05 strokes per 18 after allowing for sample size.</div>';
   else{const tot=T.slice(0,3).reduce((a,x)=>a-x.adj,0);
     s+=`<div class="note">Playing ${T.length===1?'this area':'your top '+Math.min(3,T.length)} at ${TL[tier]} level${T.some(x=>x.mental)?' (mental lines: at your own full-process level)':''} is worth about <b>${sg(tot,1)} strokes per 18</b>, sample-adjusted. ${T.some(x=>x.mental)?'No line shares most of its shots with one above it.':'Each line counts different shots.'}</div>`;
-    T.forEach((x,r)=>{s+=`<div class="hrow"><div><b>${r+1}. ${x.label}</b><div class="sub">${x.cat==='pen'?x.n+' penalty stroke'+(x.n===1?'':'s'):x.mental?x.n+' lapse shots · '+sg(x.per,2)+' per shot vs your '+x.nG+' '+MWD.find(w=>w[0]===x.f)[3]+' shots':x.n+' shots · '+(x.n*c.k).toFixed(1)+' per 18 · '+sg(x.per,2)+' per shot'}${x.n<5?' · small sample':''}</div></div><div class="r"><div class="bad">${sg(x.p18,1)} /18</div><div class="sub">fix ≈ ${sg(-x.adj,1)}</div><div class="acts" style="margin-top:4px;justify-content:flex-end"><button data-a="focus" data-v="${esc(x.key)}|${esc(x.label)}">Track</button></div></div></div>`});}
+    T.forEach((x,r)=>{s+=`<div class="hrow"><div><b>${r+1}. ${x.label}</b><div class="sub">${x.cat==='pen'?x.n+' penalty stroke'+(x.n===1?'':'s'):x.mental?x.n+' lapse shots · '+sg(x.per,2)+' per shot vs your '+x.nG+' '+MWD.find(w=>w[0]===x.f)[3]+' shots':x.n+' shots · '+(x.n*c.k).toFixed(1)+' per 18 · '+sg(x.per,2)+' per shot'}${x.n<5?' · small sample':''}</div></div><div class="r"><div class="bad">${sg(x.p18,1)} /18</div><div class="sub">fix ≈ ${sg(-x.adj,1)}</div></div><div class="acts wtk"><button data-a="focus" data-v="${esc(x.key)}|${esc(x.label)}" aria-label="Track ${esc(x.label)}">Track</button></div></div>`});}
   // Every slice, grouped by category then dimension. Worst row in each dimension is bolded.
   const cov=cat=>{const a=c.sh.filter(x=>x.c===cat);return[a.filter(x=>x.sg!=null).length,a.length]};
   const catV={};Object.keys(WD).forEach(cat=>{catV[cat]=c.sh.reduce((a,x)=>a+(x.c===cat&&x.sg!=null?x.sg:0),0)*c.k});
-  s+='<div class="sub" style="margin:10px 0 4px"><b>Every slice</b></div><details class="how"><summary>How this works</summary><div class="sub">Per 18 = strokes in that slice scaled to 18 holes (adds up within a dimension); per shot = skill gap on that shot type.</div></details>';
+  s+='<h3>Every slice</h3><details class="how"><summary>How this works</summary><div class="sub">Per 18 = strokes in that slice scaled to 18 holes (adds up within a dimension); per shot = skill gap on that shot type.</div></details>';
   Object.keys(WD).sort((a,b)=>catV[a]-catV[b]).forEach(cat=>{const[k,n]=cov(cat),rows=S.filter(x=>x.cat===cat),op=(state.woOpen||{})[cat];
-    s+=`<details class="panel" data-wo="${cat}" style="padding:8px 10px;margin-bottom:6px"${op?' open':''}><summary style="display:flex;justify-content:space-between"><b>${WC[cat]}</b><span class="${cls(catV[cat])}"><b>${sg(catV[cat],1)}</b> /18 <span class="cn">${k}/${n} shots</span></span></summary>`;
+    s+=`<details class="panel" data-wo="${cat}" style="padding:5px 10px;margin-bottom:4px"${op?' open':''}><summary style="display:flex;justify-content:space-between"><b>${WC[cat]}</b><span class="${cls(catV[cat])}"><b>${sg(catV[cat],1)}</b> /18 <span class="cn">${k}/${n} shots</span></span></summary>`;
     if(!rows.length)s+=`<div class="sub">No shots with strokes gained yet: needs ${QMISS[cat]}.</div>`;
     WD[cat].filter(([f])=>WORK_DIMS[cat].includes(f)).forEach(([f,dim])=>{const R=rows.filter(x=>x.f===f&&!x.mental);if(!R.length)return;
       s+=sliceTbl(dim,R)});
@@ -3388,10 +3414,9 @@ function viewSummary(){
   const sub=state.sub||'dash';
   // .ahead / .ascope / .atier are plain blocks on phones; on wide screens they line up as one bar (see the desktop CSS).
   // Frozen: the view tabs, rounds and benchmark stay pinned while the analysis scrolls. On phones each is one sideways-scrolling row.
-  let s='<h1 style="font-size:26px;margin:4px 0 8px">Analysis</h1><div class="freeze tfz"><div class="ahead"><div class="atabs">'+seg(SUBS,sub,'sub','tight sub5')+'</div><div class="aparams"><div class="ascope">'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope')+'</div>';
+  let s='<h1 class="ah1">Analysis</h1><div class="freeze tfz"><div class="ahead"><div class="atabs">'+seg(SUBS,sub,'sub','tight sub5')+'</div><div class="aparams"><div class="ascope">'+chips([['round','This round'],['last5','Last 5'],['all','All rounds']],state.scope,'scope')+'</div>';
   s+='<div class="atier"><div class="sub"><span class="lgl">Compare against</span><span class="sml">vs</span></div>'+chips(TIERS.map(t=>[t,TS[t]]),tier,'tier')+'</div></div></div></div>';
   const togBtn=`<button class="tog" data-a="cnt" aria-expanded="${!!state.showCnt}">${state.showCnt?'Hide counts ▾':'Show counts ▸'}</button>`;
-  if(sub==='break')s+=`<div style="margin:0 0 6px">${togBtn}</div>`;
   const c=rs.length?calc(rs,tier):null;
   if(!c)return s+'<div class="empty">Save at least one hole to see your comparison.</div>';
   const B=bench(tier),T=bench('tour');
@@ -3400,9 +3425,9 @@ function viewSummary(){
   // Several rounds: lead with the average (per round when every round is a complete 18; otherwise per 18 holes played, so
   // 9-hole and unfinished rounds don't drag it down). Totals stay one tap away.
   const all18=rs.every(r=>r.nHoles===18&&doneCount(r)===18),aSc=c.sc*18/c.n,aRel=c.rel*18/c.n,rel1=v=>Math.abs(v)<0.05?'E':(v>0?'+':'−')+Math.abs(v).toFixed(1);
-  s+=`<div class="head"><div><div class="sub">${single?esc(single.course)+' · '+single.date:rs.length+' rounds · average '+(all18?'per round':'per 18 holes')}</div><div class="score">${single?c.sc:aSc.toFixed(1)}<small>${single?relStr(c.rel):rel1(aRel)}${c.n<18&&single?' thru '+c.n:''}</small></div>${single?'':`<details class="tots"><summary>Totals</summary>${c.sc} strokes, ${relStr(c.rel)} to par, over ${c.n} holes in ${rs.length} rounds</details>`}</div>
+  s+=`<div class="head"><div><div class="sub">${single?esc(single.course)+' · '+single.date+' · '+c.n+' holes':rs.length+' rounds · '+c.n+' holes · avg per '+(all18?'round':'18')}</div><div class="score">${single?c.sc:aSc.toFixed(1)}<small>${single?relStr(c.rel):rel1(aRel)}${c.n<18&&single?' thru '+c.n:''}</small></div></div>
   <div class="gap"><div class="sub">SG vs ${TL[tier]}, per 18 ${cite('broadie2012')}</div><b class="${cls(c.sg.tot)}">${sg(c.sg.tot,1)}</b></div></div>
-  <div class="sub">${c.n} holes${rs.length>1?' across '+rs.length+' rounds':''}.</div><details class="how"><summary>How this works</summary><div class="sub">Green + = gained vs benchmark, red − = strokes lost.${hasP?' Pers = your rounds before this one.':''}</div></details>`;
+  <div class="hxr">${single?'<span></span>':`<details class="tots"><summary>Totals</summary>${c.sc} strokes, ${relStr(c.rel)} to par, over ${c.n} holes in ${rs.length} rounds</details>`}${sub==='break'?togBtn:''}<details class="how"><summary>How this works</summary><div class="sub">Green + = gained vs benchmark, red − = strokes lost.${hasP?' Pers = your rounds before this one.':''}</div></details></div>`;
   const x={c,rs,tier,B,T,single,P,hasP,togBtn};
   if(sub==='dash')s+=dashView(x);
   // Each section in its own cell: invisible on phones (plain blocks), flowed into columns on wide screens.
@@ -4218,9 +4243,9 @@ function act(a,v){
 /* ---------- Render ---------- */
 // Dashboard on wide screens: pack cells like masonry. The grid has 4px rows; each cell spans enough rows for its own height,
 // so short stat tiles tuck under each other next to tall sections instead of stretching to their height. No effect on phones.
-// Number tiles are 112px + an 8px gap = 120px, so they line up with each other. Sections take exactly the height of their content
+// Number tiles are 88px + an 8px gap = 96px, so they line up with each other. Sections take exactly the height of their content
 // (no rounding up: that left empty space at the bottom of the box). The grid has 4px rows and packs densely, on phones and desktop.
-const DMOD=120,DGAP=8;
+const DMOD=96,DGAP=8;
 function packDash(){
   const g=document.querySelector('.dgrid');if(!g)return;
   const cs=[...g.querySelectorAll('.dcell')];
@@ -4231,6 +4256,30 @@ function packDash(){
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>packDash()); // text heights change when the web font arrives
 document.addEventListener('toggle',e=>{if(e.target.closest&&e.target.closest('.dgrid'))packDash()},true); // Totals and other inline folds: refit the box
 window.addEventListener('resize',()=>{clearTimeout(packDash.t);packDash.t=setTimeout(packDash,120)});
+// Analysis, after each render: spend the space on data.
+// 1. The explainer of a section becomes an Explain button in its heading row; several under one heading share one popup.
+// 2. Table rows with no shots are hidden (kept when the whole table is empty). 3. Explorer filters: one sideways-scrolling row each.
+function tidyAnalysis(){
+  if(state.view!=='summary')return;const app=document.getElementById('app');
+  const first=new Map();
+  app.querySelectorAll(POPS).forEach(d=>{
+    const sm=d.querySelector('summary'),t=sm.textContent.trim(),cell=d.closest('.wcell,.dcell'),pan=d.closest('.panel');
+    if(cell){
+      const H=[...cell.querySelectorAll('h3')].filter(h=>h.compareDocumentPosition(d)&4&&h.closest('.panel')===pan),h=H[H.length-1]||(pan&&pan.firstElementChild&&pan.firstElementChild.matches('.sub')?pan.firstElementChild:null),key=h||pan||cell,f=first.get(key);
+      if(f){const w=document.createElement('div');w.className='popmore';if(!/^How this works$/.test(t)){const b=document.createElement('b');b.textContent=t;w.append(b)}[...d.childNodes].forEach(n=>{if(n!==sm)w.append(n)});f.append(w);d.remove();return}
+      first.set(key,d);if(h){const c=h.cloneNode(true);c.querySelectorAll('button,details').forEach(x=>x.remove());sm.dataset.h=c.textContent.trim();h.classList.add('hx');h.append(d)}
+    }
+    if(/^How this works/.test(t)||d.parentElement.matches('.hx')){sm.dataset.t=t;sm.setAttribute('aria-label',t);sm.textContent='Explain'+(t.includes('⚠')?' ·'+t.slice(t.indexOf('⚠')-1):'')}
+  });
+  app.querySelectorAll('.wcell table,.dcell table').forEach(tb=>{
+    const rows=[...tb.querySelectorAll('tbody tr')],e=v=>v===''||v==='–',nil=tr=>{const c=[...tr.cells].map(x=>x.textContent.trim());return c.length>2&&c[1]==='0'&&e(c[2])&&e(c[c.length-1])};
+    const data=rows.filter(r=>r.cells.length>2),z=data.filter(nil);if(!z.length||z.length===data.length)return;
+    z.forEach(r=>r.hidden=true);
+    rows.forEach((r,i)=>{if(!r.classList.contains('grp'))return;let n=i+1,any=false,cnt=0;for(;n<rows.length&&!rows[n].classList.contains('grp');n++){cnt++;if(!rows[n].hidden)any=true}if(cnt&&!any)r.hidden=true});
+  });
+  const q=app.querySelector('.qwrap>div');if(q)q.querySelectorAll('.chips').forEach(c=>{
+    const l=c.previousElementSibling,w=document.createElement('div');w.className='frow';c.before(w);if(l&&l.classList.contains('sub'))w.append(l);w.append(c)});
+}
 function render(){
   const app=document.getElementById('app');if(!app)return;
   const hgt=app.offsetHeight;app.style.minHeight=hgt+'px';
@@ -4240,7 +4289,7 @@ function render(){
   app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
   requestAnimationFrame(pinLayout);
   app.innerHTML=finishSheet()+sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
-  hlNext();packDash();
+  tidyAnalysis();hlNext();packDash();
   document.body.classList.toggle('hmlock',!!app.querySelector('.hmfull'));
   app.style.minHeight='';
   const nv={quick:'play',about:'bench',stats:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
@@ -4254,8 +4303,8 @@ const POPS='details.how:not([id]):not([data-inline]),details[data-pop]';
 let popEl=null,popFrom=null;
 function popClose(){if(!popEl)return;popEl.remove();popEl=null;document.body.classList.remove('poplock');if(popFrom&&popFrom.isConnected)popFrom.focus({preventScroll:true});popFrom=null}
 function popOpen(d){
-  popClose();const sm=d.querySelector('summary'),txt=e=>{const c=e.cloneNode(true);c.querySelectorAll('button').forEach(x=>x.remove());return c.textContent.trim()};
-  const st=txt(sm),gen=/^How this works/.test(st),hs=gen?[...document.querySelectorAll('#app h2,#app h3')].filter(h=>h.compareDocumentPosition(d)&4):[],hd=hs.length?txt(hs[hs.length-1]):'';
+  popClose();const sm=d.querySelector('summary'),txt=e=>{const c=e.cloneNode(true);c.querySelectorAll('button,details').forEach(x=>x.remove());return c.textContent.trim()};
+  const st=sm.dataset.t||txt(sm),gen=/^How this works/.test(st),hs=gen?[...document.querySelectorAll('#app h2,#app h3')].filter(h=>h.compareDocumentPosition(d)&4):[],hd=sm.dataset.h||(hs.length?txt(hs[hs.length-1]):'');
   popEl=document.createElement('div');popEl.className='pop';
   popEl.innerHTML=`<div class="popbg"></div><div class="popbox" role="dialog" aria-modal="true" aria-labelledby="pop-h"><div class="poph"><div><b id="pop-h">${esc(hd||st)}</b>${hd?`<span>${esc(st)}</span>`:''}</div><button class="tog popx" aria-label="Close">✕</button></div><div class="popb"></div></div>`;
   const b=popEl.querySelector('.popb');[...d.childNodes].forEach(n=>{if(n!==sm)b.appendChild(n.cloneNode(true))});b.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));

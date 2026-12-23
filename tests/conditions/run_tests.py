@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     pg.evaluate(SETUP, [None, {'w': 'W', 'f': 'F'}, {'w': 'C', 'f': None}])
     b = view('all')
     check('All rounds: Scoring by conditions has no "Not logged" rows', 'Scoring by conditions' in b and 'Not logged' not in b)
-    tr = pg.evaluate("(() => { const h = [...document.querySelectorAll('h3')].find(e => e.textContent === 'Scoring by conditions'); return [...h.nextElementSibling.querySelectorAll('tbody tr')].map(r => [r.children[0].textContent, r.children[1].textContent]) })()")
+    tr = pg.evaluate("(() => { const h = [...document.querySelectorAll('h3')].find(e => e.textContent.startsWith('Scoring by conditions')); return [...h.nextElementSibling.querySelectorAll('tbody tr')].map(r => [r.children[0].textContent, r.children[1].textContent]) })()")
     check('...rows only for logged conditions, counting only rounds that logged them', tr == [['Wind: Calm', '1'], ['Wind: Windy', '1'], ['Course: Firm', '1']], tr)
     pg.evaluate(SETUP, [None, None, None]); b = view('all')
     check('No round has conditions: no Scoring by conditions section', 'Scoring by conditions' not in b and 'Conditions' not in b)

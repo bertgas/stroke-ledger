@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     check('Proximity on greens hit: tee 3 ft, rough 11 ft', lie['Tee'][4] == '3 ft' and lie['Rough'][4] == '11 ft', rows)
     check('Tee shots to 3 ft are good shots', lie['Tee'][5].startswith('100%') and lie['Tee'][6].startswith('0%'), rows)
     how = pg.evaluate("""() => { const h = [...document.querySelectorAll('h3')].find(x => x.textContent.startsWith('Approach by distance and lie:'));
-      return h.nextElementSibling.nextElementSibling.textContent }""")
+      return h.querySelector('details').textContent }""")
     check('Left-out note counts the lie-less approaches', '2 approaches without a logged distance or lie are left out' in how, how[-200:])
     check('No page errors', not errs, errs)
     br.close()

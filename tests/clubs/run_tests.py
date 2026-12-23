@@ -39,7 +39,7 @@ with sync_playwright() as pw:
 
     body = pg.inner_text('body')
     check('Breakdown shows "Strokes gained by club"', 'Strokes gained by club' in body and 'All clubs' in body)
-    rows = pg.evaluate("""() => { const h = [...document.querySelectorAll('h3')].find(e => e.textContent === 'Strokes gained by club');
+    rows = pg.evaluate("""() => { const h = [...document.querySelectorAll('h3')].find(e => e.textContent.startsWith('Strokes gained by club'));
         const t = h.nextElementSibling.querySelector('table'); return [...t.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent)) }""")
     names = [x[0] for x in rows]
     check('Table rows follow bag order', names == ['Driver', '3W', '6i', '7i', '8i'], names)
