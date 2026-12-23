@@ -25,6 +25,7 @@ with sync_playwright() as pw:
         check(f'{name}: chosen rounds and benchmark are in view', vis('.tfz button[data-a=scope].on') and vis('.tfz button[data-a=tier].on'))
         pg.click('.tfz button[data-a=tier][data-v="10"]'); pg.click('.tfz button[data-a=sub][data-v=over]')
         check(f'{name}: benchmark and view switch from the pinned bar', pg.evaluate("[window.__SL_TEST.state.tier, window.__SL_TEST.state.sub]") == ['10', 'over'])
+        pg.set_viewport_size({'width': vp['width'], 'height': 360})  # SG Calc and Caddy fit on a full-height screen: make them scroll
         sc = pinned('shot')
         check(f'{name}: SG Calc title and Reset pinned', sc and sc[0] == 0 and pg.locator('.freeze button[data-a=ssreset]').is_visible(), sc)
         pg.evaluate("() => { window.__SL_TEST.state.shot.sd = 150 }"); pg.click('.freeze button[data-a=ssreset]')
@@ -40,3 +41,4 @@ with sync_playwright() as pw:
     br.close()
 srv.kill()
 print(f'\n{sum(results)}/{len(results)} passed')
+sys.exit(0 if all(results) else 1)

@@ -62,3 +62,4 @@ with sync_playwright() as pw:
     br.close()
 srv.kill()
 print(f'\n{sum(results)}/{len(results)} passed')
+sys.exit(0 if all(results) else 1)
