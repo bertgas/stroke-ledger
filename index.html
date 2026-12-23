@@ -283,6 +283,7 @@ tr.grp2 td{border-top:1px solid var(--line)}
 .gmc span{font-size:11px;color:var(--muted)}.gmc b{font:700 18px/1.1 "Geist",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}.gmc i{font-style:normal;font-size:11px;color:var(--muted)}
 .gmc.hit{border-color:var(--green)}
 .cta.muted{opacity:.6}.savemiss{margin:8px 0 6px}
+.nextq{outline:2px solid var(--green);outline-offset:2px;border-radius:10px}.answ{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--muted)}.answ .tog{min-height:44px;white-space:nowrap}
 .field.pulse{animation:pulse 1.2s ease-out 1}@keyframes pulse{0%{box-shadow:0 0 0 0 var(--amber)}100%{box-shadow:0 0 0 10px transparent}}
 .optbar{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:6px 0 4px;padding:6px 8px 6px 12px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:14px;font-weight:600;text-align:left;min-height:44px}
 .optbar span{display:block;font-size:12px;font-weight:400;color:var(--muted)}.optbar .tog{min-height:40px;white-space:nowrap;flex:0 0 auto}
@@ -1063,7 +1064,7 @@ function save(){saveLocal();schedPush()}
 let db=null,ready=false,syncedSig={},pushT=null,pushing=false,again=false,retryT=null,syncGen=0,unsubSnap=null,queuedW=0;
 const rsig=r=>JSON.stringify(r,(k,v)=>k==='u'?undefined:v);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const metaOf=()=>({entryHide:Array.isArray(state.entryHide)?state.entryHide:null,entryMode:state.entryMode||null,bag:state.bag||null,bagV:2,abag:null,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[],caddy:state.caddy||null,woMental:!!state.woMental});
+const metaOf=()=>({entryHide:Array.isArray(state.entryHide)?state.entryHide:null,entryMode:state.entryMode||null,autoNext:typeof state.autoNext==='boolean'?state.autoNext:null,bag:state.bag||null,bagV:2,abag:null,bagHide:state.bagHide||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},courses:state.courses||{},bench:state.bench||{},whsIndex:state.whsIndex==null?null:state.whsIndex,deleted:state.deleted||[],delAt:state.delAt||{},focus:state.focus||[],caddy:state.caddy||null,woMental:!!state.woMental});
 function setSync(st,msg){
   const el=document.getElementById('sync');if(!el)return;
   const T={off:'',busy:'Syncing…',ok:'Synced',queued:'Saved on this device; will sync when back online',err:'Not synced yet: saved on this device, retrying'};
@@ -1114,6 +1115,7 @@ function mergeMeta(m){
   if(!Array.isArray(state.entryHide)&&Array.isArray(m.entryHide))state.entryHide=m.entryHide;
   if(state.woMental==null&&typeof m.woMental==='boolean')state.woMental=m.woMental;
   if(!state.entryMode&&(m.entryMode==='all'||m.entryMode==='guided'))state.entryMode=m.entryMode;
+  if(typeof state.autoNext!=='boolean'&&typeof m.autoNext==='boolean')state.autoNext=m.autoNext;
   if(!Array.isArray(state.bag)&&(Array.isArray(m.bag)||Array.isArray(m.abag))){const o={bag:m.bag,abag:m.abag,bagV:m.bagV,clubNames:Object.assign({},m.clubNames||{},state.clubNames||{})};unifyBag(o);if(Array.isArray(o.bag)){state.bag=o.bag;state.bagV=2}}
   if(!Array.isArray(state.dash)&&Array.isArray(m.dash))state.dash=m.dash;
   if(m.caddy&&typeof m.caddy==='object'&&(!state.caddy||(m.caddy.u||0)>(state.caddy.u||0)))state.caddy=clone(m.caddy);
@@ -2255,7 +2257,7 @@ function viewSetup(){
   h+=`<div class="two"><div class="fl"><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(s.date||today())}"></div>
   <div class="fl"><label>Holes</label>${seg([[18,'18'],[9,'9']],s.nh||18,'nh')}</div></div>
 `;
-  h+=`<div class="fl"><label>Entry style</label>${seg([['all','All at once'],['guided','Guided']],entryMode(),'emode','sm')}<div class="sub">${entryMode()==='guided'?'One question at a time, in the order you played the hole: each tap moves on, optional details come last, then a review to save.':'Every field for the hole on one screen, grouped by shot.'} Change it any time from the hole screen.</div></div>`;
+  h+=`<div class="fl"><label>Entry style</label>${seg([['all','All at once'],['guided','Guided']],entryMode(),'emode','sm')}<div class="sub">${entryMode()==='guided'?'One question at a time, in the order you played the hole: each tap moves on, optional details come last, then a review to save.':'Every field for the hole on one screen, grouped by shot.'} Change it any time from the hole screen.</div>${entryMode()==='all'?`<div style="margin-top:8px">${autoNextUI()}</div><div class="sub">After each tap, jumps to the next required field still open. Optional details are skipped.</div>`:''}</div>`;
   {const hid=new Set(OPTG.map(([g])=>g).filter(optHidden));
    h+=`<div class="fl"><label>Hole entry <em>optional details · tap to collapse or show</em></label><div class="optg">${OPTG.map(([g,l,d])=>`<button class="tog${hid.has(g)?'':' on'}" data-a="opthide" data-v="${g}" aria-pressed="${!hid.has(g)}"><b>${hid.has(g)?'▸':'✓'} ${l}</b><span>${hid.has(g)?'collapsed':d}</span></button>`).join('')}</div>
    <div class="acts" style="margin:4px 0 0"><button data-a="opthide" data-v="*min">Essentials only</button><button data-a="opthide" data-v="*all">Show everything</button></div>
@@ -2386,6 +2388,45 @@ function holeParts(r,h){
   return p;
 }
 const entryMode=()=>state.entryMode==='guided'?'guided':'all';
+// Auto-next (All at once only; state.autoNext, on unless turned off, synced): answering an open required field by tap moves the
+// page to the next open one, opening its section. Same questions and order as Guided, minus optional details; putts and first
+// putt distance count separately. No move when: the answer was already there (a correction), a number was typed, the answer
+// raised a conflict to check, or nothing required is left. A field already in full view is only outlined. Any touch cancels it.
+const autoNextOn=()=>state.autoNext!==false;
+const AN_ACT=new Set(['fw','ap','lie','gir','gd','gl','putts','pd']);
+function anSteps(r,h){
+  const p=holeParts(r,h),L=[];
+  gQs(r,h,p).filter(q=>!q.opt).forEach(q=>{if(q.id!=='putts'){L.push(q);return}
+    L.push({id:'putts',sec:'put',done:!!(h.pt||h.done||p.pLo===p.pHi)});if(h.putts>=1)L.push({id:'pd',sec:'put',done:!!(h.pd||[])[0]})});
+  return L;
+}
+// The step to go to after action a answered its step, or null. before = anSteps ahead of the action.
+function anNext(r,h,a,before){
+  const w=before.find(x=>x.id===a);if(!w||w.done)return null;
+  const L=anSteps(r,h),i=L.findIndex(x=>x.id===a);if(i<0||!L[i].done)return null;
+  if((a==='fw'&&h.par>=4&&shotConflicts(h,'T').length)||(a==='gir'&&shotConflicts(h,'A').length))return null;
+  return L.slice(i+1).find(x=>!x.done)||L.slice(0,i).find(x=>!x.done)||null;
+}
+let anT=0;const anCancel=()=>{clearTimeout(anT);anT=0};
+['pointerdown','wheel','touchstart','keydown'].forEach(e=>document.addEventListener(e,anCancel,{passive:true,capture:true}));
+function anGo(r,st){
+  anCancel();const key=r.id+':'+r.cur;
+  anT=setTimeout(()=>{anT=0;const q=activeRound();
+    if(!q||q.id+':'+q.cur!==key||state.view!=='play'||entryMode()!=='all'||state.mapOpen||state.bagOpen||state.optPanel||state.finishAsk)return;
+    const fresh=!secIsOpen(q,st.sec);if(fresh){secSet(q,st.sec,true);save();render()}
+    const box=document.querySelector(`.hsec[data-sec="${st.sec}"]`);if(!box)return;
+    const c=box.querySelector({hl:'input[data-hl]',dl:'input[data-hf=dl]',pd:'button[data-a=pd][data-v^="0:"]'}[st.id]||`button[data-a=${st.id}]`);if(!c)return;
+    const el=c.closest('.seg')||c.closest('.field'),hd=el.previousElementSibling,lb=hd&&hd.matches('label,.pdl,.pk')?hd:el;
+    el.classList.add('nextq');
+    const fz=document.querySelector('.freeze'),sb=document.querySelector('.scorebar'),top=(fz?fz.getBoundingClientRect().bottom:0)+8,bot=(sb?sb.getBoundingClientRect().top:innerHeight)-8;
+    const a=lb.getBoundingClientRect().top,b=el.getBoundingClientRect().bottom;
+    if(a>=top&&b<=bot)return;
+    // A section just opened shows from its header when the field still fits below it; otherwise the field's own label goes to the top.
+    const h0=box.getBoundingClientRect().top,from=fresh&&b-h0<=bot-top?h0:a;
+    window.scrollTo({top:window.scrollY+from-top,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  },280);
+}
+const autoNextUI=()=>`<button class="tog${autoNextOn()?' on':''}" data-a="autonext" aria-pressed="${autoNextOn()}">${autoNextOn()?'✓ ':''}Auto-next: ${autoNextOn()?'on':'off'}</button>`;
 // Guided: the hole opens on the four collapsed sections (as in All at once). Tapping a section runs its questions one card at a
 // time; a tap fills in the answer and Next moves on (nothing advances by itself); Next on its last card goes back to the sections.
 // Questions per section, in shot order. done = answered, or fixed by earlier answers (par 3 tee lie; a hit fairway's fairway lie
@@ -2475,7 +2516,7 @@ function viewPlay(){
    if(state.mapOpen)return s+mapPanel(r);
    // Picker floats just under the frozen bar (not inline, which scrolls away), so it shows wherever you are on the hole. Not modal:
    // the hole stays live beneath it, so each toggle's effect shows right away.
-   if(op)s+=`<div class="optsheet" role="dialog" aria-labelledby="opt-h"><div class="optsh"><b id="opt-h">Optional details</b><span>shown on every hole</span></div><div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div><button class="optdone" data-a="optpanel">Done</button></div>`}
+   if(op)s+=`<div class="optsheet" role="dialog" aria-labelledby="opt-h"><div class="optsh"><b id="opt-h">Optional details</b><span>shown on every hole</span></div><div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>${G1?'':`<div class="answ">${autoNextUI()}<span>jump to the next required field after each tap</span></div>`}<button class="optdone" data-a="optpanel">Done</button></div>`}
   const p=holeParts(r,h);
   let D='',A='',G='',P='';
   // Required inputs first; everything optional in a section sits in one block after them, blurred until tapped (optBlk).
@@ -3892,15 +3933,17 @@ function finish(r){
   if(!doneCount(r)){state.rounds=state.rounds.filter(x=>x.id!==r.id)}else{r.finished=true;state.viewId=r.id;state.scope='round';state.view='summary';state.sub='over'}
   state.activeId=null;
 }
-const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,bagV:2,bagHide:state.bagHide||null,entryHide:Array.isArray(state.entryHide)?state.entryHide:null,entryMode:state.entryMode||null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},caddy:state.caddy||null});
+const exportText=()=>JSON.stringify({v:5,rounds:state.rounds,courses:state.courses,bench:state.bench,bag:state.bag||null,bagV:2,bagHide:state.bagHide||null,entryHide:Array.isArray(state.entryHide)?state.entryHide:null,entryMode:state.entryMode||null,autoNext:typeof state.autoNext==='boolean'?state.autoNext:null,dash:Array.isArray(state.dash)?state.dash:null,clubNames:state.clubNames||{},caddy:state.caddy||null});
 function act(a,v){
   const r=activeRound(),h=r&&r.holes[r.cur];
   // Bag editor actions re-render the New round screen: keep what was typed there (course, rating, slope, ...).
   if(/^bag/.test(a)&&document.getElementById('f-course'))capSetup();
   // Where the person is: screen, round and hole. When any of these changes (Start round, Save hole, Finish, ...), start at the top.
   const where=()=>{const q=activeRound();return state.view+'|'+(state.sub||'')+'|'+(q?q.id+':'+q.cur:'')+'|'+(entryMode()==='guided'&&state.gPos?state.gPos.id:'')},w0=where();
+  const an0=h&&AN_ACT.has(a)&&(a!=='pd'||String(v).startsWith('0:'))&&state.view==='play'&&entryMode()==='all'&&autoNextOn()?anSteps(r,h):null;anCancel();
   switch(a){
     case 'acct':acct(v);return;
+    case 'autonext':capSetup();state.autoNext=!autoNextOn();break;
     case 'emode':capSetup();state.entryMode=v==='guided'?'guided':'all';state.gPos=null;state.secOpen=null;break;
     case 'gnext':if(r&&h){const id=gCur(r,h);gConfirm(h,id);const sc=state.gPos&&state.gPos.sec;gGo(r,h,'next');if(sc&&!(state.gPos&&state.gPos.id))rcClear(h,sc)}break;
     case 'gback':if(r&&h)gGo(r,h,'back');break;
@@ -4118,7 +4161,7 @@ function act(a,v){
         state.deleted=(state.deleted||[]).filter(id=>!add.some(x=>x.id===id));
         if(state.delAt)add.forEach(x=>{delete state.delAt[x.id]});
         Object.assign(state.courses,d.courses||{});
-        state.clubNames=Object.assign({},d.clubNames||{},state.clubNames||{});if(!state.bagHide&&d.bagHide&&typeof d.bagHide==='object')state.bagHide=d.bagHide;if(!Array.isArray(state.entryHide)&&Array.isArray(d.entryHide))state.entryHide=d.entryHide;if(!state.entryMode&&(d.entryMode==='all'||d.entryMode==='guided'))state.entryMode=d.entryMode;if(!Array.isArray(state.bag)&&(Array.isArray(d.bag)||Array.isArray(d.abag))){const o={bag:d.bag,abag:d.abag,bagV:d.bagV,clubNames:state.clubNames};unifyBag(o);if(Array.isArray(o.bag)){state.bag=o.bag;state.bagV=2}}if(!Array.isArray(state.dash)&&Array.isArray(d.dash))state.dash=d.dash;
+        state.clubNames=Object.assign({},d.clubNames||{},state.clubNames||{});if(!state.bagHide&&d.bagHide&&typeof d.bagHide==='object')state.bagHide=d.bagHide;if(!Array.isArray(state.entryHide)&&Array.isArray(d.entryHide))state.entryHide=d.entryHide;if(!state.entryMode&&(d.entryMode==='all'||d.entryMode==='guided'))state.entryMode=d.entryMode;if(typeof state.autoNext!=='boolean'&&typeof d.autoNext==='boolean')state.autoNext=d.autoNext;if(!Array.isArray(state.bag)&&(Array.isArray(d.bag)||Array.isArray(d.abag))){const o={bag:d.bag,abag:d.abag,bagV:d.bagV,clubNames:state.clubNames};unifyBag(o);if(Array.isArray(o.bag)){state.bag=o.bag;state.bagV=2}}if(!Array.isArray(state.dash)&&Array.isArray(d.dash))state.dash=d.dash;
         if(d.caddy&&typeof d.caddy==='object'&&(!state.caddy||(d.caddy.u||0)>(state.caddy.u||0)))state.caddy=d.caddy;
         if(from>=3&&d.bench&&typeof d.bench==='object')Object.keys(d.bench).forEach(t=>{state.bench[t]=Object.assign({},d.bench[t],state.bench[t]||{})});
         state.io='Imported '+add.length+' round'+(add.length===1?'':'s')+'. Existing rounds were kept; new ones were added.';
@@ -4126,6 +4169,7 @@ function act(a,v){
       break}
   }
   const moved=where()!==w0;save();render();if(moved)window.scrollTo(0,0);
+  else if(an0){const nx=anNext(r,h,a,an0);if(nx)anGo(r,nx)}
 }
 
 /* ---------- Render ---------- */
