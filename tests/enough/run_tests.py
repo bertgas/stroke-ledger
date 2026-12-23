@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     br = pw.chromium.launch(); pg = br.new_page(viewport={'width': 390, 'height': 844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.add_init_script('window.__SL_TEST=true'); pg.goto('http://127.0.0.1:8775/'); T = lambda js: pg.evaluate(js)
     go = lambda sub: T(f"() => {{ const T = window.__SL_TEST; T.state.sub = '{sub}'; T.render() }}")
-    few = lambda: T("[...document.querySelectorAll('main tr')].filter(r => r.offsetHeight && [...r.cells].some(c => /few/.test(c.className)) && ![...r.cells].some(c => /good|bad/.test(c.className) || c.className === 'nz')).map(r => r.closest('[data-wid]').dataset.wid + ': ' + r.textContent)")
+    few = lambda: T("[...document.querySelectorAll('main tr')].filter(r => r.offsetHeight && [...r.cells].some(c => /few/.test(c.className)) && ![...r.cells].some(c => /good|bad/.test(c.className) || /^nz( up| dn)?$/.test(c.className))).map(r => r.closest('[data-wid]').dataset.wid + ': ' + r.textContent)")
     msg = lambda: pg.inner_text('.solidn') if pg.locator('.solidn').count() else ''
     pg.evaluate(SET, 6)
     check('Off by default, nothing hidden', pg.locator('button.solid.on').count() == 0 and not msg())
@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     n1 = T("[...document.querySelectorAll('.wcell tbody tr')].filter(r => r.offsetHeight).length"); col = T("[...document.querySelectorAll('.wcell td.good,.wcell td.bad')].filter(c => c.closest('[hidden]')).map(c => c.closest('[data-wid]').dataset.wid + ' ' + c.parentElement.textContent)")
     check('On: uncertain rows go, others stay', some and not [x for x in few() if not x.startswith(('drive', 'appclub'))] and 0 < n1 < n0, (n0, n1, few()[:4]))
     check('No clear (green / red) number is ever hidden', not col, col[:4])
-    check('Some "about level" rows stay: precise enough', T("[...document.querySelectorAll('.wcell td')].some(c => c.className === 'nz' && c.offsetHeight)"))
+    check('Some "about level" rows stay: precise enough', T("[...document.querySelectorAll('.wcell td')].some(c => /^nz( up| dn)?$/.test(c.className) && c.offsetHeight)"))
     check('Says how much was hidden', 'hidden' in msg(), msg())
     check('No heading without content', not T("[...document.querySelectorAll('.wcell h3')].filter(h => h.offsetHeight && !(() => { for (let q = h.nextElementSibling; q && !q.matches('h3'); q = q.nextElementSibling) if (q.offsetHeight) return true })()).map(h => h.textContent)"))
     check('No table group heading without rows', not T("[...document.querySelectorAll('.wcell tr.grp')].filter(r => r.offsetHeight && !(() => { for (let q = r.nextElementSibling; q && !q.matches('.grp'); q = q.nextElementSibling) if (q.offsetHeight) return true })()).map(r => r.textContent)"))

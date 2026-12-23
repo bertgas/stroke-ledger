@@ -20,20 +20,20 @@
 <style>
 :root{
   --bg:#FFFFFF;--surface:#FAFAFA;--ink:#0A0A0A;--muted:#737373;--line:#E8E8E8;--edge:#C6C6C6;
-  --pos:#007E3C;--neg:#DB000E;--pos-bar:#00A651;--neg-bar:#F5222D;--pos-bg:#E3F6EA;--neg-bg:#FDE9E9;--cn-on:#666666;--nz:#767676;--green:#0E9F55;--green-soft:#E7F6EE;--red:#E0312F;--red-soft:#FCEAEA;--bunker:#EFEADF;--water:#DCE8F1;--water-edge:#9DB8CC;
+  --pos:#00763A;--neg:#CF000D;--pos-bar:#00A651;--neg-bar:#F5222D;--pos-bg:#DCF4E5;--neg-bg:#FDE3E3;--cn-on:#5C5C5C;--nz:#767676;--green:#0E9F55;--green-soft:#E7F6EE;--red:#E0312F;--red-soft:#FCEAEA;--bunker:#EFEADF;--water:#DCE8F1;--water-edge:#9DB8CC;
   --blue:#3D3D3D;--amber:#8C8C8C;--violet:#B5B5B5;--chip:#F1F1F1;--seg-ink:#FFFFFF;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;--edge:#3A3A3A;
-    --pos:#3BF08F;--neg:#FF6A62;--pos-bar:#3BF08F;--neg-bar:#FF5A52;--pos-bg:#0B3320;--neg-bg:#431517;--cn-on:#A6A6A6;--nz:#7E7E7E;--green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;--bunker:#2A2720;--water:#0E1C27;--water-edge:#2C4A60;
+    --pos:#3BF08F;--neg:#FF6A62;--pos-bar:#3BF08F;--neg-bar:#FF5A52;--pos-bg:#0B3320;--neg-bg:#431517;--cn-on:#B4B4B4;--nz:#7E7E7E;--green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;--bunker:#2A2720;--water:#0E1C27;--water-edge:#2C4A60;
     --blue:#CFCFCF;--amber:#8F8F8F;--violet:#575757;--chip:#161616;--seg-ink:#000000;
   }
 }
 :root[data-theme="dark"]{
   --bg:#000000;--surface:#0B0B0B;--ink:#F5F5F5;--muted:#8A8A8A;--line:#1F1F1F;--edge:#3A3A3A;
-    --pos:#3BF08F;--neg:#FF6A62;--pos-bar:#3BF08F;--neg-bar:#FF5A52;--pos-bg:#0B3320;--neg-bg:#431517;--cn-on:#A6A6A6;--nz:#7E7E7E;--green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;--bunker:#2A2720;--water:#0E1C27;--water-edge:#2C4A60;
+    --pos:#3BF08F;--neg:#FF6A62;--pos-bar:#3BF08F;--neg-bar:#FF5A52;--pos-bg:#0B3320;--neg-bg:#431517;--cn-on:#B4B4B4;--nz:#7E7E7E;--green:#2FD67B;--green-soft:#0D2418;--red:#FF4F4A;--red-soft:#2A0F0E;--bunker:#2A2720;--water:#0E1C27;--water-edge:#2C4A60;
     --blue:#CFCFCF;--amber:#8F8F8F;--violet:#575757;--chip:#161616;--seg-ink:#000000;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -193,8 +193,12 @@ details.how{font-size:12.5px;color:var(--muted);margin:4px 0 2px}details.how sum
 details.tots{font-size:12.5px;color:var(--muted);margin-top:2px}details.tots summary{cursor:pointer;min-height:24px}
 .head .gap b{display:block;font:700 30px/1 "Geist",sans-serif;font-variant-numeric:tabular-nums}
 .good{color:var(--pos);font-weight:700}.bad{color:var(--neg);font-weight:700}.neu{color:var(--muted)}
-/* The table cell is tinted too (pale in light mode, deep in dark), so gain and loss never rest on the text color alone. */
-td.good{background:var(--pos-bg)}td.bad{background:var(--neg-bg)}td.good .cn,td.bad .cn{color:var(--cn-on)}
+/* Row tint = direction against the benchmark (tintRows): pale in light mode, deep in dark. Single cells are tinted where a table has no row verdict. */
+td.good,tr.rup>td,.dcell.rup,.brow.rup,.hrow.rup,details.panel.rup{background:var(--pos-bg)}td.bad,tr.rdn>td,.dcell.rdn,.brow.rdn,.hrow.rdn,details.panel.rdn{background:var(--neg-bg)}
+tr.rdn>td.good,tr.rdn>td.nz.up{background:var(--pos-bg)}tr.rup>td.bad,tr.rup>td.nz.dn{background:var(--neg-bg)}
+.rup .cn,.rdn .cn,.rup .sub,.rdn .sub,td.good .cn,td.bad .cn,tr.dim.rup,tr.dim.rdn{color:var(--cn-on)!important}.rup .nz,.rdn .nz,.rup .nz b,.rdn .nz b,td.nz.up,td.nz.dn,td.nz.up b,td.nz.dn b{color:var(--cn-on)!important}
+tr.rup>td,tr.rdn>td{border-bottom-color:var(--bg)}.brow.rup,.brow.rdn{border-radius:5px;margin:1px -5px;padding:1px 5px!important}.brow.rup .bt,.brow.rdn .bt{background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.hrow.rup,.hrow.rdn{margin:2px 0;padding:5px 8px!important;border-radius:8px;border-bottom:0}
 /* Too close to call (its ± includes zero): grey and light, so it differs from green / red in weight as well as color. */
 .nz,.nz b,.bv.nz,.score.nz,b.nz{color:var(--nz)!important;font-weight:400!important}
 .bar.nzb{background:none!important;border:1.5px solid var(--nz)}
@@ -1395,13 +1399,14 @@ const sg=(v,dec)=>{const r=+v.toFixed(dec);return (r>0?'+':r<0?'−':'')+Math.ab
 const CLR_N=5;
 // 'few' on top of 'nz' = the ± is also too wide to say "about level", so the Enough data filter hides it. lim = the widest useful ±.
 const LIM={shot:.15,p18:1.5,hole:.2,pct:15}; // strokes per shot, per 18, per hole; percentage points (this app's own cutoffs)
-const clsE=(v,e,t,n,lim)=>v==null?'':(n!=null&&n<CLR_N)||e===null||e===0||(e!==undefined&&Math.abs(v)<e)?'nz'+(!e||(n!=null&&n<CLR_N)||e>(lim??(t===.02?LIM.shot:LIM.p18))?' few':''):cls(v,t);
+const dir=(v,t)=>v>(t??.05)?' up':v<-(t??.05)?' dn':''; // which side of the benchmark, for the row tint; '' = in line
+const clsE=(v,e,t,n,lim)=>v==null?'':(n!=null&&n<CLR_N)||e===null||e===0||(e!==undefined&&Math.abs(v)<e)?'nz'+dir(v,t)+(!e||(n!=null&&n<CLR_N)||e>(lim??(t===.02?LIM.shot:LIM.p18))?' few':''):cls(v,t);
 // Same rule for a percentage: k of n against benchmark b (%), using the 95% Wilson range. d 'lo' = lower is better.
 const wilson=(k,n)=>{const z=1.96,p=k/n,q=z*z/n,m=(p+q/2)/(1+q),h=z*Math.sqrt(p*(1-p)/n+q/(4*n))/(1+q);return[(m-h)*100,(m+h)*100]};
-const clsP=(k,n,b,d)=>{if(!n||b==null)return 'neu';if(n<CLR_N)return 'nz few';const[lo,hi]=wilson(k,n);return b>=lo&&b<=hi?'nz'+((hi-lo)/2>LIM.pct?' few':''):(b<lo)===(d!=='lo')?'good':'bad'};
+const clsP=(k,n,b,d)=>{if(!n||b==null)return 'neu';const g=dir((k/n*100-b)*(d==='lo'?-1:1),.5);if(n<CLR_N)return 'nz'+g+' few';const[lo,hi]=wilson(k,n);return b>=lo&&b<=hi?'nz'+g+((hi-lo)/2>LIM.pct?' few':''):(b<lo)===(d!=='lo')?'good':'bad'};
 // Comparison table and dashboard tiles. Averages (putts, penalties, score by par) take their ± from the holes behind them.
 function metCls(c,m,b){
-  const v=c.m[m.id],[k,n]=c.cnt[m.id]||[0,0];if(v==null||b==null)return 'neu';const same=x=>+(v-b).toFixed(m.dec)===0&&!/few/.test(x)?'nz':x; // shown as 0: about level
+  const v=c.m[m.id],[k,n]=c.cnt[m.id]||[0,0];if(v==null||b==null)return 'neu';const side=+((v-b)*(m.d==='lo'?-1:1)).toFixed(m.dec),same=x=>!side&&!/few/.test(x)?'nz':/nz/.test(x)?x.replace(/ (up|dn)/,'')+(side>0?' up':side<0?' dn':''):x; // shown as 0: about level
   if(m.u==='%')return same(clsP(k,n,b,m.d));
   const H=c.hs.map(x=>x.r.holes[x.i]),a=m.id==='ppg'?H.filter(girReg).map(h=>h.putts):m.id==='putts18'?H.map(h=>h.putts*18):m.id==='pen18'?H.map(h=>(h.pen||0)*18):H.filter(h=>h.par===+m.id[1]).map(h=>h.score);
   return same(clsE(m.d==='lo'?b-v:v-b,sgPm(a),0,a.length,{putts18:1.5,pen18:.75,ppg:.15}[m.id]||.25));
@@ -2872,12 +2877,12 @@ function acTable(c){
   let t='<h3>Approach by club</h3><table class="dense"><thead><tr><th>Club</th><th>Shots</th><th>Avg yds</th><th>GIR</th><th>Prox</th><th>Miss</th><th>SG/shot</th></tr></thead><tbody>';
   const G2=clubSg(c);
   ks.forEach(k=>{const q=c.acl[k],miss=['L','R','S','O'].filter(x=>q[x]).sort((a,b)=>q[b]-q[a])[0];
-    t+=`<tr class="${q.n<5?'dim':''}"><td>${esc(clubName(k))}</td><td>${q.n}</td><td>${q.yx<q.n?'≈':''}${Math.round(q.ysum/q.n)}</td><td>${Math.round(q.gir/q.n*100)}%<span class="cn">${q.gir}/${q.n}</span></td><td>${q.pn?Math.round(q.psum/q.pn)+' ft':'–'}</td><td>${miss?{L:'Left',R:'Right',S:'Short',O:'Long'}[miss]+' '+q[miss]:'–'}</td><td class="${q.sgn?clsE(q.sg/q.sgn,sgPm((G2[k]||{a:[]}).a),undefined,undefined,LIM.shot):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${q.sgn&&q.sgn<q.n?`<span class="cn">n${q.sgn}</span>`:''}</td></tr>`});
+    t+=`<tr class="${q.n<5?'dim':''}"><td>${esc(clubName(k))}</td><td>${q.n}</td><td>${q.yx<q.n?'≈':''}${Math.round(q.ysum/q.n)}</td><td>${Math.round(q.gir/q.n*100)}%<span class="cn">${q.gir}/${q.n}</span></td><td>${q.pn?Math.round(q.psum/q.pn)+' ft':'–'}</td><td>${miss?{L:'Left',R:'Right',S:'Short',O:'Long'}[miss]+' '+q[miss]:'–'}</td><td class="${q.sgn?clsE(q.sg/q.sgn,sgPm((G2[k]||{a:[]}).a),0.02,undefined,LIM.shot):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${q.sgn&&q.sgn<q.n?`<span class="cn">n${q.sgn}</span>`:''}</td></tr>`});
   return t+'</tbody></table><details class="how"><summary>How this works</summary><div class="sub">Avg yds uses the exact yardage when known (par 3 tee yardage, or yards left when the approach was the 2nd shot); ≈ = some shots counted at their distance-bucket midpoint. Prox = first-putt distance on greens hit (bucket midpoint). Miss = most common miss direction. SG/shot is approach strokes gained where the hole could be split. Rows under 5 shots are dimmed.</div></details>';
 }
 function ssTable(c){
   const a=c.ssd[1],b=c.ssd[0];if(!a.n&&!b.n)return '';
-  const row=(l,q,z)=>`<tr class="${q.n<5?'dim':''}"><td>${l}</td><td>${q.n}</td><td>${q.n?Math.round(q.ud/q.n*100)+'%':'–'}</td><td>${q.sgn?Math.round(q.exp/q.sgn)+'%':'–'}</td>${(e=>`<td class="${q.sgn?clsE(q.sg/q.sgn,e,undefined,undefined,LIM.shot):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`)(sgPm(c.sh.filter(x=>x.c==='arg'&&x.sg!=null&&x.ss!=null&&!!x.ss===z).map(x=>x.sg)))}</tr>`;
+  const row=(l,q,z)=>`<tr class="${q.n<5?'dim':''}"><td>${l}</td><td>${q.n}</td><td>${q.n?Math.round(q.ud/q.n*100)+'%':'–'}</td><td>${q.sgn?Math.round(q.exp/q.sgn)+'%':'–'}</td>${(e=>`<td class="${q.sgn?clsE(q.sg/q.sgn,e,0.02,undefined,LIM.shot):''}">${q.sgn?sg(q.sg/q.sgn,2):'–'}${e!=null?`<span class="cn">±${e.toFixed(2)}</span>`:''}</td>`)(sgPm(c.sh.filter(x=>x.c==='arg'&&x.sg!=null&&x.ss!=null&&!!x.ss===z).map(x=>x.sg)))}</tr>`;
   return '<h3>Around the green: short-sided</h3><table class="dense"><thead><tr><th></th><th>Shots</th><th>U&D</th><th>Baseline U&D</th><th>SG/shot</th></tr></thead><tbody>'+row('Short-sided',a,true)+row('Not short-sided',b,false)+'</tbody></table><details class="how"><summary>How this works</summary><div class="sub">Only missed greens where you answered Short-sided. The baseline (distance × lie) does not know about short-siding, so short-sided chips will read worse than they are: the gap between the two rows is the cost of the miss location, which belongs to the approach, not the chip.</div></details>';
 }
 // Strokes gained by club: tee shots (by tee club, par 4/5) and approaches (by approach club, incl. par 3 tee shots), from the shot log.
@@ -3307,9 +3312,9 @@ const WR={
   const mx=Math.max(.5,...items.map(i=>Math.abs(i[1])));
   const noise=(v,key)=>{const e=c.ci[key];return c.n<CLR_N||e==null||Math.abs(v)<e};
   s+='<h3>Strokes gained by component</h3>'+items.map(([l,v,key])=>{const w=Math.abs(v)/mx*50,e=c.ci[key],nz=noise(v,key);
-    return `<div class="brow sebrow${c.n<SOLID_C||(nz&&!(e<=LIM.p18))?' fewr':''}"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos${nz?' nzb':''}" style="left:50%;width:${w}%;"></div>`:`<div class="bar neg${nz?' nzb':''}" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${nz?'nz':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</div></div>`}).join('');
+    return `<div class="brow sebrow${dir(v)===' up'?' rup':dir(v)===' dn'?' rdn':''}${c.n<SOLID_C||(nz&&!(e<=LIM.p18))?' fewr':''}"><div>${l}</div><div class="bt"><div class="bz"></div>${v>=0?`<div class="bar pos${nz?' nzb':''}" style="left:50%;width:${w}%;"></div>`:`<div class="bar neg${nz?' nzb':''}" style="right:50%;width:${w}%"></div>`}</div><div class="bv ${nz?'nz':cls(v)}">${sg(v,1)}${e!=null?`<span class="cn">±${e.toFixed(1)}</span>`:''}</div></div>`}).join('');
   if(c.ci.tot!=null){
-    s+='<div class="sgkey"><i class="p"></i>gained<i class="n"></i>lost<i class="z"></i>too close to call (inside its ±)</div>';
+    s+='<div class="sgkey"><i class="p"></i>gained<i class="n"></i>lost<i class="z"></i>thin or hollow = too close to call</div>';
     // Best vs worst skill component, with its own range (a gap needs its own ±; two separate ranges can't settle it).
     const sk=items.filter(i=>['ott','app','arg','putt','lay'].includes(i[2])).sort((a,b)=>b[1]-a[1]),hi=sk[0],lo=sk[sk.length-1],ge=sk.length>1?c.ciGap(hi[2],lo[2]):null,gv=sk.length>1?hi[1]-lo[1]:0;
     s+=`<div class="sub">Total: ${sg(c.sg.tot,1)} ±${c.ci.tot.toFixed(1)}.${ge!=null?` Gap, ${hi[0].toLowerCase()} over ${lo[0].toLowerCase()}: ${sg(gv,1)} ±${ge.toFixed(1)}${gv>ge?', a real difference':', not yet a clear difference'}.`:''}</div><details class="how"><summary>How this works</summary><div class="sub">± = 95% range from ${c.n} holes in ${c.rn} round${c.rn===1?'':'s'}${c.clus?', clustered by round':''}; grey numbers and hollow bars have a range that includes zero, so they are too close to call: not yet distinguishable from the benchmark. ${howPm()}</div></details>`}
@@ -3673,7 +3678,7 @@ function viewStats(){
   <p>Strokes gained as published for Tour players (and in most trackers) is a single average. Tour samples are thousands of shots a season, so the noise is small enough to leave out. A few amateur rounds are not: one blow-up hole can swing a component by a stroke or more per 18, and a −1.0 from five rounds can easily be luck.</p>
   <p>Every strokes-gained figure in Analysis therefore shows <b>±</b>, about a 95% range for your true average at your current sample. If the range includes zero, the number is grey and its bar hollow: too close to call, not yet distinguishable from the benchmark. The same goes for anything with fewer than 5 shots or holes behind it. Percentages (fairways, greens, up-and-downs, putts made) follow the same rule, using the 95% Wilson range for a share.</p></div>
   <h3>How to use it</h3><div class="lg sub">
-  <p><b>Grey = keep logging, don't act yet.</b> Coloured = the gap to the benchmark is larger than the noise.</p>
+  <p><b>Row color = which side of the benchmark you are on so far</b>, whatever the sample: green ahead, red behind, none in line. <b>Bold, colored number = the gap is larger than the noise. Thin, grey number = keep logging, don't act yet</b>, even if the row is tinted.</p>
   <p><b>Enough data</b> (the switch at the top of Analysis) hides what is too uncertain to use either way. It keeps a number when its gap is clear, or when its ± is narrow enough to say you are about level: ±${LIM.shot} strokes per shot, ±${LIM.p18} per 18, ±${LIM.pct} percentage points. Rows without a benchmark need ${SOLID_N} shots, strokes gained totals at least ${SOLID_C} holes, and scoring patterns ${SOLID_H}. These cutoffs are this app's own. It means the number describes your recent golf reliably, not that it forecasts your next round.</p>
   <p><b>The range narrows with the square root of the sample.</b> Four times the rounds roughly halves it. Club, strike and putt-reason rows are per shot and narrow fastest with many shots; per-18 figures need rounds.</p>
   <p><b>Compare components with the Gap line, not by eye.</b> Under Strokes gained by component, the gap between your best and worst skill has its own ±. Two ranges that overlap don't prove there is no difference, and two that don't overlap overstate it; the gap's own range settles it.</p></div>
@@ -4396,6 +4401,22 @@ function tidyAnalysis(){
   const q=app.querySelector('.qwrap>div');if(q)q.querySelectorAll('.chips').forEach(c=>{
     const l=c.previousElementSibling,w=document.createElement('div');w.className='frow';c.before(w);if(l&&l.classList.contains('sub'))w.append(l);w.append(c)});
 }
+// Every row compared with the benchmark is tinted by direction: green ahead, red behind, none in line. Sample size plays no part; a
+// clear gap shows in the number instead (bold and colored, against thin and grey). A row follows its strokes gained figure, the last
+// compared cell with a value; a cell that points the other way keeps its own tint. Rows with no benchmark stay plain.
+function tintRows(){
+  if(state.view!=='summary')return;
+  const side=e=>/\b(good|up)\b/.test(e.className)?'rup':/\b(bad|dn)\b/.test(e.className)?'rdn':'',set=(r,c)=>{if(c)r.classList.add(c)};
+  document.querySelectorAll('.wcell,.dcell').forEach(cell=>{
+    const own=cell.dataset.wid;if(['holes','whs','focus','trend','disp'].includes(own))return;
+    if(cell.classList.contains('dstat')){const v=cell.querySelector('.dtv');if(v)set(cell,side(v));return}
+    cell.querySelectorAll('table:not(.shm) tbody tr,table:not(.shm) tfoot tr').forEach(r=>{
+      if(r.classList.contains('cntr')){const q=r.previousElementSibling;if(q)['rup','rdn'].forEach(c=>{if(q.classList.contains(c))r.classList.add(c)});return}
+      if(r.cells.length<3)return;const V=[...r.cells].filter(c=>/\b(good|bad|nz|neu)\b/.test(c.className)&&!/^–?$/.test(c.textContent.trim()));if(V.length)set(r,side(V[V.length-1]))});
+    cell.querySelectorAll('.hrow').forEach(r=>{const v=r.querySelector('.r .good,.r .bad');if(v)set(r,side(v))});
+    cell.querySelectorAll('details.panel>summary').forEach(m=>{const v=m.querySelector('span');if(v)set(m.parentElement,side(v))});
+  });
+}
 // Enough data (state.solid, synced; Dashboard, Work on, Overview, Breakdown): hides every row, tile and section whose numbers are too
 // uncertain to use. Kept: a clear gap from the benchmark (green / red), or a ± narrow enough to say "about level" (LIM). Rows with no
 // benchmark need 20 shots. What went is named at the end, so nothing disappears silently. Explorer and Holes always show everything.
@@ -4447,7 +4468,7 @@ function render(){
   app.dataset.view=state.view;if(state.view!=='play')state.secHole=null;
   requestAnimationFrame(pinLayout);
   app.innerHTML=finishSheet()+sec+(storageOK||db?'':'<div class="warn">Browser storage is unavailable here (Private Browsing?), so rounds will not persist. Use Export in History to keep a copy.</div>')+body;
-  tidyAnalysis();solidFilter();hlNext();cdNext();ssNext();packDash();
+  tidyAnalysis();tintRows();solidFilter();hlNext();cdNext();ssNext();packDash();
   document.body.classList.toggle('hmlock',!!app.querySelector('.hmfull'));
   app.style.minHeight='';
   const nv={quick:'play',about:'bench',stats:'bench'}[state.view]||state.view;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));
