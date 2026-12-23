@@ -1,4 +1,4 @@
-"""Highlight next in All at once: the next open field, required or optional, is outlined; the page never moves.
+"""Highlight next in All at once: the next open field, required or optional, is outlined; a finished section folds and the next opens.
 Needs: pip install playwright && playwright install chromium. Usage from the repo root: python3 tests/hlnext/run_tests.py ."""
 import subprocess, sys, time, pathlib
 from playwright.sync_api import sync_playwright
@@ -18,7 +18,8 @@ with sync_playwright() as pw:
           s.activeId = s.rounds[0].id; T.render(); window.scrollTo(0, 0) }""" .replace('([par, yds]) =>', f'() => {{ const [par, yds] = [{par}, {yds}]; return (() =>') + ')() }')
     ys = []
     def tap(a, v):
-        b = pg.locator(f'.hsec button[data-a={a}][data-v="{v}"]'); b.scroll_into_view_if_needed(); y = T('scrollY'); b.evaluate('e => e.click()'); pg.wait_for_timeout(450); ys.append(T('scrollY') - y)
+        b = pg.locator(f'.hsec button[data-a={a}][data-v="{v}"]'); b.scroll_into_view_if_needed(); y, o = T('scrollY'), opened(); b.evaluate('e => e.click()'); pg.wait_for_timeout(450)
+        if opened() == o: ys.append(T('scrollY') - y)
     # What is outlined: a section header, an optional block's cover, or a control (by action / field)
     def nx(): return T("""() => { const L = [...document.querySelectorAll('.nextq')]; if (L.length !== 1) return L.length; const e = L[0];
         if (e.matches('.hsec')) return 'sec:' + e.dataset.sec; if (e.matches('.optf')) return 'opt:' + e.dataset.opt; if (e.matches('.mgw')) return 'mental';
@@ -59,7 +60,24 @@ with sync_playwright() as pw:
     # ---------- Other pars ----------
     hole(3, 160); check('Par 3 starts on Approach', nx() == 'sec:app', nx())
     hole(5, 520); sec('drv'); tap('fw', 'H'); check('Par 5: yards left, keyboard not opened', nx() == 'dl' and T('document.activeElement.tagName') != 'INPUT', nx())
-    check('No tap ever scrolled the page', not any(ys), ys)
+    check('No tap scrolls the page unless a section was finished', not any(ys), ys)
+    # ---------- Finished section folds, next opens and snaps ----------
+    def snap(k): return T(f"() => {{ const e = document.querySelector('.hsec[data-sec={k}]').getBoundingClientRect().top - document.querySelector('.freeze').getBoundingClientRect().bottom; return e > -3 && e < 14 }}")
+    def ans(a, v, wait=1300): pg.locator(f'.hsec button[data-a={a}][data-v="{v}"]').click(); pg.wait_for_timeout(wait)
+    hole(4); T("() => window.__SL_TEST.act('opthide', '*min')"); pg.click('.hsec[data-sec=drv] .sech'); ans('fw', 'L')
+    check('Driving complete: folds, Approach opens at the top', opened() == ['app'] and snap('app') and nx() == 'ap', (opened(), snap('app'), nx())); shot(4)
+    ans('ap', 'c'); ans('lie', 'R'); check('Approach not finished: stays', opened() == ['app']); ans('gir', 'S')
+    check('Missed green: Around the green opens at the top', opened() == ['atg'] and snap('atg'), (opened(), snap('atg')))
+    ans('gd', 'b'); ans('gl', 'R'); check('Then Putting', opened() == ['put'], opened())
+    ans('putts', 1); ans('pd', '0:c'); check('Last section complete: all folded, still on the hole', opened() == [] and T("window.__SL_TEST.state.rounds[0].cur") == 0, opened())
+    pg.click('.hsec[data-sec=app] .sech'); ans('gir', 'L'); check('Correcting a finished section: stays open', opened() == ['app'], opened())
+    hole(4); T("() => window.__SL_TEST.act('opthide', '*min')"); pg.click('.hsec[data-sec=app] .sech'); ans('ap', 'c'); ans('lie', 'F'); ans('gir', 'Y')
+    check('Green hit: Around the green is skipped', opened() == ['put'], opened())
+    ans('pd', '0:c'); check('Past the last section: back to Driving, still required', opened() == ['drv'] and snap('drv'), opened())
+    ans('fw', 'H', 60); pg.dispatch_event('body', 'touchstart'); pg.wait_for_timeout(700); check('Touching the screen cancels the fold', opened() == ['drv'], opened())
+    hole(4); T("() => window.__SL_TEST.act('opthide', '*min')"); T("() => window.__SL_TEST.act('opthide', 'disp')"); pg.click('.hsec[data-sec=drv] .sech'); ans('fw', 'L')
+    check('An optional detail left open: section stays', opened() == ['drv'] and nx() == 'opt:drv', (opened(), nx()))
+    pg.click('.optfo[data-v=drv]'); ans('dsd', 'T:x:L'); ans('dst', 'T:x:5'); check('±5 step finishes it: stays, so you can keep stepping', opened() == ['drv'], opened())
     # ---------- Off, guided ----------
     hole(4); pg.click('button[data-a=optpanel]'); pg.click('button[data-a=autonext]'); pg.click('.optdone')
     check('Switched off: no outline', nx() == 0 and T('window.__SL_TEST.state.autoNext') is False)

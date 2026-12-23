@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Stroke Ledger">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<script src="theme.js"></script>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -548,6 +549,10 @@ main[data-view=play] .hsec.shut .sech{position:static;border-radius:14px}
    dispersion yards read as a number on an underline next to its side, not as another button. */
 .gmx{gap:3px}.gmc{border:0!important;border-radius:3px;box-shadow:none}.gmc.hit{border:0!important;box-shadow:inset 0 -3px 0 var(--green)}
 input.dval{border:0!important;border-bottom:2px solid var(--ink)!important;border-radius:0!important;background:transparent!important;font:600 22px/1.2 "Geist",sans-serif;font-variant-numeric:tabular-nums;padding:2px 0;min-height:40px;box-shadow:none}
+/* Light / dark toggle: in the tab bar on every screen, and in the full-screen map's top bar (which covers the tab bar). */
+.thm{display:inline-flex;align-items:center;justify-content:center;gap:8px}.thm svg{flex:none}
+@media (max-width:1099px){nav .thm{flex:0 0 44px;color:var(--ink);padding:0;border-left:1px solid var(--line)}nav .thm span{display:none}nav button{letter-spacing:0;padding:0 1px;min-width:0;font-size:clamp(8.5px,2.5vw,10px)}}
+@media (min-width:1100px){nav .thm{margin-top:auto;justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -561,6 +566,7 @@ input.dval{border:0!important;border-bottom:2px solid var(--ink)!important;borde
   <button data-a="nav" data-v="caddy">Caddy</button>
   <button data-a="nav" data-v="hist">History</button>
   <button data-a="nav" data-v="bench">Reference</button>
+  <button class="thm" data-theme-toggle aria-label="Switch between light and dark"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg><span>Light / dark</span></button>
 </nav>
 <script src="firebase-config.js"></script>
 <script src="maps-config.js"></script>
@@ -1995,7 +2001,7 @@ function satLayer(fr,x0,x1,y0,y1){const none={svg:'',attr:''};if(!satOn())return
 function mapPanel(r){
   const m=state.map||{},n=r.cur+1,hp=r.holes[r.cur]&&r.holes[r.cur].par;
   // Full screen: top bar (close, hole, previous / next), green numbers, the map filling the middle, controls in a short scroll below.
-  const top=sub=>`<div class="hmtop"><button class="tog hmx" data-a="hmap" aria-label="Close map, back to hole ${n}">✕</button><div class="hmtt"><b>Hole ${n}${hp?' · Par '+hp:''}</b>${sub?`<span>${sub}</span>`:''}</div><div class="hmnav"><button class="tog" data-a="hmhole" data-v="-1"${n<=1?' disabled':''} aria-label="Previous hole">‹</button><button class="tog" data-a="hmhole" data-v="1"${n>=r.nHoles?' disabled':''} aria-label="Next hole">›</button></div></div>`;
+  const top=sub=>`<div class="hmtop"><button class="tog hmx" data-a="hmap" aria-label="Close map, back to hole ${n}">✕</button><div class="hmtt"><b>Hole ${n}${hp?' · Par '+hp:''}</b>${sub?`<span>${sub}</span>`:''}</div><div class="hmnav"><button class="tog" data-a="hmhole" data-v="-1"${n<=1?' disabled':''} aria-label="Previous hole">‹</button><button class="tog" data-a="hmhole" data-v="1"${n>=r.nHoles?' disabled':''} aria-label="Next hole">›</button><button class="tog thm" data-theme-toggle aria-label="Switch between light and dark"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button></div></div>`;
   const upd=m.d||m.err?`<div class="acts" style="margin:8px 0 0"><button data-a="hmapgo"${m.busy?' disabled':''}>${m.busy?'Locating…':'Update my position'}</button></div>`:'';
   if(!m.d)return `<div class="hmpanel hmfull">${top('')}<div class="hmmsg">${m.err?`<div class="flag">${m.err}</div>`:'<div class="sub">Locating you and loading the course map… When OpenStreetMap is busy this can take up to a minute the first time; after that the course is saved on your phone.</div>'}${upd}</div></div>`;
   const cands=m.d.h.filter(x=>x.n===n);
@@ -2257,7 +2263,7 @@ function viewSetup(){
   h+=`<div class="two"><div class="fl"><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(s.date||today())}"></div>
   <div class="fl"><label>Holes</label>${seg([[18,'18'],[9,'9']],s.nh||18,'nh')}</div></div>
 `;
-  h+=`<div class="fl"><label>Entry style</label>${seg([['all','All at once'],['guided','Guided']],entryMode(),'emode','sm')}<div class="sub">${entryMode()==='guided'?'One question at a time, in the order you played the hole: each tap moves on, optional details come last, then a review to save.':'Every field for the hole on one screen, grouped by shot.'} Change it any time from the hole screen.</div>${entryMode()==='all'?`<div style="margin-top:8px">${autoNextUI()}</div><div class="sub">Outlines the next open field in green, required or optional. The page never moves by itself.</div>`:''}</div>`;
+  h+=`<div class="fl"><label>Entry style</label>${seg([['all','All at once'],['guided','Guided']],entryMode(),'emode','sm')}<div class="sub">${entryMode()==='guided'?'One question at a time, in the order you played the hole: each tap moves on, optional details come last, then a review to save.':'Every field for the hole on one screen, grouped by shot.'} Change it any time from the hole screen.</div>${entryMode()==='all'?`<div style="margin-top:8px">${autoNextUI()}</div><div class="sub">Outlines the next open field in green, required or optional. When a section is complete it folds and the next one opens.</div>`:''}</div>`;
   {const hid=new Set(OPTG.map(([g])=>g).filter(optHidden));
    h+=`<div class="fl"><label>Hole entry <em>optional details · tap to collapse or show</em></label><div class="optg">${OPTG.map(([g,l,d])=>`<button class="tog${hid.has(g)?'':' on'}" data-a="opthide" data-v="${g}" aria-pressed="${!hid.has(g)}"><b>${hid.has(g)?'▸':'✓'} ${l}</b><span>${hid.has(g)?'collapsed':d}</span></button>`).join('')}</div>
    <div class="acts" style="margin:4px 0 0"><button data-a="opthide" data-v="*min">Essentials only</button><button data-a="opthide" data-v="*all">Show everything</button></div>
@@ -2389,11 +2395,31 @@ function holeParts(r,h){
 }
 const entryMode=()=>state.entryMode==='guided'?'guided':'all';
 // Highlight next (All at once only; state.autoNext, on unless turned off, synced): outlines the next open input on the hole,
-// required or optional, in screen order from the last one touched. Never scrolls or opens anything: a folded section or a covered
+// required or optional, in screen order from the last one touched. The outline itself never scrolls or opens anything: a folded section or a covered
 // optional block is outlined itself. Past the end it goes back to the first open required input, else nothing. Read from the page
 // after each render, so any detail added later is covered. A deduced answer counts as open until confirmed, except the ones that
 // work themselves out (which shot the approach was, shots before the first putt, intended shape carried over).
 const autoNextOn=()=>state.autoNext!==false;
+// Finished sections: when a tap or typed value answers the last open input of a section (required and shown optional alike), the
+// section folds and the next one with something open unfolds and snaps under the pinned header; past the last section, the first
+// one still missing something required. Not when: the section was already complete (a correction), Save or a check is still
+// waiting on it, or the last change was a ±5 / slider step (more steps may follow). A touch within the pause cancels it.
+let hlPre=null,foldT=0;
+const foldStop=()=>{clearTimeout(foldT);foldT=0};
+['pointerdown','touchstart','wheel','keydown'].forEach(e=>document.addEventListener(e,foldStop,{passive:true,capture:true}));
+function foldGo(r,k){
+  foldStop();const key=r.id+':'+r.cur;
+  foldT=setTimeout(()=>{foldT=0;const q=activeRound();
+    if(!q||q.id+':'+q.cur!==key||state.view!=='play'||entryMode()!=='all'||state.mapOpen||state.bagOpen||state.optPanel||state.finishAsk||!secIsOpen(q,k))return;
+    const S=[...document.querySelectorAll('.hsec')],i=S.findIndex(e=>e.dataset.sec===k),L=hlItems(q),op=(e,rq)=>L.some(x=>x.open&&(!rq||x.req)&&(x.el===e||e.contains(x.el)));
+    const nx=S.slice(i+1).find(e=>op(e))||S.slice(0,i).find(e=>op(e,true)),to=nx?nx.dataset.sec:k;
+    secSet(q,k,false);if(nx)secSet(q,to,true);hlLast={k:key,q:`.hsec[data-sec="${to}"]`};save();render();
+    const e=document.querySelector(`.hsec[data-sec="${to}"]`),f=document.querySelector('.freeze');if(!e)return;
+    const d=e.getBoundingClientRect().top-(f?f.getBoundingClientRect().bottom:0)-4;
+    if(nx||d<0)window.scrollTo({top:Math.max(0,window.scrollY+d),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  },350);
+}
+const secLeft=(r,k)=>hlItems(r).some(x=>x.open&&x.el.closest('.hsec').dataset.sec===k);
 let hlLast=null; // {k: round:hole, q: selector of the input, section or optional block last touched}
 function hlNote(e){
   const r=activeRound(),t=e.target;if(!r||state.view!=='play'||!t.closest)return;
@@ -2401,7 +2427,9 @@ function hlNote(e){
   if(e.type==='click'&&!d.a)return;
   const q=d.a==='sec'?`.hsec[data-sec="${d.v}"]`:d.a==='optrev'||d.a==='opthide2'?`.optf[data-opt="${d.v}"]`:d.a?`.hsec [data-a="${d.a}"][data-v="${d.v}"]`:
     d.sel?`.hsec [data-sel="${d.sel}"]`:d.hf?`.hsec [data-hf="${d.hf}"]`:d.hl?'.hsec [data-hl]':d.dsp?`.hsec [data-dsp="${d.dsp}"]`:null;
-  if(q)hlLast={k:r.id+':'+r.cur,q};
+  if(!q)return;hlLast={k:r.id+':'+r.cur,q};
+  const k=t.closest('.hsec').dataset.sec;
+  hlPre=!['sec','optrev','dst','ddstep'].includes(d.a)&&d.hf!=='dd'&&secIsOpen(r,k)&&secLeft(r,k)?{k:hlLast.k,sec:k}:null;
 }
 ['click','change'].forEach(e=>document.addEventListener(e,hlNote,true));
 function hlItems(r){
@@ -2424,12 +2452,13 @@ function hlItems(r){
   return L;
 }
 function hlNext(){
-  const r=activeRound();if(!r||state.view!=='play'||entryMode()!=='all'||!autoNextOn()||state.bagOpen||state.mapOpen)return;
+  const r=activeRound(),pre=hlPre;hlPre=null;if(!r||state.view!=='play'||entryMode()!=='all'||!autoNextOn()||state.bagOpen||state.mapOpen)return;
   const L=hlItems(r),a=hlLast&&hlLast.k===r.id+':'+r.cur?document.querySelector(hlLast.q):null;
   const from=x=>!a||x.el===a||x.el.contains(a)||a.contains(x.el)||!!(a.compareDocumentPosition(x.el)&4);
   const n=L.find(x=>x.open&&from(x))||L.find(x=>x.open&&x.req);if(n)n.el.classList.add('nextq');
+  if(pre&&pre.k===r.id+':'+r.cur&&window.__SL_SECS_OPEN!==true){const e=document.querySelector(`.hsec[data-sec="${pre.sec}"]`);if(e&&!e.classList.contains('shut')&&!e.classList.contains('sreq')&&!secLeft(r,pre.sec))foldGo(r,pre.sec)}
 }
-const autoNextUI=()=>`<button class="tog${autoNextOn()?' on':''}" data-a="autonext" aria-pressed="${autoNextOn()}">${autoNextOn()?'✓ ':''}Highlight next: ${autoNextOn()?'on':'off'}</button>`;
+const autoNextUI=()=>`<button class="tog${autoNextOn()?' on':''}" data-a="autonext" aria-pressed="${autoNextOn()}">${autoNextOn()?'✓ ':''}Auto-next: ${autoNextOn()?'on':'off'}</button>`;
 // Guided: the hole opens on the four collapsed sections (as in All at once). Tapping a section runs its questions one card at a
 // time; a tap fills in the answer and Next moves on (nothing advances by itself); Next on its last card goes back to the sections.
 // Questions per section, in shot order. done = answered, or fixed by earlier answers (par 3 tee lie; a hit fairway's fairway lie
@@ -2519,7 +2548,7 @@ function viewPlay(){
    if(state.mapOpen)return s+mapPanel(r);
    // Picker floats just under the frozen bar (not inline, which scrolls away), so it shows wherever you are on the hole. Not modal:
    // the hole stays live beneath it, so each toggle's effect shows right away.
-   if(op)s+=`<div class="optsheet" role="dialog" aria-labelledby="opt-h"><div class="optsh"><b id="opt-h">Optional details</b><span>shown on every hole</span></div><div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>${G1?'':`<div class="answ">${autoNextUI()}<span>outline the next open field, required or optional</span></div>`}<button class="optdone" data-a="optpanel">Done</button></div>`}
+   if(op)s+=`<div class="optsheet" role="dialog" aria-labelledby="opt-h"><div class="optsh"><b id="opt-h">Optional details</b><span>shown on every hole</span></div><div class="optg optpick">${OPTG.map(([g,l])=>`<button class="tog${optOn(g)?' on':''}" data-a="opthide" data-v="${g}" aria-pressed="${optOn(g)}"><b>${optOn(g)?'✓':'+'} ${l}</b></button>`).join('')}</div>${G1?'':`<div class="answ">${autoNextUI()}<span>outline the next field; fold a finished section and open the next</span></div>`}<button class="optdone" data-a="optpanel">Done</button></div>`}
   const p=holeParts(r,h);
   let D='',A='',G='',P='';
   // Required inputs first; everything optional in a section sits in one block after them, blurred until tapped (optBlk).
