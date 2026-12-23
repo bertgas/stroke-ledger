@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     bg = lambda: pg.evaluate("getComputedStyle(document.body).backgroundColor"); B, W = 'rgb(0, 0, 0)', 'rgb(255, 255, 255)'
     snap = lambda: pg.evaluate("""() => ({v: __SL_TEST.state.view, y: Math.round(scrollY), txt: document.getElementById('app').innerText, on: [...document.querySelectorAll('#app .on,#app .nxt,#app .snext')].map(e => e.className + '|' + e.textContent), f: [...document.querySelectorAll('#app input,#app textarea,#app select')].map(e => e.type === 'checkbox' ? e.checked : e.value), d: [...document.querySelectorAll('#app details')].map(e => e.open), url: location.href})""")
     def flip(sel='nav [data-theme-toggle]'):
-        pg.evaluate("window.__old = 1"); pg.click(sel); pg.wait_for_function("!window.__old && document.readyState === 'complete' && window.__SL_TEST && __SL_TEST.state", timeout=8000); pg.wait_for_timeout(300)
+        pg.evaluate("window.__old = 1"); pg.click(sel); pg.wait_for_function("!window.__old && document.readyState === 'complete' && window.__SL_TEST && __SL_TEST.state", timeout=8000); pg.wait_for_timeout(700)
     def same(name):
         a = snap(); c = bg(); flip(); b = snap(); diff = [k for k in a if a[k] != b[k]]
         check(f'{name}: reopened in the other theme, all as it was', bg() != c and not diff, [(k, str(a[k])[:200], str(b[k])[:200]) for k in diff])
@@ -27,6 +27,7 @@ with sync_playwright() as pw:
     pg.click('.hsec[data-sec=drv] .sech'); pg.wait_for_timeout(500); pg.evaluate('scrollTo(0, 160)'); pg.wait_for_timeout(200); same('Mid-hole, Driving open, scrolled')
     for v in ('shot', 'caddy', 'hist', 'bench'):
         pg.click(f'nav button[data-v={v}]'); pg.evaluate('scrollTo(0, 220)'); pg.wait_for_timeout(150); same(v)
+    pg.click('nav button[data-v=hist]'); pg.wait_for_timeout(600); pg.evaluate('scrollTo(0, 9999)'); pg.wait_for_timeout(200); y0 = pg.evaluate('scrollY'); flip(); pg.wait_for_timeout(1500); check('History, scrolled to the end: back at the end', y0 > 300 and abs(pg.evaluate('scrollY') - y0) < 2, (y0, pg.evaluate('scrollY')))
     pg.click('nav button[data-v=summary]')
     for t in ('dash', 'work', 'over', 'break'):
         pg.evaluate("t => { const b = document.querySelector(`#app [data-v=${t}]`); if (b) b.click() }", t); pg.evaluate('scrollTo(0, 300)'); pg.wait_for_timeout(150); same('Analysis ' + t)

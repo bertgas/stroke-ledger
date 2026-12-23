@@ -4566,6 +4566,10 @@ if(back){
   if(f.length===back.f.length)f.forEach((e,i)=>{const v=back.f[i];if(v==null)return;if(typeof v==='boolean')e.checked=v;else if(e.value!==v)e.value=v});
   const y=window.slBack.y,to=()=>window.scrollTo(0,y);to();
   requestAnimationFrame(()=>requestAnimationFrame(to)); // again once the bars at the bottom have been measured: the page can be longer then
+  // Parts that arrive late (the account panel in History) make the page longer: keep going back to the place until it is reached, for up
+  // to 4 s, unless the person touches the page first.
+  const t0=Date.now(),iv=setInterval(()=>{if(Math.abs(window.scrollY-y)<2||Date.now()-t0>4000)return stop();to()},120),EV=['pointerdown','touchstart','wheel','keydown'],
+    stop=()=>{clearInterval(iv);EV.forEach(e=>removeEventListener(e,stop,true))};EV.forEach(e=>addEventListener(e,stop,{capture:true,passive:true}));
   if(state.mapOpen)mapLoad();
 } // repair runs once everything is defined (newHole is a const)
 // Claude-only capabilities: present inside a Claude artifact, absent (and skipped) in a normal browser.
