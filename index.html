@@ -955,7 +955,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-12.2';
+const BUILD='2026-12-12.3';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -2039,6 +2039,7 @@ async function gpsMeasure(f){
     if(f==='gd'){const b=gdBucket(y);if(!b){say(`${y} yds to the center: too far for a shot from off the green. Nothing filled in.`,1);return}h.gd=b;gpsMark(h,'gd')}
     else if(f==='dl'||(f==='ap'&&h.par>=4&&apShot(h)===2)){setDl(r,h,y);if(f==='ap'){h.ap=bucketOf(y);h.at=1}gpsMark(h,'dl','ap')}
     else{h.ap=bucketOf(y);h.at=1;gpsMark(h,'ap');if(h.par===5){autoGc(h);clampPutts(h)}}
+    {const k={dl:'drv',ap:'app',gd:'atg'}[f];if(k&&secIsOpen(r,k)&&hlOpen.has(k))hlPre={k:key,sec:k,step:true}} // a GPS yardage can finish its section too
     say(`<b>${y} yds</b> to center${fb} · your GPS ±${Math.max(1,Math.round(acc))} yds · greens ${OSM_ATTR}`);
     save();
   }catch(e){
@@ -2566,22 +2567,27 @@ const autoNextOn=()=>state.autoNext!==false;
 // Finished sections: when a tap or typed value answers the last open input of a section (required and shown optional alike), the
 // section folds and the next one with something open unfolds and snaps under the pinned header; past the last section, the first
 // one still missing something required. Not when: the section was already complete (a correction), Save or a check is still
-// waiting on it. A ±5, ±10 or slider step waits longer, and each further step restarts the wait. Any other touch cancels it.
+// waiting on it. A ±5, ±10 or slider step waits longer. Touching or scrolling the page only pauses the wait: it starts again once
+// the finger is up, and never runs out while a field is being typed in. Tapping a section header or answering in another section drops it.
 let hlOpen=new Set(); // sections with something open as of the last render (a typed value is already in the page when its change event fires)
-let hlPre=null,foldT=0,foldPend=null; // foldPend = section a step has just completed, still waiting
-const foldStop=()=>{clearTimeout(foldT);foldT=0};
-['pointerdown','touchstart','wheel','keydown'].forEach(e=>document.addEventListener(e,foldStop,{passive:true,capture:true}));
-function foldGo(r,k,step){
-  foldStop();const key=r.id+':'+r.cur;foldPend=step?key+k:null;
-  foldT=setTimeout(()=>{foldT=0;foldPend=null;const q=activeRound();
-    if(!q||q.id+':'+q.cur!==key||state.view!=='play'||entryMode()!=='all'||state.mapOpen||state.bagOpen||state.optPanel||state.finishAsk||!secIsOpen(q,k))return;
+let hlPre=null,foldT=0,foldPend=null; // foldPend = {key: round:hole, k: section, step}: a finished section waiting to fold
+const foldDrop=()=>{clearTimeout(foldT);foldPend=null};
+const foldWait=ms=>{clearTimeout(foldT);foldT=setTimeout(foldNow,ms)};
+['pointerdown','touchstart','keydown'].forEach(e=>document.addEventListener(e,()=>clearTimeout(foldT),{passive:true,capture:true}));
+['pointerup','pointercancel','touchend','touchcancel','keyup','wheel','scroll'].forEach(e=>document.addEventListener(e,()=>{if(foldPend)foldWait(foldPend.step?1600:1000)},{passive:true,capture:true}));
+function foldGo(r,k,step){foldPend={key:r.id+':'+r.cur,k,step};foldWait(step?1600:350)}
+function foldNow(){
+    if(!foldPend)return;const{key,k}=foldPend,q=activeRound(),ae=document.activeElement;
+    if(ae&&ae.closest('.hsec')&&(kbField(ae)||ae.tagName==='SELECT'))return foldWait(1000); // still in a field: ask again
+    foldPend=null;
+    if(!q||q.id+':'+q.cur!==key||state.view!=='play'||entryMode()!=='all'||!autoNextOn()||state.mapOpen||state.bagOpen||state.optPanel||state.finishAsk||!secIsOpen(q,k))return;
     const S=[...document.querySelectorAll('.hsec')],i=S.findIndex(e=>e.dataset.sec===k),L=hlItems(q),op=(e,rq)=>L.some(x=>x.open&&(!rq||x.req)&&(x.el===e||e.contains(x.el)));
+    if(i<0||S[i].classList.contains('sreq')||op(S[i]))return; // something was cleared or asked again meanwhile
     const nx=S.slice(i+1).find(e=>op(e))||S.slice(0,i).find(e=>op(e,true)),to=nx?nx.dataset.sec:k;
     secSet(q,k,false);if(nx)secSet(q,to,true);hlLast={k:key,q:`.hsec[data-sec="${to}"]`};save();render();
     const e=document.querySelector(`.hsec[data-sec="${to}"]`),f=document.querySelector('.freeze');if(!e)return;
     const d=e.getBoundingClientRect().top-(f?f.getBoundingClientRect().bottom:0)-4;
     if(nx||d<0)window.scrollTo({top:Math.max(0,window.scrollY+d),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
-  },step?1600:350);
 }
 let hlLast=null; // {k: round:hole, q: selector of the input, section or optional block last touched}
 function hlNote(e){
@@ -2592,7 +2598,8 @@ function hlNote(e){
     d.sel?`.hsec [data-sel="${d.sel}"]`:d.hf?`.hsec [data-hf="${d.hf}"]`:d.hl?'.hsec [data-hl]':d.dsp?`.hsec [data-dsp="${d.dsp}"]`:null;
   if(!q)return;hlLast={k:r.id+':'+r.cur,q};
   const k=t.closest('.hsec').dataset.sec;
-  const step=['dst','ddstep'].includes(d.a)||d.hf==='dd',pend=step&&foldPend===hlLast.k+k;foldPend=null;
+  const step=['dst','ddstep'].includes(d.a)||d.hf==='dd',pend=!!foldPend&&foldPend.key===hlLast.k&&foldPend.k===k;
+  if(!pend||d.a==='sec')foldDrop();
   hlPre=!['sec','optrev'].includes(d.a)&&secIsOpen(r,k)&&(pend||hlOpen.has(k))?{k:hlLast.k,sec:k,step}:null;
 }
 ['click','change'].forEach(e=>document.addEventListener(e,hlNote,true));
@@ -2622,8 +2629,10 @@ function hlNext(){
   const L=hlItems(r);hlOpen=new Set(L.filter(x=>x.open).map(x=>x.el.closest('.hsec').dataset.sec));
   const a=hlLast&&hlLast.k===r.id+':'+r.cur?document.querySelector(hlLast.q):null;
   const from=x=>!a||x.el===a||x.el.contains(a)||a.contains(x.el)||!!(a.compareDocumentPosition(x.el)&4);
-  const n=L.find(x=>x.open&&from(x))||L.find(x=>x.open&&x.req);if(n)n.el.classList.add('nextq');
-  if(pre&&pre.k===r.id+':'+r.cur&&window.__SL_SECS_OPEN!==true){const e=document.querySelector(`.hsec[data-sec="${pre.sec}"]`);if(e&&!e.classList.contains('shut')&&!e.classList.contains('sreq')&&!hlOpen.has(pre.sec))foldGo(r,pre.sec,pre.step)}
+  // Nothing open further down this section, but something required is open above (par 5 yards left when only the slider was used): that first.
+  const as=a&&a.closest('.hsec:not(.shut)'),inS=as?L.filter(x=>x.open&&as.contains(x.el)):[];
+  const n=(!inS.some(from)&&inS.find(x=>x.req))||L.find(x=>x.open&&from(x))||L.find(x=>x.open&&x.req);if(n)n.el.classList.add('nextq');
+  if(pre&&pre.k===r.id+':'+r.cur&&window.__SL_SECS_OPEN!==true){const e=document.querySelector(`.hsec[data-sec="${pre.sec}"]`);if(e&&!e.classList.contains('shut')&&!e.classList.contains('sreq')&&!hlOpen.has(pre.sec))foldGo(r,pre.sec,pre.step);else foldDrop()}
 }
 const autoNextUI=()=>`<button class="tog${autoNextOn()?' on':''}" data-a="autonext" aria-pressed="${autoNextOn()}">${autoNextOn()?'✓ ':''}Auto-next: ${autoNextOn()?'on':'off'}</button>`;
 // Guided: the hole opens on the four collapsed sections (as in All at once). Tapping a section runs its questions one card at a
