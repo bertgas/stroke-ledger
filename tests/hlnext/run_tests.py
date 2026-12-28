@@ -86,6 +86,16 @@ with sync_playwright() as pw:
     drv(); pg.locator('input[data-hf=dd]').fill('255'); pg.locator('input[data-hf=dd]').dispatch_event('change'); pg.wait_for_timeout(3000); check('By slider: folds', opened() == ['app'], (opened(), nx()))
     drv(); pg.fill('input[data-hf=dl]', '145'); pg.locator('input[data-hf=dl]').dispatch_event('change'); pg.wait_for_timeout(1300); check('By yards left: folds', opened() == ['app'], (opened(), nx()))
     drv('null'); pg.locator('input[data-hf=dd]').fill('255'); pg.locator('input[data-hf=dd]').dispatch_event('change'); pg.wait_for_timeout(3000); check('No scorecard yardage, slider only: folds', opened() == ['app'], (opened(), nx()))
+    # Held open only by blanks Save doesn't need: the section names them, Ignore and close folds it and moves on
+    note = lambda: T("[...document.querySelectorAll('.blankn')].map(e => e.closest('.hsec').dataset.sec + ': ' + e.querySelector('span').innerText.replace(/\\n/g, ' | ')).join(' / ')")
+    hole(4); pg.click('.hsec[data-sec=app] .sech'); check('No note while Save still needs something here', note() == '', note())
+    ans('ap', 'c', 100); ans('lie', 'F', 100); ans('gir', 'Y', 100); check('Optional block not opened: said so', note() == 'app: Not selected: optional details', note())
+    pg.click('.optfo[data-v=app]'); check('Opened: names each blank', note() == 'app: Not selected: club, strike', note()); ans('stk', 'A:S', 3000)
+    check('Only the club left: stays open and says club', opened() == ['app'] and note() == 'app: Not selected: club', (opened(), note())); shot(5)
+    pg.locator('.blankn button').tap(); pg.wait_for_timeout(900); check('Ignore and close: folds, Putting opens at the top, club still blank', opened() == ['put'] and snap('put') and not T("window.__SL_TEST.state.rounds[0].holes[0].ac"), (opened(), snap('put')))
+    T("() => { const T = window.__SL_TEST, h = T.state.rounds[0].holes[0]; h.putts = 2; h.pt = 1; h.score = 4; T.render() }"); ans('pd', '0:c', 100); pg.click('.optfo[data-v=put]'); check('Putts are numbered', 'putt 1 strike' in note() and 'putt 2 distance' in note(), note()); shot(6)
+    pg.locator('.blankn button').tap(); pg.wait_for_timeout(900); check('Then back to Driving, still required; ignored Approach is not reopened', opened() == ['drv'], opened())
+    ans('fw', 'H', 100); pg.locator('.blankn button').tap(); pg.wait_for_timeout(900); check('Everything required done: all folded', opened() == [] and note() == '', (opened(), note()))
     # Real touches: drag the slider, scroll the page, type in the field
     cd = pg.context.new_cdp_session(pg)
     def touch(t, x=0, y=0): cd.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [] if t == 'touchEnd' else [{'x': x, 'y': y}]})
@@ -101,7 +111,7 @@ with sync_playwright() as pw:
     drv(); slide(); pg.wait_for_timeout(300); pg.locator('.hsec [data-a=stk][data-v="T:S"]').tap(); pg.wait_for_timeout(3000); check('Answer cleared during the wait: stays open', opened() == ['drv'], opened())
     drv(); slide(); pg.wait_for_timeout(300); pg.locator('.hsec[data-sec=put] .sech').tap(); pg.wait_for_timeout(3000); check('Another section opened during the wait: left alone', 'put' in opened() and 'drv' in opened() and 'app' not in opened(), opened())
     hole(5, 520); pg.click('.hsec[data-sec=drv] .sech'); ans('fw', 'H', 100); pg.click('.optfo[data-v=drv]'); ans('stk', 'T:S', 300); slide(); pg.wait_for_timeout(2600)
-    check('Par 5, slider only: stays open, outlines the required yards left', opened() == ['drv'] and nx() == 'dl', (opened(), nx())); left('250'); pg.wait_for_timeout(2500); check('...then folds', opened() == ['app'], opened())
+    check('Par 5, slider only: stays open, outlines the required yards left', opened() == ['drv'] and nx() == 'dl', (opened(), nx())); check('...and says why', note() == 'drv: Needed for strokes gained: yards left', note()); left('250'); pg.wait_for_timeout(2500); check('...then folds', opened() == ['app'], opened())
     hole(4); T("() => window.__SL_TEST.act('opthide', '*min')"); T("() => window.__SL_TEST.act('opthide', 'mental')"); pg.click('.hsec[data-sec=drv] .sech'); ans('fw', 'H', 100); pg.click('.optfo[data-v=drv]')
     ans('mg', 'T::f:S', 700); m = opened(); ans('mg', 'T::r:0', 700); ans('mg', 'T::c:0'); check('Mental game with lapses is complete too: folds', m == ['drv'] and opened() == ['app'], (m, opened()))
     # Everything on, every field answered in order of the outline: Driving always ends by folding

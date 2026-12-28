@@ -587,6 +587,7 @@ input.dval{border:0!important;border-bottom:2px solid var(--ink)!important;borde
 .gsec .sech:has(.sum:empty)>.sgo{grid-row:1}.sech .sum{white-space:normal;line-height:1.2}
 /* Score changed after the hole was entered: a boxed question with a solid red button, so it reads as something to tap. */
 .flag.rcf{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 8px 8px 12px;border:1.5px solid var(--neg);border-radius:12px;background:var(--red-soft);color:var(--ink);font-size:13.5px;line-height:1.3}.rcf span{flex:1;min-width:0}
+.blankn{display:flex;align-items:center;gap:12px;margin:12px -12px 0;padding:10px 12px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.35;color:var(--muted)}.blankn span{flex:1;min-width:0}.blankn b{color:var(--ink);font-weight:600}.blankn button{flex:none;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap}
 .rcb{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--neg);color:var(--bg);font-size:14.5px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.22)}.rcb:active{transform:scale(.97);filter:brightness(.88)}
 /* Explainer popup: above the full-screen map (80). Its opener is a green button, the app's color for things to tap. */
 details.how:not([id]):not([data-inline])>summary,details[data-pop]>summary{list-style:none;position:relative;display:inline-flex!important;align-items:center;gap:3px;width:max-content;max-width:100%;min-height:0!important;height:18px;box-sizing:border-box;padding:0 6px 0 3px;border:1px solid var(--green);border-radius:999px;background:var(--green-soft);color:var(--green)!important;font:600 10.5px/1.2 "Geist",system-ui,sans-serif;letter-spacing:0;cursor:pointer}
@@ -955,7 +956,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-12.3';
+const BUILD='2026-12-12.4';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -2579,10 +2580,13 @@ function foldGo(r,k,step){foldPend={key:r.id+':'+r.cur,k,step};foldWait(step?160
 function foldNow(){
     if(!foldPend)return;const{key,k}=foldPend,q=activeRound(),ae=document.activeElement;
     if(ae&&ae.closest('.hsec')&&(kbField(ae)||ae.tagName==='SELECT'))return foldWait(1000); // still in a field: ask again
-    foldPend=null;
+    foldPend=null;foldDo(q,key,k);
+}
+// Fold section k and move on. force = "Ignore and close": the section still has open fields, and that is fine.
+function foldDo(q,key,k,force){
     if(!q||q.id+':'+q.cur!==key||state.view!=='play'||entryMode()!=='all'||!autoNextOn()||state.mapOpen||state.bagOpen||state.optPanel||state.finishAsk||!secIsOpen(q,k))return;
     const S=[...document.querySelectorAll('.hsec')],i=S.findIndex(e=>e.dataset.sec===k),L=hlItems(q),op=(e,rq)=>L.some(x=>x.open&&(!rq||x.req)&&(x.el===e||e.contains(x.el)));
-    if(i<0||S[i].classList.contains('sreq')||op(S[i]))return; // something was cleared or asked again meanwhile
+    if(i<0||S[i].classList.contains('sreq')||(!force&&op(S[i])))return; // something was cleared or asked again meanwhile
     const nx=S.slice(i+1).find(e=>op(e))||S.slice(0,i).find(e=>op(e,true)),to=nx?nx.dataset.sec:k;
     secSet(q,k,false);if(nx)secSet(q,to,true);hlLast={k:key,q:`.hsec[data-sec="${to}"]`};save();render();
     const e=document.querySelector(`.hsec[data-sec="${to}"]`),f=document.querySelector('.freeze');if(!e)return;
@@ -2599,8 +2603,8 @@ function hlNote(e){
   if(!q)return;hlLast={k:r.id+':'+r.cur,q};
   const k=t.closest('.hsec').dataset.sec;
   const step=['dst','ddstep'].includes(d.a)||d.hf==='dd',pend=!!foldPend&&foldPend.key===hlLast.k&&foldPend.k===k;
-  if(!pend||d.a==='sec')foldDrop();
-  hlPre=!['sec','optrev'].includes(d.a)&&secIsOpen(r,k)&&(pend||hlOpen.has(k))?{k:hlLast.k,sec:k,step}:null;
+  if(!pend||d.a==='sec'||d.a==='secign')foldDrop();
+  hlPre=!['sec','secign','optrev'].includes(d.a)&&secIsOpen(r,k)&&(pend||hlOpen.has(k))?{k:hlLast.k,sec:k,step}:null;
 }
 ['click','change'].forEach(e=>document.addEventListener(e,hlNote,true));
 function hlItems(r){
@@ -2624,9 +2628,31 @@ function hlItems(r){
   });
   return L;
 }
+// Plain names for the open fields of a section, for the "Not selected" note. Drive distance has three ways in, so it is named once
+// unless yards left itself is needed.
+const BLN={fw:'fairway',ap:'distance',lie:'lie',gir:'result',gd:'distance',gl:'lie',stk:'strike',mty:'mishit type',ss:'short-sided',putts:'putts',pd:'distance',pk:'strike',pwc:'miss reason',pwd:'miss reason'};
+function blankName(x){
+  const e=x.el;if(e.matches('.optf'))return 'optional details';
+  const P=e.closest('.pblk'),pn=P?((P.querySelector('.pdl b')||{}).textContent||'').toLowerCase()+' ':'';
+  if(e.matches('.mgw'))return pn+'mental game';
+  const c=e.matches('select,input')?e:e.querySelector('[data-dsp],[data-hf],button[data-a]'),d=c?c.dataset:{},v=d.v||'';
+  if(d.sel)return 'club';if(d.hl)return x.req?'hole length':'drive distance';if(d.hf==='dl')return x.req?'yards left':'drive distance';if(d.hf==='dd')return 'drive distance';
+  if(d.dsp)return 'dispersion yards';if(d.a==='dsd')return 'dispersion '+(v[2]==='x'?'left/right':'short/long');
+  if(d.a==='shp')return v[2]==='l'?'start line':'curve';
+  return pn+(BLN[d.a]||'a detail');
+}
+// An open section whose only gaps don't stop Save says what they are, with a button to leave them blank and move on.
+function blankNotes(L){
+  document.querySelectorAll('.hsec:not(.shut):not(.sreq)').forEach(e=>{
+    const B=L.filter(x=>x.open&&e.contains(x.el)),b=e.querySelector('.secb');if(!B.length||!b)return;
+    const nm=q=>[...new Set(B.filter(x=>x.req===q).map(blankName))].join(', '),rq=nm(true),op=nm(false);
+    b.insertAdjacentHTML('beforeend',`<div class="blankn" role="status"><span>${rq?`Needed for strokes gained: <b>${esc(rq)}</b>`:''}${rq&&op?'<br>':''}${op?`Not selected: <b>${esc(op)}</b>`:''}</span><button data-a="secign" data-v="${e.dataset.sec}">Ignore and close</button></div>`);
+  });
+}
 function hlNext(){
   const r=activeRound(),pre=hlPre;hlPre=null;if(!r||state.view!=='play'||entryMode()!=='all'||!autoNextOn()||state.bagOpen||state.mapOpen)return;
   const L=hlItems(r);hlOpen=new Set(L.filter(x=>x.open).map(x=>x.el.closest('.hsec').dataset.sec));
+  if(window.__SL_SECS_OPEN!==true)blankNotes(L);
   const a=hlLast&&hlLast.k===r.id+':'+r.cur?document.querySelector(hlLast.q):null;
   const from=x=>!a||x.el===a||x.el.contains(a)||a.contains(x.el)||!!(a.compareDocumentPosition(x.el)&4);
   // Nothing open further down this section, but something required is open above (par 5 yards left when only the slider was used): that first.
@@ -4362,6 +4388,7 @@ function act(a,v){
   const where=()=>{const q=activeRound();return state.view+'|'+(state.sub||'')+'|'+(q?q.id+':'+q.cur:'')+'|'+(entryMode()==='guided'&&state.gPos?state.gPos.id:'')},w0=where();
   switch(a){
     case 'acct':acct(v);return;
+    case 'secign':if(r)foldDo(r,r.id+':'+r.cur,v,true);return;
     case 'autonext':capSetup();state.autoNext=!autoNextOn();break;
     case 'emode':capSetup();state.entryMode=v==='guided'?'guided':'all';state.gPos=null;state.secOpen=null;break;
     case 'gnext':if(r&&h){const id=gCur(r,h);gConfirm(h,id);const sc=state.gPos&&state.gPos.sec;gGo(r,h,'next');if(sc&&!(state.gPos&&state.gPos.id))rcClear(h,sc)}break;
