@@ -689,12 +689,17 @@ const DEF={
   // charts) and, at scratch, Arccos. Check: Arccos has an 18 handicap at 15%, and a 10 handicap's 15 yd bunker shot 0.25 above the same from rough.
   snd:[52.5,35,22.5,18.5,15.5,12.5,9.5],
   pen18:[0.3,0.9,1.2,1.5,1.8,2.1,2.5],
-  // Handicap putts18 and three = Shot Scope as published (via MyGolfSpy, Golf Monthly). one follows from them: putts per hole = 2 - one-putt rate
-  // + three-putt rate; scratch and 5 are averaged (5 read slightly better); 25 = published. Check: published scratch 34-37%, 25 hcp 25-26%.
+  // Handicap putts18 = Shot Scope as published (via MyGolfSpy). one: scratch and 5 averaged (5 read slightly better); 25 = published;
+  // the rest from putts per hole = 2 - one-putt rate + published three-putt rate. Check: published scratch 34-37%, 25 hcp 25-26%.
+  // Handicap three = what this app's own expected putts imply over a round, so it agrees with putting strokes gained: the three-putt rate at each
+  // first-putt distance (ep - 2 + make rate, 1.33 ln(ft) between and past the bucket midpoints), averaged over log-normal first-putt lengths. Each
+  // level's median length is set so its average make rate equals one; the one shared spread (0.87) is the best fit to putts18 (all within 0.45).
+  // A spread of 0.8-1.0 moves scratch 5.3-6.8. Between published Shot Scope (3, 6, 7, 11, 13, 13) and Arccos per round (1.6 to 4.0, or 9 to 22%).
+  // Check: 34% of scratch rounds without a three-putt, Stagner (Arccos) 36%. tests/puttbench repeats the fit.
   putts18:[28.95,29.9,30.3,31.2,32.1,33.4,34.3],
   ppg:[1.78,1.85,1.90,1.96,2.03,2.10,2.18],
   one:[40,37.3,37.3,33.7,32.7,27.4,25],
-  three:[2.8,3,6,7,11,13,13],
+  three:[2.8,5.8,5.9,8.6,9.6,12.5,14.4],
   bird:[20,11,6,3,1.5,0.7,0.3],
   pars:[68,58,48,36,25,16,9],
   bog:[10.5,26,36,42,43,38,31],
@@ -813,7 +818,8 @@ const SOURCES=[
  {id:'arccos3p',t:'Arccos Golf. “Pros vs Joes: Analyzing 3-Putts.”',u:'https://uk.arccosgolf.com/blogs/community/pros-vs-joes-analyzing-3-putts',use:'Three-putt rates from 20–25 ft by handicap bracket, used for expected putts at the handicap levels.',kind:'Primary (vendor data)'},
  {id:'gm3p',t:'Golf Monthly. “Data Reveals How Many 3-Putts Amateur Golfers Make Per Round” (Arccos data), as syndicated on inkl.',u:'https://inkl.com/news/data-reveals-how-many-3-putts-amateur-golfers-make-per-round',use:'Three-putt rates from 25–39 ft and 40+ ft, scratch to 20 handicap, used for expected putts at the handicap levels. No sample size given.',kind:'Secondary (Arccos data)'},
  {id:'ssputts',t:'MyGolfSpy. “How Many Putts Should You Have Per Round (Based On Your Handicap)” (Shot Scope data).',u:'https://mygolfspy.com/news-opinion/instruction/how-many-putts-should-you-have-per-round-based-on-your-handicap/',use:'Putts per round, scratch to 25 handicap. No sample size given.',kind:'Secondary (Shot Scope data)'},
- {id:'gm3rate',t:'Golf Monthly. “Data Reveals How Many 3-Putts Amateur Golfers Make Per Round” (Shot Scope data).',u:'https://www.golfmonthly.com/features/data-reveals-how-many-3-putts-amateur-golfers-make-per-round',use:'Three-putt rate per hole, scratch to 25 handicap. Lower than Arccos reports; no sample size given.',kind:'Secondary (Shot Scope data)'},
+ {id:'gm3rate',t:'Golf Monthly. “Data Reveals How Many 3-Putts Amateur Golfers Make Per Round” (Shot Scope data).',u:'https://www.golfmonthly.com/features/data-reveals-how-many-3-putts-amateur-golfers-make-per-round',use:'Three-putt rate per hole, scratch to 25 handicap. Used to derive the one-putt benchmarks. Lower than Arccos reports, so the 3-putt benchmark no longer uses it directly; no sample size given.',kind:'Secondary (Shot Scope data)'},
+ {id:'stagner3p',t:'Lou Stagner (Data Insights Lead, Arccos). “Do You Three-Putt More Than Others at Your Skill Level?” Newsletter, Jan 31, 2025.',u:'https://newsletter.loustagnergolf.com/p/do-you-three-putt-more-than-others-at-your-skill-level',use:'Check only: scratch golfers have no three-putt in 36% of rounds; this app’s benchmark implies about 34%. No sample size given.',kind:'Primary (vendor data)'},
  {id:'ssshort',t:'MyGolfSpy. “How Good Is Your Short Game? (Performance Chart By Handicap)” (Shot Scope data).',u:'https://mygolfspy.com/news-opinion/instruction/how-good-is-your-short-game-performance-chart-by-handicap/',use:'Sand save % by handicap, averaged with the next two. Average strokes to finish from inside 50 yds, used to set what a missed up-and-down costs at each level. No sample size given.',kind:'Secondary (Shot Scope data)'},
  {id:'gmshort',t:'Golf Monthly. “The Brutal Truth About Your Short Game – According To 2026 Amateur Data” (Shot Scope data).',u:'https://www.golfmonthly.com/features/short-game-2026-amateur-data',use:'Sand save % by handicap, 2026 figures. No sample size given.',kind:'Secondary (Shot Scope data)'},
  {id:'gm18',t:'Golf Monthly. “Scratch Vs 18 Handicap – How The Stats Compare” (Arccos data).',u:'https://www.golfmonthly.com/features/scratch-vs-18-handicap-how-the-stats-compare',use:'Bunker up and down for scratch (used) and 18 handicap (check).',kind:'Secondary (Arccos data)'},
@@ -832,8 +838,8 @@ function srcOf(t,k){
   if(/^mk[dei]$/.test(k))return 'S';
   if(/^mk[a-i]$/.test(k))return 'D';
   if(/^ep[a-i]$/.test(k))return 'I';
-  if(k==='putts18'||k==='three'||(k==='one'&&t==='25'))return 'S';
-  if(k==='one'||k==='snd'||k==='pen18'||/^ap[b-e]$/.test(k))return 'D';
+  if(k==='putts18'||(k==='one'&&t==='25'))return 'S';
+  if(k==='one'||k==='three'||k==='snd'||k==='pen18'||/^ap[b-e]$/.test(k))return 'D';
   if(/^s[345]$/.test(k))return 'S';
   return SRC_I.has(k)?'I':'E';
 }
@@ -956,7 +962,7 @@ const useClubs=u=>{const h=hideOf(u),b=bag().filter(k=>!h.includes(k));return b.
 const teeClubs=()=>useClubs('t'),appClubs=()=>useClubs('a');
 // Dropdown for round entry: the clubs switched on for this use, plus the hole's current club if it has since been switched off or removed.
 // Build label: bump on every release. Shown at the bottom of History and checked against the live site to offer an update.
-const BUILD='2026-12-12.4';
+const BUILD='2026-12-28.1';
 /* ---------- Strike quality and putt miss reasons ----------
    Strike (optional, blank until tapped): Mishit / Solid / Pure for the tee shot (h.sT), the approach (h.sA), the first shot around
    the green (h.sG) and each putt (h.pk[k]). A mishit can carry a type (h.mT, h.mA, h.mG). Putts have no type: the miss reason covers it.
@@ -3776,7 +3782,7 @@ function compareTable(){
   return s;
 }
 function citations(){
-  return `<h3>Sources</h3><details class="how"><summary>Sources</summary><div class="sub">Benchmarks draw on: strokes-gained method ${cite('broadie2012','broadie2008')}; Tour putting and around-the-green tables ${cite('broadie2014')}; Tour putts and 3-putts ${cite('pgatour','gmputts')}; scratch GIR ${cite('sherman')}; GIR by handicap ${cite('arccos50','arccosgir','gmpar3','ssmiss')}; scoring by par ${cite('gmpar')}; driving by handicap ${cite('arccosdrive','arccospen')}; putting by handicap ${cite('shotscope','ssmake','arccos3p','gm3p','ssputts','gm3rate')}. Values marked E are this app's own unverified estimates. Full list, links and legal notices on the <button class="cite" style="font-size:12px;vertical-align:baseline" data-a="nav" data-v="about">Reference → Sources</button>.</div></details>`;
+  return `<h3>Sources</h3><details class="how"><summary>Sources</summary><div class="sub">Benchmarks draw on: strokes-gained method ${cite('broadie2012','broadie2008')}; Tour putting and around-the-green tables ${cite('broadie2014')}; Tour putts and 3-putts ${cite('pgatour','gmputts')}; scratch GIR ${cite('sherman')}; GIR by handicap ${cite('arccos50','arccosgir','gmpar3','ssmiss')}; scoring by par ${cite('gmpar')}; driving by handicap ${cite('arccosdrive','arccospen')}; putting by handicap ${cite('shotscope','ssmake','arccos3p','gm3p','ssputts','gm3rate','stagner3p')}. Values marked E are this app's own unverified estimates. Full list, links and legal notices on the <button class="cite" style="font-size:12px;vertical-align:baseline" data-a="nav" data-v="about">Reference → Sources</button>.</div></details>`;
 }
 function viewBench(){
   const t=state.benchTier,B=bench(t),T=bench('tour'),ov=state.bench[t]||{},isT=t==='tour';
