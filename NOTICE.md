@@ -11,7 +11,7 @@ Stroke Ledger is independent and is not affiliated with, sponsored by, or endors
 6. GOLF.com, scratch golfer stats citing Jon Sherman (secondary).
 7. Arccos Golf, 50% green-hit distances by handicap.
 8. Golf Monthly, GIR by handicap (Arccos data, secondary).
-9. MyGolfSpy, Shot Scope three-putt case study (secondary).
+9. MyGolfSpy, Shot Scope three-putt case study (secondary). Handicap 3-putt benchmark: derived by this app from its expected putts (Shot Scope make rates, Arccos three-putt rates by distance), checked against one figure from Lou Stagner's newsletter, Jan 31, 2025: https://newsletter.loustagnergolf.com/p/do-you-three-putt-more-than-others-at-your-skill-level
 10. USGA / The R&A, Rules of Handicapping, Rule 5.2 and Definitions.
 11. USGA, Rules of Handicapping Rule 1.2 (trademarks; authorization).
 12. DECADE Golf (Scott Fawcett), "Five Stats Every Golfer Should Be Tracking" (vendor material). Shown in the app as "Big 5 scoring mistakes".

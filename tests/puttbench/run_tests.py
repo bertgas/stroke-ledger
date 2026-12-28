@@ -25,6 +25,30 @@ with sync_playwright() as pw:
     check('Tour row untouched (Broadie)', [r[0] for r in E] == [1.003, 1.055, 1.233, 1.457, 1.624, 1.744, 1.85, 1.936, 2.079])
     Q, O, W = (pg.evaluate(f"__SL_TEST.DEF.{k}") for k in ('putts18', 'one', 'three'))
     check('Putts per round, one-putt and three-putt benchmarks agree with each other (within 0.6 a round)', all(abs(18 * (2 - O[t] / 100 + W[t] / 100) - Q[t]) <= .6 for t in range(1, 7)), [round(18 * (2 - O[t] / 100 + W[t] / 100), 1) for t in range(7)])
+    # The three-putt benchmark is the round average of this app's own three-putt rate by first-putt distance (see the comment on DEF.three)
+    import math
+    mid = [1.5, 3, 5, 7.5, 10.5, 14, 19, 26, 40]
+    def at(tab, t, d, three):
+        x, X = math.log(d), [math.log(m) for m in mid]
+        if x <= X[0]: return tab[0][t]
+        for i in range(8):
+            if x <= X[i + 1]: f = (x - X[i]) / (X[i + 1] - X[i]); return tab[i][t] * (1 - f) + tab[i + 1][t] * f
+        if not three: return tab[8][t] * 40 / d
+        p = tab[8][t] / 100; return 100 / (1 + math.exp(-(math.log(p / (1 - p)) + 1.33 * math.log(d / 40))))
+    raw = [[(E[i][t] - 2 + M[i][t] / 100) * 100 for t in range(7)] for i in range(9)]
+    def avg(tab, t, mu, three):
+        zs = [k / 20 for k in range(-60, 61)]; w = [math.exp(-z * z / 2) for z in zs]
+        return sum(a * at(tab, t, min(100, max(.5, math.exp(mu + .87 * z))), three) for a, z in zip(w, zs)) / sum(w)
+    fit = []
+    for t in range(1, 7):
+        lo, hi = 0, 5
+        for _ in range(40):
+            m = (lo + hi) / 2
+            if avg(M, t, m, False) > O[t]: lo = m
+            else: hi = m
+        fit.append(avg(raw, t, lo, True))
+    check('Three-putt benchmark is what expected putts imply over a round (within 0.15 points)', all(abs(a - b) <= .15 for a, b in zip(fit, W[1:])), ([round(x, 2) for x in fit], W))
+    check('Scratch: rounds without a three-putt within 5 points of the 36% Stagner (Arccos) reports', abs((1 - W[1] / 100) ** 18 * 100 - 36) <= 5)
     check('...and never improve with a higher handicap', all(Q[t] < Q[t + 1] and O[t] >= O[t + 1] and W[t] <= W[t + 1] for t in range(6)), (Q, O, W))
     # 85 of 100 from 2-4 ft is level with a 10 handicap (84.5%): not green, not red
     pg.evaluate("""() => { const T = __SL_TEST, s = T.state; s.rounds = Array.from({length: 6}, (_, k) => ({id: 'p' + k, date: '2026-10-0' + (k + 1), course: 'C', nHoles: 18, cur: 0, finished: true, yds: Array(18).fill(400), holes: Array.from({length: 18}, (_, i) => { const miss = i % 7 === 0; return Object.assign(T.newHole(4), {fw: 'H', lie: 'F', lt: 1, ap: 'c', at: 1, gir: 'Y', putts: miss ? 2 : 1, pt: 1, pd: miss ? ['b', 'a'] : ['b'], score: miss ? 4 : 3, done: true}) })}));
